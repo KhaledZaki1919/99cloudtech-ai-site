@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة المدونة | 99CloudTech</title>
+<link rel="icon" href="/img/favicon-32.png">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<a class="skip" href="#app">تخطَّ إلى المحتوى</a>
+
+<!-- login -->
+<main id="login" class="login" hidden>
+  <form class="card login-card" id="loginForm" novalidate>
+    <div class="brand"><img src="/img/logo.png" alt="" width="56" height="32"><span>99CloudTech</span></div>
+    <h1>لوحة المدونة</h1>
+    <p class="muted">سجّل الدخول لإدارة مقالات الموقع.</p>
+    <div class="field">
+      <label for="pw">كلمة المرور</label>
+      <input id="pw" type="password" autocomplete="current-password" required aria-describedby="loginErr">
+    </div>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn primary block" type="submit">دخول</button>
+  </form>
+</main>
+
+<!-- app -->
+<div id="shell" hidden>
+  <header class="top">
+    <div class="brand"><img src="/img/logo.png" alt="" width="42" height="24"><span>99CloudTech <b>المدونة</b></span></div>
+    <nav class="tabs" aria-label="أقسام اللوحة">
+      <a href="#/" data-nav="posts">المقالات</a>
+      <a href="#/leads" data-nav="leads">الرسائل <span class="nbadge" id="nBadge" hidden></span></a>
+      <a href="#/keys" data-nav="keys">مفاتيح الـ API</a>
+      <a href="#/settings" data-nav="settings">الإعدادات</a>
+    </nav>
+    <div class="top-end">
+      <a class="btn ghost sm" href="/" target="_blank" rel="noopener">عرض الموقع</a>
+      <button class="btn ghost sm" id="logout" type="button">خروج</button>
+    </div>
+  </header>
+  <main id="app" tabindex="-1"></main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="confirm" aria-labelledby="cTitle">
+  <form method="dialog">
+    <h2 id="cTitle"></h2>
+    <p id="cText"></p>
+    <div class="row end">
+      <button class="btn ghost" value="no">إلغاء</button>
+      <button class="btn danger" value="yes" id="cYes"></button>
+    </div>
+  </form>
+</dialog>
+
+<script src="admin.js"></script>
+</body>
+</html>

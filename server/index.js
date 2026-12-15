@@ -1,0 +1,316 @@
+// 99CloudTech site server: serves the built site, the blog dashboard (/admin) and the blog API (/api/v1).
+// No dependencies — run with: node server/index.js   (first time: node server/setup.js --password "...")
+'use strict';
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), dns = require('dns').promises, net = require('net');
+const {spawn} = require('child_process');
+const store = require('./store');
+const openapi = require('./openapi');
+const leads = require('./leads');
+
+const SRC = path.join(__dirname, '..');
+const OUT = process.env.OUT_DIR ? path.resolve(process.env.OUT_DIR) : path.join(SRC, '..', '99cloudtech');
+const PORT = +process.env.PORT || 8080, HOST = process.env.HOST || '0.0.0.0';
+const TRUST_PROXY = process.env.TRUST_PROXY === '1';
+const CONFIG = path.join(store.DATA, 'config.json');
+const ADMIN_DIR = path.join(__dirname, 'admin');
+
+/* ---------- config: admin password + API keys ---------- */
+const readConfig = () => { try { return JSON.parse(fs.readFileSync(CONFIG, 'utf8')); } catch (e) { return {keys: []}; } };
+const writeConfig = c => { fs.writeFileSync(CONFIG + '.tmp', JSON.stringify(c, null, 1), {mode: 0o600}); fs.renameSync(CONFIG + '.tmp', CONFIG); };
+const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 64).toString('hex');
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+if (!readConfig().pwHash) console.warn('! No admin password yet. Run: node server/setup.js --password "<strong password>"');
+
+/* ---------- sessions & rate limits (in memory) ---------- */
+const sessions = new Map(); const SESSION_MS = 12 * 3600e3;
+const drafts = new Map(); // unsaved previews: token -> {post, exp}
+const hits = new Map();
+function limited(key, max, windowMs) {
+  const now = Date.now(), h = (hits.get(key) || []).filter(t => now - t < windowMs);
+  h.push(now); hits.set(key, h); return h.length > max;
+}
+setInterval(() => { const now = Date.now(); for (const [k, s] of sessions) if (s.exp < now) sessions.delete(k); for (const [k, h] of hits) if (!h.some(t => now - t < 3600e3)) hits.delete(k); for (const [k, d] of drafts) if (d.exp < now) drafts.delete(k); }, 600e3).unref();
+const ip = req => (TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress || '';
+const sameOrigin = req => { const o = req.headers.origin || req.headers.referer; if (!o) return false; try { return new URL(o).host === req.headers.host; } catch (e) { return false; } };
+const cookies = req => Object.fromEntries(String(req.headers.cookie || '').split(';').map(s => s.trim().split('=')).filter(x => x[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
+const isHttps = req => req.socket.encrypted || (TRUST_PROXY && req.headers['x-forwarded-proto'] === 'https');
+function session(req) {
+  const t = cookies(req).sid, s = t && sessions.get(t);
+  if (!s || s.exp < Date.now()) return null;
+  s.exp = Date.now() + SESSION_MS; return s;
+}
+
+/* ---------- responses ---------- */
+const SEC = {'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()', 'Cross-Origin-Opener-Policy': 'same-origin',
+  'Content-Security-Policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' mailto:"};
+const ADMIN_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+const keep = (res, h) => { for (const k of Object.keys(h)) if (res.hasHeader(k)) delete h[k]; return h; };
+function send(res, code, body, type = 'text/plain; charset=utf-8', extra = {}) {
+  if (res.req && isHttps(res.req)) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  res.writeHead(code, {...keep(res, {...SEC}), 'Content-Type': type, ...extra}); res.end(body);
+}
+const json = (res, code, obj, extra) => send(res, code, JSON.stringify(obj, null, 1), 'application/json; charset=utf-8', {'Cache-Control': 'no-store', ...extra});
+const fail = (res, code, msg) => json(res, code, {error: msg});
+function readBody(req, max = 12 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    const chunks = []; let n = 0;
+    req.on('data', c => { n += c.length; if (n > max) { reject(Object.assign(new Error('request body too large'), {code: 413})); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks))); req.on('error', reject);
+  });
+}
+async function readJson(req, max) {
+  const b = await readBody(req, max);
+  try { return b.length ? JSON.parse(b.toString('utf8')) : {}; } catch (e) { throw Object.assign(new Error('body must be valid JSON'), {code: 400}); }
+}
+
+/* ---------- rebuild the static site after a change ---------- */
+let building = null, again = false;
+function rebuild() {
+  if (building) { again = true; return building; }
+  building = new Promise(resolve => {
+    const p = spawn(process.execPath, [path.join(SRC, 'build.js')], {cwd: SRC, env: {...process.env, OUT_DIR: OUT, DATA_DIR: store.DATA}});
+    let err = ''; p.stderr.on('data', d => err += d);
+    p.on('close', code => { if (code) console.error('build failed:', err); building = null; if (again) { again = false; rebuild(); } resolve(code === 0); });
+  });
+  return building;
+}
+const dropPages = slug => { for (const d of [path.join(OUT, slug), path.join(OUT, 'ar', slug)]) if (store.validSlug(slug)) fs.rmSync(d, {recursive: true, force: true}); };
+const copyUpload = f => { const dst = path.join(OUT, 'img', 'blog', f); fs.mkdirSync(path.dirname(dst), {recursive: true}); fs.copyFileSync(path.join(store.UPLOADS, f), dst); };
+
+/* ---------- image download for the API (https only, public addresses only) ---------- */
+function privateIp(a) {
+  if (net.isIPv4(a)) { const [x, y] = a.split('.').map(Number); return x === 10 || x === 127 || x === 0 || (x === 169 && y === 254) || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168) || (x === 100 && y >= 64 && y <= 127) || (x === 198 && (y === 18 || y === 19)) || (x === 192 && y === 0) || x >= 224; }
+  const l = a.toLowerCase(); return l === '::1' || l === '::' || l.startsWith('fc') || l.startsWith('fd') || l.startsWith('fe80') || l.startsWith('::ffff:');
+}
+function safeLookup(host, opts, cb) {
+  dns.lookup(host, {all: true}).then(list => {
+    const ok = list.filter(a => !privateIp(a.address));
+    if (!list.length || ok.length !== list.length) return cb(new Error('image url must point to a public server'));
+    opts && opts.all ? cb(null, ok) : cb(null, ok[0].address, ok[0].family);
+  }, cb);
+}
+function fetchImage(u) {
+  let url; try { url = new URL(u); } catch (e) { return Promise.reject(new Error('invalid image url')); }
+  if (url.protocol !== 'https:') return Promise.reject(new Error('image url must start with https://'));
+  if (url.username || url.password || (url.port && url.port !== '443')) return Promise.reject(new Error('image url must be a plain https address'));
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  if (net.isIP(host)) return Promise.reject(new Error('image url must use a domain name, not an IP address'));
+  return new Promise((resolve, reject) => {
+    const r = require('https').get(url, {lookup: safeLookup, timeout: 15000, headers: {'User-Agent': 'site-image-fetch/1.0', Accept: 'image/*'}}, res => {
+      if (res.statusCode !== 200) { res.resume(); return reject(new Error('image url returned HTTP ' + res.statusCode + (res.statusCode >= 300 && res.statusCode < 400 ? ' (redirects are not followed)' : ''))); }
+      const chunks = []; let n = 0;
+      res.on('data', c => { n += c.length; if (n > store.MAX_IMG) { r.destroy(); reject(new Error('image is larger than 8 MB')); } else chunks.push(c); });
+      res.on('end', () => { try { resolve(store.saveImage(Buffer.concat(chunks), path.basename(url.pathname))); } catch (e) { reject(e); } });
+    });
+    r.on('timeout', () => r.destroy(new Error('image download timed out')));
+    r.on('error', reject);
+  });
+}
+
+/* ---------- API key auth ---------- */
+function apiKey(req) {
+  const m = String(req.headers.authorization || '').match(/^Bearer\s+(\S+)$/i);
+  const k = m ? m[1] : req.headers['x-api-key'];
+  if (!k) return null;
+  const c = readConfig(), h = sha(k), key = (c.keys || []).find(x => same(x.hash, h));
+  if (key) { key.lastUsed = new Date().toISOString(); writeConfig(c); }
+  return key || null;
+}
+
+/* public view of a post for the API */
+const summary = p => ({slug: p.slug, status: p.status, source: p.source, title: p.en && p.en.title, title_ar: p.ar && p.ar.title, cover: p.cover || '', created: p.created, updated: p.updated, published: p.published || null,
+  url: p.status === 'published' ? `/${p.slug}/` : null, url_ar: p.status === 'published' && p.ar ? `/ar/${p.slug}/` : null});
+
+/* ---------- static files ---------- */
+const MIME = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8',
+  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff': 'font/woff', '.woff2': 'font/woff2'};
+function inside(root, p) { const r = path.relative(root, p); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); }
+function serveFile(req, res, root, rel, cache) {
+  if (/\0|\\/.test(rel) || /(^|\/)\./.test(rel)) return false; // no NUL, no backslashes, no dotfiles or ".." segments
+  let p = path.resolve(root, '.' + path.posix.normalize('/' + rel));
+  if (!inside(root, p)) return false;
+  try { if (fs.statSync(p).isDirectory()) p = path.join(p, 'index.html'); } catch (e) { return false; }
+  if (!fs.existsSync(p)) return false;
+  const ext = path.extname(p).toLowerCase();
+  if (isHttps(req)) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  res.writeHead(200, {...keep(res, {...SEC}), 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' ? 'no-cache' : cache || 'public, max-age=86400'});
+  if (req.method === 'HEAD') return res.end(), true;
+  fs.createReadStream(p).pipe(res); return true;
+}
+
+/* ---------- routes ---------- */
+async function adminApi(req, res, parts, s) {
+  const [, , , what, slug, action] = parts; // /admin/api/<what>/<slug>/<action>
+  const M = req.method;
+  if (what === 'posts' && !slug && M === 'GET') return json(res, 200, {posts: store.list().map(summary), legacy: require('../posts').list.filter(p => !p.data).map(p => ({slug: p.slug, title: p.title}))});
+  if (what === 'posts' && !slug && M === 'POST') {
+    const r = store.upsert(null, await readJson(req), 'dashboard');
+    return r.error ? fail(res, 400, r.error) : json(res, 201, r.post);
+  }
+  if (what === 'posts' && slug) {
+    const p = store.get(slug); if (!p) return fail(res, 404, 'post not found');
+    if (!action && M === 'GET') return json(res, 200, p);
+    if (!action && M === 'PUT') {
+      const r = store.upsert(p, await readJson(req), 'dashboard'); if (r.error) return fail(res, 400, r.error);
+      if (r.post.status === 'published') await rebuild();
+      return json(res, 200, r.post);
+    }
+    if (!action && M === 'DELETE') { store.remove(slug); dropPages(slug); await rebuild(); return json(res, 200, {deleted: slug}); }
+    if (action === 'publish' && M === 'POST') {
+      if (!p.en || !p.en.title || !p.en.html) return fail(res, 400, 'the English title and text are required before publishing');
+      p.status = 'published'; p.published = p.published || new Date().toISOString(); p.updated = new Date().toISOString(); store.save(p);
+      if (p.cover) { const f = path.basename(p.cover); if (fs.existsSync(path.join(store.UPLOADS, f))) copyUpload(f); }
+      const ok = await rebuild(); return ok ? json(res, 200, p) : fail(res, 500, 'saved, but the site build failed — check the server log');
+    }
+    if (action === 'unpublish' && M === 'POST') { p.status = 'draft'; p.updated = new Date().toISOString(); store.save(p); dropPages(slug); await rebuild(); return json(res, 200, p); }
+  }
+  if (what === 'upload' && M === 'POST') {
+    const buf = await readBody(req, store.MAX_IMG + 1024);
+    try { const r = store.saveImage(buf, decodeURIComponent(String(req.headers['x-filename'] || 'image'))); copyUpload(r.file); return json(res, 201, r); }
+    catch (e) { return fail(res, 400, e.message); }
+  }
+  if (what === 'leads' && !slug && M === 'GET') return json(res, 200, {leads: leads.list()});
+  if (what === 'leads' && slug === 'count' && M === 'GET') return json(res, 200, {unread: leads.unread()});
+  if (what === 'leads' && slug && M === 'PUT') { const m = leads.update(slug, await readJson(req)); return m ? json(res, 200, m) : fail(res, 404, 'message not found'); }
+  if (what === 'leads' && slug && M === 'DELETE') { leads.remove(slug); return json(res, 200, {deleted: slug}); }
+  if (what === 'keys' && M === 'GET') return json(res, 200, {keys: (readConfig().keys || []).map(({hash, ...k}) => k)});
+  if (what === 'keys' && M === 'POST') {
+    const b = await readJson(req), c = readConfig(), raw = 'nct_' + crypto.randomBytes(24).toString('base64url');
+    const k = {id: crypto.randomBytes(6).toString('hex'), name: String(b.name || 'API').slice(0, 60), prefix: raw.slice(0, 8), hash: sha(raw), created: new Date().toISOString(), lastUsed: null};
+    c.keys = [...(c.keys || []), k]; writeConfig(c);
+    return json(res, 201, {key: raw, id: k.id, name: k.name}); // the full key is shown only once
+  }
+  if (what === 'keys' && slug && M === 'DELETE') { const c = readConfig(); c.keys = (c.keys || []).filter(k => k.id !== slug); writeConfig(c); return json(res, 200, {deleted: slug}); }
+  if (what === 'password' && M === 'POST') {
+    const b = await readJson(req), c = readConfig();
+    if (!same(hashPw(String(b.current || ''), c.pwSalt), c.pwHash)) return fail(res, 400, 'current password is wrong');
+    if (String(b.next || '').length < 10) return fail(res, 400, 'the new password must be at least 10 characters');
+    c.pwSalt = crypto.randomBytes(16).toString('hex'); c.pwHash = hashPw(String(b.next), c.pwSalt); writeConfig(c);
+    for (const [t, x] of sessions) if (x !== s) sessions.delete(t);
+    return json(res, 200, {ok: true});
+  }
+  return fail(res, 404, 'unknown admin endpoint');
+}
+
+async function publicApi(req, res, parts) {
+  const [, , , what, slug] = parts; // /api/v1/<what>/<slug>
+  const M = req.method;
+  if (what === 'openapi.json' && M === 'GET') return json(res, 200, openapi(req));
+  const key = apiKey(req);
+  if (!key) return fail(res, 401, 'missing or invalid API key (send header  Authorization: Bearer <key>)');
+  if (limited('key:' + key.id, 60, 60e3)) return fail(res, 429, 'too many requests, slow down (60 per minute)');
+  if (what === 'posts' && !slug && M === 'GET') return json(res, 200, {posts: store.list().map(summary)});
+  if (what === 'posts' && !slug && M === 'POST') {
+    const b = await readJson(req);
+    const r = store.upsert(null, b, 'api:' + key.name); if (r.error) return fail(res, 400, r.error);
+    return json(res, 201, {...summary(r.post), message: 'Saved as a draft. Publish it from the dashboard.'});
+  }
+  if (what === 'posts' && slug) {
+    const p = store.get(slug); if (!p) return fail(res, 404, 'post not found');
+    if (M === 'GET') return json(res, 200, p);
+    if (M === 'PUT' || M === 'PATCH') {
+      if (p.status !== 'draft') return fail(res, 409, 'this post is published; only drafts can be changed through the API');
+      const r = store.upsert(p, await readJson(req), p.source); if (r.error) return fail(res, 400, r.error);
+      return json(res, 200, summary(r.post));
+    }
+    return fail(res, 405, 'method not allowed — use GET, PUT or PATCH');
+  }
+  if (what === 'posts' && !slug) return fail(res, 405, 'method not allowed — use GET or POST');
+  if (what === 'media' && M === 'POST') {
+    const b = await readJson(req);
+    try {
+      const r = b.url ? await fetchImage(String(b.url)) : store.saveImage(Buffer.from(String(b.data_base64 || b.data || '').replace(/^data:[^,]+,/, ''), 'base64'), b.filename);
+      copyUpload(r.file); return json(res, 201, r);
+    } catch (e) { return fail(res, 400, e.message); }
+  }
+  if (what === 'media') return fail(res, 405, 'method not allowed — use POST');
+  return fail(res, 404, 'unknown endpoint — see /api/v1/openapi.json');
+}
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://x');
+    let pathname; try { pathname = decodeURIComponent(url.pathname); } catch (e) { return send(res, 400, 'bad request'); }
+    if (pathname.includes('\0') || pathname.startsWith('//')) return send(res, 400, 'bad request');
+    const parts = pathname.split('/');
+
+    /* dashboard */
+    if (pathname === '/admin') return send(res, 301, '', 'text/plain', {Location: '/admin/'});
+    if (pathname.startsWith('/admin/')) {
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      if (!pathname.startsWith('/admin/preview/')) res.setHeader('Content-Security-Policy', ADMIN_CSP);
+      res.setHeader('X-Frame-Options', 'DENY');
+      if (pathname === '/admin/api/login' && req.method === 'POST') {
+        if (limited('login:' + ip(req), 8, 15 * 60e3) || limited('login:all', 60, 15 * 60e3)) return fail(res, 429, 'too many attempts — wait 15 minutes');
+        if (!sameOrigin(req)) return fail(res, 403, 'forbidden');
+        const b = await readJson(req, 4096), c = readConfig();
+        if (!c.pwHash) return fail(res, 503, 'no admin password set — run: node server/setup.js --password "..."');
+        if (!same(hashPw(String(b.password || '').slice(0, 200), c.pwSalt), c.pwHash)) { await new Promise(r => setTimeout(r, 600)); return fail(res, 401, 'wrong password'); }
+        const t = crypto.randomBytes(32).toString('base64url'); sessions.set(t, {exp: Date.now() + SESSION_MS});
+        return json(res, 200, {ok: true}, {'Set-Cookie': `sid=${t}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=${SESSION_MS / 1000}${isHttps(req) ? '; Secure' : ''}`});
+      }
+      if (pathname.startsWith('/admin/api/') || pathname.startsWith('/admin/preview/')) {
+        const s = session(req);
+        if (!s) return fail(res, 401, 'login required');
+        // state-changing requests must come from the dashboard script (custom header = no cross-site forms)
+        if (req.method !== 'GET' && (req.headers['x-admin'] !== '1' || !sameOrigin(req))) return fail(res, 403, 'forbidden');
+        if (pathname === '/admin/api/logout') { sessions.delete(cookies(req).sid); return json(res, 200, {ok: true}, {'Set-Cookie': 'sid=; Path=/admin; Max-Age=0'}); }
+        if (pathname === '/admin/api/me') return json(res, 200, {ok: true});
+        if (pathname === '/admin/api/preview' && req.method === 'POST') {
+          const b = await readJson(req), r = store.draftCopy(b.slug && store.get(b.slug), b);
+          if (r.error) return fail(res, 400, r.error);
+          if (drafts.size >= 50) drafts.delete(drafts.keys().next().value);
+          const t = crypto.randomBytes(18).toString('base64url'); drafts.set(t, {post: r.post, exp: Date.now() + 30 * 60e3});
+          return json(res, 200, {url: `/admin/preview/~${t}?lang=${b.lang === 'ar' ? 'ar' : 'en'}`});
+        }
+        if (parts[2] === 'preview') {
+          const d = parts[3] && parts[3][0] === '~' && drafts.get(parts[3].slice(1));
+          const p = d && d.exp > Date.now() ? d.post : store.get(parts[3]);
+          if (!p) return send(res, 404, 'This preview expired. Click preview again in the dashboard.');
+          const lang = url.searchParams.get('lang') === 'ar' ? 'ar' : 'en';
+          delete require.cache[require.resolve('../posts')];
+          let html = require('../posts').preview(p, lang);
+          html = html.replace('<head>', `<head><base href="/${lang === 'ar' ? 'ar/' : ''}${p.slug}/"><meta name="robots" content="noindex">`);
+          return send(res, 200, html, 'text/html; charset=utf-8', {'Cache-Control': 'no-store'});
+        }
+        return await adminApi(req, res, parts, s);
+      }
+      if (serveFile(req, res, ADMIN_DIR, pathname.slice('/admin/'.length) || 'index.html', 'no-cache')) return;
+      return send(res, 404, 'not found');
+    }
+
+    /* site forms → dashboard messages */
+    if (pathname === '/api/forms') {
+      if (req.method !== 'POST') return fail(res, 405, 'POST only');
+      if (!sameOrigin(req)) return fail(res, 403, 'forbidden');
+      if (limited('form:' + ip(req), 5, 10 * 60e3)) return fail(res, 429, 'too many messages, try again later');
+      if (limited('form:all', 200, 24 * 3600e3)) return fail(res, 429, 'too many messages today, please call or e-mail us');
+      const raw = await readBody(req, 32 * 1024);
+      leads.fromForm(leads.parseBody(raw, req.headers['content-type']), {ip: ip(req), ua: req.headers['user-agent']});
+      return json(res, 200, {ok: true}); // bots get the same answer as people, so they learn nothing
+    }
+
+    /* API */
+    if (pathname.startsWith('/api/v1/')) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      if (req.method === 'OPTIONS') return send(res, 204, '', 'text/plain', {'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH', 'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-API-Key', 'Access-Control-Max-Age': '86400'});
+      return await publicApi(req, res, parts);
+    }
+
+    /* the site */
+    if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'method not allowed');
+    if (pathname.startsWith('/img/blog/') && !fs.existsSync(path.join(OUT, pathname)) && serveFile(req, res, store.UPLOADS, path.basename(pathname))) return;
+    if (/\/[^/.]+$/.test(pathname) && !/(^|\/)\.|\\/.test(pathname) && inside(OUT, path.resolve(OUT, '.' + pathname)) && fs.existsSync(path.join(OUT, pathname, 'index.html'))) return send(res, 301, '', 'text/plain', {Location: pathname + '/' + url.search});
+    if (serveFile(req, res, OUT, pathname)) return;
+    const nf = path.join(OUT, pathname.startsWith('/ar/') ? 'ar/404.html' : '404.html');
+    return send(res, 404, fs.existsSync(nf) ? fs.readFileSync(nf) : 'Not found', 'text/html; charset=utf-8');
+  } catch (e) {
+    if (!res.headersSent) fail(res, e.code >= 400 && e.code < 500 ? e.code : 500, e.code >= 400 && e.code < 500 ? e.message : 'server error');
+    if (!(e.code >= 400 && e.code < 500)) console.error(e);
+  }
+});
+
+server.requestTimeout = 30000; server.headersTimeout = 15000; server.keepAliveTimeout = 5000; server.maxHeadersCount = 60;
+rebuild().then(() => server.listen(PORT, HOST, () => console.log(`99CloudTech site on http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}  ·  dashboard /admin/  ·  API /api/v1/openapi.json`)));

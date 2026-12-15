@@ -1,0 +1,104 @@
+/* ======================= DARK THEME =======================
+   Applies only when <html data-theme="dark">. The light design above is unchanged.
+   The head script picks the theme: the visitor's saved choice, else the system setting.
+   Tokens first, then the surface families that hard-code white in the light design. */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0A1226;--white:#121D38;--ink:#E8EEFB;--ink-2:#B6C2DC;--ink-3:#93A1C0;
+  /* brand blue as text needs to be lighter on a dark surface; filled blue surfaces keep #1A6BDE (below) */
+  --blue:#6FA8FF;--blue-2:#8DBBFF;--blue-50:#16264A;--blue-100:#1D3260;
+  --sky:#4FD0F5;--sky-50:#0F2B3A;
+  --sun-50:#33290F;--sun-ink:#FFD777;--coral-50:#3A1C1A;--coral-ink:#FFB1A5;
+  --mint-50:#0E2E25;--mint-ink:#7BE3BC;--violet-50:#221C45;--violet-ink:#C3B5FF;
+  --line:#243356;--shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px -12px rgba(0,0,0,.6);
+  --dk-s1:rgba(22,34,64,.92);--dk-s2:rgba(17,27,52,.84);--dk-edge:rgba(140,170,230,.16);--dk-solid:#15213F;
+}
+html[data-theme="dark"] body{background:var(--bg)}
+html[data-theme="dark"] .bgfx{background:linear-gradient(180deg,#0B1430 0%,#08101F 100%)}
+html[data-theme="dark"] .bgfx i{opacity:.28}
+html[data-theme="dark"] .hero{background:transparent}
+html[data-theme="dark"] #loader{background:linear-gradient(160deg,#0E1A36 0%,#08101F 100%)}
+
+/* filled brand surfaces keep the original blue so white text stays readable */
+html[data-theme="dark"] .btn-primary,html[data-theme="dark"] .toggle button[aria-pressed="true"],html[data-theme="dark"] .chiprow li.on,
+html[data-theme="dark"] .faq details[open] summary i,html[data-theme="dark"] .hint .dot,html[data-theme="dark"] .topbar .wrap{background-color:#1A6BDE}
+html[data-theme="dark"] .btn-primary:hover{background:#2F7CEB}
+html[data-theme="dark"] .topbar .wrap{background:linear-gradient(90deg,#1550B0,#1A6BDE)!important;border-color:var(--dk-edge);color:#fff}
+html[data-theme="dark"] .topbar a,html[data-theme="dark"] .topbar .wrap *{color:#fff}
+html[data-theme="dark"] h1 .hl{background:linear-gradient(100deg,#6FA8FF 0%,#4FD0F5 100%);-webkit-background-clip:text;background-clip:text}
+
+/* glass cards, panels and controls: one dark surface family */
+html[data-theme="dark"] :is(.nav .wrap,.badge,.float,.stat,.toggle,.plan,.feat,.step,.faq details,.cta,.ccard,form,.mnav,.dd .panel,.chiprow li,
+  .frame,.card,.tbl,.tbl.stack tr,.loc,.store li,.post,.article,.legal .toc,.pillars li,.rgn,.speeds li,.mtrack span,.chips li,.features,.pay li,
+  .burger,.btn-ghost,.band .btn-ghost,.frame .tag,.whylist .ic,.jn i,.badge b,.theme-t){
+  background:linear-gradient(135deg,var(--dk-s1),var(--dk-s2))!important;border-color:var(--dk-edge)!important;color:var(--ink);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 14px 32px -18px rgba(0,0,0,.8)!important}
+html[data-theme="dark"] .features{background:transparent!important;box-shadow:none!important}
+html[data-theme="dark"] .feat{background:var(--dk-solid)!important}
+html[data-theme="dark"] :is(.feat,.plan,.card,.loc,.post,.rgn,.store li,.pillars li,.faq details,.ccard,.step,.stat,.float):hover,
+html[data-theme="dark"] .faq details[open],html[data-theme="dark"] .btn-ghost:hover,html[data-theme="dark"] .burger:hover,html[data-theme="dark"] .theme-t:hover{
+  background:linear-gradient(135deg,rgba(30,46,84,.96),rgba(22,34,64,.9))!important;border-color:rgba(111,168,255,.4)!important}
+html[data-theme="dark"] .btn-ghost:hover{color:var(--blue)}
+html[data-theme="dark"] :is(.plan.pop,.bsvc.big,.cta){background:linear-gradient(160deg,rgba(29,50,96,.96),rgba(18,29,56,.9))!important}
+/* the light-mode shine layers on cards would show as white haze */
+html[data-theme="dark"] :is(.badge,.float,.stat,.plan,.feat,.step,.faq details,.cta,.ccard,form)::before,
+html[data-theme="dark"] :is(.plan,.feat,.stat,.step,.cta,form)::after{opacity:.08!important}
+html[data-theme="dark"] .nav.solid .wrap{background:rgba(14,24,48,.92)!important}
+html[data-theme="dark"] :is(.links>a,.dd>button):hover,html[data-theme="dark"] .dd.open>button,html[data-theme="dark"] .links a:hover,
+html[data-theme="dark"] .tech .tlist button:hover{background:rgba(111,168,255,.12)!important}
+html[data-theme="dark"] .mnav a{border-bottom-color:var(--line)}
+html[data-theme="dark"] .dd .panel a:hover{background:rgba(111,168,255,.12)}
+
+/* icon tints and tables */
+html[data-theme="dark"] :is(.t-blue,.t-sky,.t-sun,.t-coral,.t-mint,.t-violet){background:#1A2B52}
+html[data-theme="dark"] :is(.stat .ic,.feat .ic,.plan .os .ic,.float .ic,.ccard .ic,.mini .ic){box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 6px 14px -8px rgba(0,0,0,.6)}
+html[data-theme="dark"] .tbl th{background:#1A2848}
+html[data-theme="dark"] .tech .tbl td.grp{background:#14203E}
+html[data-theme="dark"] :is(.tbl td,.tbl th){border-color:var(--line)}
+html[data-theme="dark"] :is(.frame img,.feat.photo img,.loc img){background:#1A2848}
+html[data-theme="dark"] .post img{background:linear-gradient(135deg,#1D3260,#16264A)}
+html[data-theme="dark"] .gallery img{border-color:#1A2848}
+/* text and icon colors the light design hard-codes */
+html[data-theme="dark"] .prose{color:#C9D3EA}
+html[data-theme="dark"] .t-blue,html[data-theme="dark"] .quote .stars,html[data-theme="dark"] .whylist .ic,html[data-theme="dark"] .plan li svg{color:#7FB2FF}
+html[data-theme="dark"] .t-sky{color:#5FD3F5}
+html[data-theme="dark"] .t-sun{color:#FFCF5C}
+html[data-theme="dark"] .t-coral{color:#FF9C8C}
+html[data-theme="dark"] .t-mint{color:#6FE0B5}
+html[data-theme="dark"] .t-violet{color:#B9A8FF}
+html[data-theme="dark"] :is(.badge b,.status.ok,.loc li){color:#9CC4FF}
+html[data-theme="dark"] .err{color:#FF9C8C}
+html[data-theme="dark"] .topbar .wrap .promo b{color:#1A6BDE}
+/* logos are drawn for a light background, so they keep a light tile */
+html[data-theme="dark"] :is(.logos li,.pay-row li,footer .paylogos li){background:#EEF3FC!important}
+
+/* form fields */
+html[data-theme="dark"] :is(.field input,.field select,.field textarea){background-color:#0E1830!important;border-color:#2C3D66!important;color:var(--ink)}
+html[data-theme="dark"] :is(.field input,.field select,.field textarea):focus{background-color:#121F3E!important;border-color:var(--blue)!important}
+html[data-theme="dark"] :is(.field input,.field textarea)::placeholder{color:#7F8DAD}
+html[data-theme="dark"] .field.bad :is(input,select,textarea),html[data-theme="dark"] .field [aria-invalid=true]{border-color:#FF7B6B!important;background-color:#2A1416!important}
+html[data-theme="dark"] .field select option{background:#121D38;color:var(--ink)}
+
+/* liquid-glass variant (html.lg-on) */
+html[data-theme="dark"].lg-on .lg{background:linear-gradient(135deg,rgba(26,40,74,.82),rgba(16,26,50,.7))!important;
+  box-shadow:inset 0 0 0 1px rgba(140,170,230,.16),inset 0 1px 0 rgba(255,255,255,.06),0 20px 44px -24px rgba(0,0,0,.85)!important}
+html[data-theme="dark"].lg-on .faq details[open].lg,html[data-theme="dark"].lg-on .lg:hover{background:linear-gradient(135deg,rgba(32,50,92,.9),rgba(20,32,60,.8))!important}
+html[data-theme="dark"].lg-on .plan.pop.lg{box-shadow:inset 0 0 0 1px rgba(140,170,230,.2),0 0 0 2px rgba(111,168,255,.55),0 30px 60px -26px rgba(0,0,0,.8)!important}
+html[data-theme="dark"].lg-on .nav.solid .wrap.lg{background:linear-gradient(135deg,rgba(18,29,56,.94),rgba(14,24,48,.9))!important}
+html[data-theme="dark"].lg-on :is(.field input,.field select){background-color:#0E1830!important}
+
+/* inline white backgrounds set in page markup */
+html[data-theme="dark"] .frame img[style*="background:#fff"]{background:#EEF3FC!important}
+html[data-theme="dark"] .btn-ghost[style*="background:#fff"]{background:var(--dk-s1)!important}
+
+/* ======================= THEME SWITCH ======================= */
+.theme-t{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.6);color:var(--ink);cursor:pointer;
+  box-shadow:inset 0 1px 0 #fff;transition:background .25s,border-color .25s,transform .25s var(--ease)}
+.theme-t:hover{border-color:var(--blue);color:var(--blue);transform:translateY(-1px)}
+.theme-t:active{transform:translateY(0)}
+.theme-t svg{width:21px;height:21px}
+.theme-t .moon{display:block}.theme-t .sun{display:none}
+html[data-theme="dark"] .theme-t .moon{display:none}
+html[data-theme="dark"] .theme-t .sun{display:block}
+@media (max-width:600px){.theme-t{width:44px;height:44px}}
+@media (prefers-reduced-motion:no-preference){html.theme-anim,html.theme-anim *{transition:background-color .3s,border-color .3s,color .3s!important}}

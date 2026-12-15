@@ -1,0 +1,508 @@
+/* 99CloudTech blog dashboard (no framework). Talks to /admin/api/*. */
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const app = $('#app');
+/* GitHub Pages mode (gh.js): the site lives under a sub-path and images show from the repo until the next deploy */
+const GH = window.GH || null, BASE = GH ? GH.base : '/', SHOW = GH ? GH.show : x => x;
+const fmtDate = d => d ? new Date(d).toLocaleString('ar-EG', {dateStyle: 'medium', timeStyle: 'short'}) : '—';
+
+/* ---------- API ---------- */
+async function api(method, url, body, raw) {
+  const opt = {method, headers: {'X-Admin': '1'}, credentials: 'same-origin'};
+  if (raw) { opt.body = raw.body; opt.headers['X-Filename'] = encodeURIComponent(raw.name || 'image'); opt.headers['Content-Type'] = 'application/octet-stream'; }
+  else if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers['Content-Type'] = 'application/json'; }
+  let r;
+  try { r = await fetch(url, opt); } catch (e) { throw new Error('تعذّر الاتصال بالسيرفر. تأكد من الإنترنت وحاول مرة أخرى.'); }
+  const data = await r.json().catch(() => ({}));
+  if (r.status === 401 && !url.endsWith('/login')) { showLogin(); throw new Error('انتهت الجلسة، سجّل الدخول مرة أخرى.'); }
+  if (!r.ok) throw new Error(tr(data.error) || 'حدث خطأ (' + r.status + ')');
+  return data;
+}
+/* server messages are English; show Arabic for the common ones */
+const MSG = {
+  'wrong password': 'كلمة المرور غير صحيحة.', 'too many attempts — wait 15 minutes': 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى.',
+  'en.title is required': 'العنوان الإنجليزي مطلوب.', 'the English title and text are required before publishing': 'لازم يكون فيه عنوان ونص بالإنجليزي قبل النشر.',
+  'current password is wrong': 'كلمة المرور الحالية غير صحيحة.', 'the new password must be at least 10 characters': 'كلمة المرور الجديدة لازم تكون 10 حروف على الأقل.',
+  'only JPG, PNG, WEBP or GIF images are accepted': 'الصور المقبولة: JPG أو PNG أو WEBP أو GIF فقط.', 'image is larger than 8 MB': 'حجم الصورة أكبر من 8 ميجابايت.',
+  'post not found': 'المقال غير موجود.'
+};
+const tr = m => !m ? m : MSG[m] || (/^slug "(.+)" already exists$/.test(m) ? 'الرابط (slug) مستخدم في مقال آخر. غيّره.' : /^slug:/.test(m) ? 'الرابط (slug) لازم يكون حروف إنجليزي صغيرة وأرقام وشرطات، ومش مستخدم في صفحة تانية في الموقع.' : /^no admin password/.test(m) ? 'لم يتم تعيين كلمة مرور بعد. شغّل: node server/setup.js --password "..."' : m);
+
+/* ---------- toast + confirm ---------- */
+let tt;
+function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.classList.toggle('bad', !!bad); t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), bad ? 6000 : 3500); }
+function ask(title, text, yes, danger = true) {
+  const d = $('#confirm'); $('#cTitle').textContent = title; $('#cText').textContent = text;
+  const y = $('#cYes'); y.textContent = yes; y.className = 'btn ' + (danger ? 'danger' : 'primary');
+  d.showModal();
+  return new Promise(res => d.addEventListener('close', () => res(d.returnValue === 'yes'), {once: true}));
+}
+/* small input dialog (links, alt text) */
+function prompt2(title, label, value = '', dir = 'ltr') {
+  const d = document.createElement('dialog');
+  d.innerHTML = `<form method="dialog"><h2>${esc(title)}</h2><div class="field"><label for="p2">${esc(label)}</label><input id="p2" type="text" dir="${dir}" value="${esc(value)}"></div><div class="row end"><button class="btn ghost" value="">إلغاء</button><button class="btn primary" value="ok">تم</button></div></form>`;
+  document.body.append(d); d.showModal();
+  return new Promise(res => d.addEventListener('close', () => { const v = d.returnValue === 'ok' ? $('#p2', d).value.trim() : null; d.remove(); res(v); }, {once: true}));
+}
+
+/* ---------- auth ---------- */
+function showLogin() { $('#shell').hidden = true; $('#login').hidden = false; setTimeout(() => $('#pw').focus(), 50); }
+function showApp() { $('#login').hidden = true; $('#shell').hidden = false; route(); refreshCount(); }
+let countTimer;
+async function refreshCount() { clearInterval(countTimer); countTimer = setInterval(refreshCount, 60000); try { const {unread} = await api('GET', '/admin/api/leads/count'); const b = $('#nBadge'); b.hidden = !unread; b.textContent = unread; b.setAttribute('aria-label', unread + ' رسالة جديدة'); } catch (e) {} }
+$('#loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pw = $('#pw'), err = $('#loginErr'), b = e.submitter || $('#loginForm button');
+  err.textContent = ''; pw.removeAttribute('aria-invalid');
+  if (!pw.value) { err.textContent = 'اكتب كلمة المرور.'; pw.setAttribute('aria-invalid', 'true'); return pw.focus(); }
+  b.setAttribute('aria-busy', 'true'); b.disabled = true;
+  try { await api('POST', '/admin/api/login', {password: pw.value}); pw.value = ''; showApp(); }
+  catch (x) { err.textContent = x.message; pw.setAttribute('aria-invalid', 'true'); pw.select(); }
+  finally { b.removeAttribute('aria-busy'); b.disabled = false; }
+});
+$('#logout').addEventListener('click', async () => { if (!(await leaveOk())) return; await api('POST', '/admin/api/logout').catch(() => {}); dirty = false; showLogin(); });
+
+/* ---------- router ---------- */
+let dirty = false, leaving = false;
+async function leaveOk() { return !dirty || ask('في تعديلات مش محفوظة', 'لو خرجت دلوقتي التعديلات دي هتضيع.', 'اخرج بدون حفظ'); }
+let lastHash = location.hash;
+window.addEventListener('hashchange', async () => {
+  if (leaving) { leaving = false; return; }
+  if (dirty && !(await leaveOk())) { leaving = true; location.hash = lastHash; return; }
+  dirty = false; route();
+});
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+function route() {
+  lastHash = location.hash;
+  const h = location.hash.replace(/^#\/?/, '');
+  const nav = h.startsWith('leads') ? 'leads' : h.startsWith('keys') ? 'keys' : h.startsWith('settings') ? 'settings' : 'posts';
+  $$('[data-nav]').forEach(a => a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  app.innerHTML = '<div class="loading"><span class="spinner" role="img" aria-label="جارٍ التحميل"></span></div>';
+  const view = h === 'new' ? editor(null) : h.startsWith('edit/') ? editor(h.slice(5)) : nav === 'leads' ? leadsView() : nav === 'keys' ? keys() : nav === 'settings' ? settings() : posts();
+  Promise.resolve(view).catch(e => { app.innerHTML = `<div class="card empty"><h2>حصلت مشكلة</h2><p>${esc(e.message)}</p><button class="btn primary" type="button" id="retry">إعادة المحاولة</button></div>`; $("#retry").addEventListener("click", () => location.reload()); });
+  app.focus({preventScroll: true}); window.scrollTo(0, 0);
+}
+
+/* ---------- posts list ---------- */
+let filter = 'all';
+async function posts() {
+  const {posts: list, legacy} = await api('GET', '/admin/api/posts');
+  const n = {all: list.length, draft: list.filter(p => p.status === 'draft').length, published: list.filter(p => p.status === 'published').length};
+  const draw = () => {
+    const shown = list.filter(p => filter === 'all' || p.status === filter);
+    $('#items').innerHTML = shown.length ? shown.map(p => `
+      <a class="item" href="#/edit/${esc(p.slug)}">
+        <span class="thumb" style="${p.cover ? `background-image:url('${esc(p.cover)}')` : ''}" aria-hidden="true">${p.cover ? '' : 'Aa'}</span>
+        <span>
+          <h3 dir="ltr" style="text-align:right">${esc(p.title || '(بدون عنوان)')}</h3>
+          <p class="ar-title">${p.title_ar ? esc(p.title_ar) : '<span class="muted">مفيش نسخة عربي لسه</span>'}</p>
+          <span class="meta">
+            <span class="badge ${p.status}">${p.status === 'published' ? 'منشور' : 'مسودة'}</span>
+            <span class="badge src">${/^api/.test(p.source) ? 'من الـ API · ' + esc(p.source.slice(4)) : 'من اللوحة'}</span>
+            <span class="badge lang">EN</span><span class="badge lang ${p.title_ar ? '' : 'missing'}">AR</span>
+            <span>آخر تعديل: ${fmtDate(p.updated)}</span>
+          </span>
+        </span>
+        <span class="go btn tonal sm">تعديل</span>
+      </a>`).join('') : `<div class="card empty"><h2>${filter === 'draft' ? 'مفيش مسودات' : filter === 'published' ? 'مفيش مقالات منشورة من اللوحة لسه' : 'لسه مفيش مقالات'}</h2><p>اكتب مقال جديد من هنا، أو ابعته عن طريق الـ API.</p><div class="row" style="justify-content:center"><a class="btn primary" href="#/new">مقال جديد</a><a class="btn ghost" href="#/keys">مفاتيح الـ API</a></div></div>`;
+    $$('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.f === filter));
+  };
+  app.innerHTML = `
+    <div class="spread head"><div><h1>المقالات</h1><p class="muted">المسودات مش بتظهر في الموقع غير لما تدوس "نشر".</p></div><a class="btn primary" href="#/new">+ مقال جديد</a></div>
+    <div class="chips" role="group" aria-label="تصفية">
+      <button class="chip" type="button" data-f="all">الكل (${n.all})</button>
+      <button class="chip" type="button" data-f="draft">مسودات (${n.draft})</button>
+      <button class="chip" type="button" data-f="published">منشورة (${n.published})</button>
+    </div>
+    <div class="list" id="items"></div>
+    <details class="legacy"><summary>المقالات الأصلية في الموقع (${legacy.length}) — ثابتة في كود الموقع</summary><ul>${legacy.map(l => `<li><a href="${BASE}${esc(l.slug)}/" target="_blank" rel="noopener">${esc(l.title)}</a></li>`).join('')}</ul></details>`;
+  $$('.chip').forEach(c => c.addEventListener('click', () => { filter = c.dataset.f; draw(); }));
+  draw();
+}
+
+/* ---------- editor ---------- */
+const ALLOWED = new Set(['P', 'H2', 'H3', 'H4', 'STRONG', 'B', 'EM', 'I', 'U', 'BR', 'HR', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'A', 'IMG', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'CODE', 'PRE', 'FIGURE', 'FIGCAPTION']);
+function cleanHtml(html) {
+  const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html'), root = doc.body.firstChild;
+  const walk = el => [...el.childNodes].forEach(n => {
+    if (n.nodeType === 8) return n.remove();
+    if (n.nodeType !== 1) return;
+    if (/^(SCRIPT|STYLE|META|LINK|TITLE|IFRAME|OBJECT|SVG)$/.test(n.tagName)) return n.remove();
+    walk(n);
+    if (n.tagName === 'H1') { const h = doc.createElement('h2'); h.append(...n.childNodes); n.replaceWith(h); return; }
+    if (n.tagName === 'DIV') { const p = doc.createElement('p'); p.append(...n.childNodes); n.replaceWith(p); return; }
+    if (!ALLOWED.has(n.tagName)) { n.replaceWith(...n.childNodes); return; }
+    [...n.attributes].forEach(a => { if (!((n.tagName === 'A' && a.name === 'href') || (n.tagName === 'IMG' && (a.name === 'src' || a.name === 'alt')))) n.removeAttribute(a.name); });
+  });
+  walk(root);
+  return root.innerHTML.replace(/<p>(\s|&nbsp;|<br>)*<\/p>/g, '').trim();
+}
+const LANGS = [['en', 'English', 'ltr'], ['ar', 'العربية', 'rtl']];
+const TOOLS = [['p', 'فقرة', 'P'], ['h2', 'عنوان رئيسي', 'H2'], ['h3', 'عنوان فرعي', 'H3'], '|', ['bold', 'عريض', '<b>B</b>'], ['italic', 'مائل', '<i>I</i>'], '|',
+  ['ul', 'قائمة نقطية', '•≡'], ['ol', 'قائمة مرقمة', '1≡'], ['quote', 'اقتباس', '❝'], '|', ['link', 'رابط', '🔗'], ['img', 'صورة', '🖼'], ['clear', 'إزالة التنسيق', '⌫'], '|', ['src', 'كود HTML', '&lt;/&gt;']];
+
+async function editor(slug) {
+  const p = slug ? await api('GET', '/admin/api/posts/' + encodeURIComponent(slug)) : {status: 'draft', en: null, ar: null, cover: ''};
+  let cur = p, slugTouched = !!slug, active = 'en';
+  const words = h => (h.replace(/<[^>]+>/g, ' ').match(/\S+/g) || []).length;
+  app.innerHTML = `
+    <div class="edbar">
+      <a class="btn ghost sm" href="#/">→ المقالات</a>
+      <span class="badge ${p.status}" id="stBadge">${p.status === 'published' ? 'منشور' : 'مسودة'}</span>
+      <span class="saved" id="saved" aria-live="polite">${slug ? 'آخر حفظ: ' + fmtDate(p.updated) : 'مقال جديد — مش محفوظ'}</span>
+      <span class="grow"></span>
+      <button class="btn ghost sm" type="button" id="pvEn" title="بيعرض التعديلات الحالية من غير حفظ ولا نشر">معاينة EN</button>
+      <button class="btn ghost sm" type="button" id="pvAr" title="بيعرض التعديلات الحالية من غير حفظ ولا نشر">معاينة عربي</button>
+      <button class="btn tonal sm" type="button" id="save">حفظ <span class="muted" style="font-weight:400">Ctrl+S</span></button>
+      <button class="btn primary sm" type="button" id="pub">${p.status === 'published' ? 'تحديث المنشور' : 'نشر'}</button>
+    </div>
+    <div class="ed-grid">
+      <section class="card" aria-label="المحتوى">
+        <div class="langtabs" role="tablist" aria-label="لغة المقال">${LANGS.map(([l, name]) => `<button role="tab" type="button" id="tab-${l}" aria-controls="pane-${l}" aria-selected="${l === 'en'}"><span class="dot" data-dot="${l}"></span>${name}</button>`).join('')}</div>
+        ${LANGS.map(([l, name, dir]) => { const v = p[l] || {}; return `
+        <div role="tabpanel" id="pane-${l}" aria-labelledby="tab-${l}" ${l === 'en' ? '' : 'hidden'}>
+          <div class="field"><label for="t-${l}">العنوان ${l === 'en' ? '(إجباري)' : ''}</label><input type="text" id="t-${l}" dir="${dir}" maxlength="200" value="${esc(v.title)}" ${l === 'en' ? 'required' : ''}></div>
+          <div class="field"><label for="d-${l}">وصف قصير لجوجل</label><textarea id="d-${l}" dir="${dir}" maxlength="320" rows="2" aria-describedby="dc-${l}">${esc(v.desc)}</textarea><span class="count" id="dc-${l}"></span></div>
+          <div class="field" style="margin-bottom:6px"><span style="font-weight:600" id="bl-${l}">نص المقال</span></div>
+          <div class="toolbar" role="toolbar" aria-label="أدوات التنسيق" aria-controls="e-${l}">${TOOLS.map(t => t === '|' ? '<span class="sep" aria-hidden="true"></span>' : `<button class="iconbtn" type="button" data-cmd="${t[0]}" data-lang="${l}" title="${t[1]}" aria-label="${t[1]}">${t[2]}</button>`).join('')}</div>
+          <div class="editor" id="e-${l}" contenteditable="true" dir="${dir}" role="textbox" aria-multiline="true" aria-labelledby="bl-${l}" data-placeholder="${l === 'en' ? 'Start writing the article…' : 'ابدأ كتابة المقال…'}">${v.html || ''}</div>
+          <textarea class="source" id="s-${l}" hidden aria-label="كود HTML للمقال"></textarea>
+          <p class="count" id="wc-${l}"></p>
+        </div>`; }).join('')}
+      </section>
+      <aside class="side" style="display:grid;gap:16px">
+        <section class="card"><h2>صورة الغلاف</h2>
+          <div class="cover ${p.cover ? 'has' : ''}" id="cover" tabindex="0" role="button" aria-label="رفع صورة الغلاف" style="${p.cover ? `background-image:url('${esc(p.cover)}')` : ''}"><span>اسحب صورة هنا<br>أو اضغط للاختيار<br><small class="muted">JPG / PNG / WEBP حتى 8MB</small></span></div>
+          <input type="file" id="coverFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+          <div class="row" style="margin-top:10px"><button class="btn ghost sm" type="button" id="coverPick">${p.cover ? 'تغيير' : 'اختيار صورة'}</button><button class="btn danger-text sm" type="button" id="coverDel" ${p.cover ? '' : 'hidden'}>إزالة</button></div>
+          <div class="field" style="margin:14px 0 0"><label for="alt-en">وصف الصورة (EN)</label><input type="text" id="alt-en" dir="ltr" value="${esc(p.en && p.en.alt)}"></div>
+          <div class="field" style="margin:10px 0 0"><label for="alt-ar">وصف الصورة (عربي)</label><input type="text" id="alt-ar" value="${esc(p.ar && p.ar.alt)}"></div>
+        </section>
+        <section class="card"><h2>رابط المقال</h2>
+          <div class="field" style="margin:0"><label for="slug">الـ slug</label><input type="text" id="slug" dir="ltr" class="ltr" value="${esc(p.slug || '')}" ${slug ? 'readonly' : ''} aria-describedby="slugHint">
+          <span class="hint" id="slugHint">${slug ? 'الرابط ثابت بعد الإنشاء.' : 'بيتعمل تلقائيًا من العنوان الإنجليزي. حروف إنجليزي صغيرة وأرقام وشرطات.'}</span></div>
+          ${p.status === 'published' ? `<p style="margin:12px 0 0"><a href="${BASE}${esc(p.slug)}/" target="_blank" rel="noopener">فتح المقال في الموقع ↗</a>${p.ar ? ` · <a href="${BASE}ar/${esc(p.slug)}/" target="_blank" rel="noopener">النسخة العربية ↗</a>` : ''}</p>` : ''}
+        </section>
+        ${slug ? `<section class="card"><h2>معلومات</h2><p class="muted" style="margin:0;font-size:15px">المصدر: ${/^api/.test(p.source) ? 'الـ API (' + esc(p.source.slice(4)) + ')' : 'اللوحة'}<br>اتعمل: ${fmtDate(p.created)}<br>اتنشر: ${fmtDate(p.published)}</p>
+          <div class="row" style="margin-top:14px">${p.status === 'published' ? '<button class="btn ghost sm" type="button" id="unpub">إلغاء النشر</button>' : ''}<button class="btn danger-text sm" type="button" id="del">حذف المقال</button></div></section>` : ''}
+      </aside>
+    </div>`;
+
+  document.execCommand('defaultParagraphSeparator', false, 'p');
+  const mark = () => { dirty = true; $('#saved').textContent = 'في تعديلات مش محفوظة'; stats(); };
+  const stats = () => LANGS.forEach(([l]) => {
+    const d = $('#d-' + l).value.length, dc = $('#dc-' + l);
+    dc.textContent = `${d} حرف — الأفضل بين 140 و160`; dc.classList.toggle('over', d > 165);
+    const html = srcMode[l] ? $('#s-' + l).value : $('#e-' + l).innerHTML;
+    $('#wc-' + l).textContent = `${words(html)} كلمة`;
+    $(`[data-dot="${l}"]`).classList.toggle('ok', !!($('#t-' + l).value.trim() && words(html) > 20));
+  });
+  const srcMode = {en: false, ar: false};
+
+  /* tabs (arrow keys move between them) */
+  const tabs = LANGS.map(([l]) => $('#tab-' + l));
+  const show = l => { active = l; tabs.forEach(t => { const on = t.id === 'tab-' + l; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; }); LANGS.forEach(([x]) => $('#pane-' + x).hidden = x !== l); };
+  tabs.forEach((t, i) => { t.addEventListener('click', () => show(LANGS[i][0])); t.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const j = (i + 1) % 2; show(LANGS[j][0]); tabs[j].focus(); } }); });
+  show('en');
+
+  /* inputs */
+  $$('input,textarea', app).forEach(el => el.addEventListener('input', mark));
+  $('#t-en').addEventListener('input', () => { if (!slugTouched) $('#slug').value = $('#t-en').value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80); });
+  $('#slug').addEventListener('input', () => { slugTouched = true; });
+  LANGS.forEach(([l]) => {
+    const ed = $('#e-' + l);
+    ed.addEventListener('input', mark);
+    ed.addEventListener('paste', e => {
+      e.preventDefault();
+      const html = e.clipboardData.getData('text/html'), text = e.clipboardData.getData('text/plain');
+      const ins = html ? cleanHtml(html) : text.split(/\n{2,}/).map(t => `<p>${esc(t).replace(/\n/g, '<br>')}</p>`).join('');
+      document.execCommand('insertHTML', false, ins); mark();
+    });
+    ed.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f && /^image\//.test(f.type)) { e.preventDefault(); ed.focus(); insertImage(l, f); } });
+    ed.addEventListener('click', async e => { if (e.target.tagName === 'IMG') { const a = await prompt2('وصف الصورة', 'نص بديل يوصف الصورة (مهم لجوجل وللمكفوفين)', e.target.alt, l === 'ar' ? 'rtl' : 'ltr'); if (a != null) { e.target.alt = a; mark(); } } });
+  });
+  stats();
+
+  /* toolbar */
+  let range = null;
+  document.addEventListener('selectionchange', function keep() { if (!document.contains(app) || !$('#e-en')) return document.removeEventListener('selectionchange', keep); const s = getSelection(); if (s.rangeCount && s.anchorNode && s.anchorNode.parentElement && s.anchorNode.parentElement.closest('.editor')) range = s.getRangeAt(0).cloneRange(); });
+  const restore = l => { const ed = $('#e-' + l); ed.focus(); if (range && ed.contains(range.startContainer)) { const s = getSelection(); s.removeAllRanges(); s.addRange(range); } };
+  async function insertImage(l, file) {
+    toast('جارٍ رفع الصورة…');
+    try {
+      const r = await api('POST', '/admin/api/upload', undefined, {body: file, name: file.name});
+      const alt = await prompt2('وصف الصورة', 'نص بديل يوصف الصورة (مهم لجوجل وللمكفوفين)', '', l === 'ar' ? 'rtl' : 'ltr');
+      restore(l); document.execCommand('insertHTML', false, `<img src="${esc(r.path)}" alt="${esc(alt || '')}"><p><br></p>`); mark(); toast('اترفعت الصورة.');
+    } catch (e) { toast(e.message, true); }
+  }
+  $$('[data-cmd]', app).forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+  $$('[data-cmd]', app).forEach(b => b.addEventListener('click', async () => {
+    const l = b.dataset.lang, c = b.dataset.cmd, ed = $('#e-' + l), src = $('#s-' + l);
+    if (c === 'src') {
+      srcMode[l] = !srcMode[l]; b.setAttribute('aria-pressed', srcMode[l]);
+      if (srcMode[l]) { src.value = ed.innerHTML.replace(/(<\/(p|h\d|li|blockquote|ul|ol)>)/g, '$1\n'); src.style.height = Math.max(420, ed.offsetHeight) + 'px'; }
+      else ed.innerHTML = cleanHtml(src.value);
+      ed.hidden = srcMode[l]; src.hidden = !srcMode[l];
+      $$(`[data-lang="${l}"]`).forEach(x => { if (x !== b) x.disabled = srcMode[l]; });
+      (srcMode[l] ? src : ed).focus(); return;
+    }
+    if (c === 'img') { const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/jpeg,image/png,image/webp,image/gif'; f.onchange = () => f.files[0] && insertImage(l, f.files[0]); f.click(); return; }
+    if (c === 'link') { const url = await prompt2('إضافة رابط', 'الرابط (مثال: https://99cloudtech.com/vps-hosting/)', 'https://'); restore(l); if (url && url !== 'https://') document.execCommand('createLink', false, url); mark(); return; }
+    restore(l);
+    const map = {p: ['formatBlock', '<p>'], h2: ['formatBlock', '<h2>'], h3: ['formatBlock', '<h3>'], quote: ['formatBlock', '<blockquote>'], bold: ['bold'], italic: ['italic'], ul: ['insertUnorderedList'], ol: ['insertOrderedList'], clear: ['removeFormat']};
+    document.execCommand(map[c][0], false, map[c][1]); mark();
+  }));
+
+  /* cover */
+  const cover = $('#cover'), cf = $('#coverFile');
+  const setCover = v => { cur.cover = v; cover.classList.toggle('has', !!v); cover.style.backgroundImage = v ? `url('${SHOW(v)}')` : ''; $('#coverDel').hidden = !v; $('#coverPick').textContent = v ? 'تغيير' : 'اختيار صورة'; mark(); };
+  const upCover = async f => { if (!f) return; cover.setAttribute('aria-busy', 'true'); try { const r = await api('POST', '/admin/api/upload', undefined, {body: f, name: f.name}); setCover(r.path); toast('اترفعت صورة الغلاف.'); } catch (e) { toast(e.message, true); } finally { cover.removeAttribute('aria-busy'); } };
+  cover.addEventListener('click', () => cf.click()); $('#coverPick').addEventListener('click', () => cf.click());
+  cover.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); cf.click(); } });
+  cf.addEventListener('change', () => upCover(cf.files[0]));
+  ['dragover', 'dragenter'].forEach(ev => cover.addEventListener(ev, e => { e.preventDefault(); cover.classList.add('drag'); }));
+  ['dragleave', 'drop'].forEach(ev => cover.addEventListener(ev, () => cover.classList.remove('drag')));
+  cover.addEventListener('drop', e => { e.preventDefault(); upCover(e.dataTransfer.files[0]); });
+  $('#coverDel').addEventListener('click', () => setCover(''));
+
+  /* save / publish */
+  const collect = () => {
+    const block = l => {
+      const html = cleanHtml(srcMode[l] ? $('#s-' + l).value : $('#e-' + l).innerHTML);
+      const b = {title: $('#t-' + l).value.trim(), desc: $('#d-' + l).value.trim(), alt: $('#alt-' + l).value.trim(), html};
+      return b.title || b.html ? b : null;
+    };
+    return {slug: $('#slug').value.trim(), en: block('en'), ar: block('ar'), cover: cur.cover || ''};
+  };
+  async function save(quiet) {
+    const body = collect();
+    if (!body.en || !body.en.title) { show('en'); $('#t-en').setAttribute('aria-invalid', 'true'); $('#t-en').focus(); toast('اكتب العنوان الإنجليزي الأول.', true); return false; }
+    $('#t-en').removeAttribute('aria-invalid');
+    const btn = $('#save'); btn.setAttribute('aria-busy', 'true'); btn.disabled = true;
+    try {
+      if (!cur.slug) { cur = await api('POST', '/admin/api/posts', body); dirty = false; leaving = true; history.replaceState(null, '', '#/edit/' + cur.slug); lastHash = location.hash; leaving = false; $('#slug').readOnly = true; slugTouched = true; }
+      else { delete body.slug; cur = await api('PUT', '/admin/api/posts/' + encodeURIComponent(cur.slug), body); dirty = false; }
+      $('#saved').textContent = 'آخر حفظ: ' + fmtDate(cur.updated);
+      if (!quiet) toast(cur.status === 'published' ? 'اتحفظ واتحدّث في الموقع.' : 'اتحفظت المسودة.');
+      return true;
+    } catch (e) { toast(e.message, true); return false; }
+    finally { btn.removeAttribute('aria-busy'); btn.disabled = false; }
+  }
+  $('#save').addEventListener('click', () => save());
+  app.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); } });
+  /* preview what is in the editor now, without saving: a published post doesn't change on the site until "تحديث المنشور" */
+  const preview = async l => {
+    const body = collect();
+    if (!body.en || !body.en.title) { show('en'); $('#t-en').setAttribute('aria-invalid', 'true'); $('#t-en').focus(); toast('اكتب العنوان الإنجليزي الأول عشان تقدر تعاين.', true); return; }
+    if (l === 'ar' && !body.ar) toast('مفيش نسخة عربي لسه، فالمعاينة هتعرض النص الإنجليزي.');
+    const w = window.open('about:blank', '_blank'), b = $(l === 'ar' ? '#pvAr' : '#pvEn');
+    b.setAttribute('aria-busy', 'true'); b.disabled = true;
+    try { const r = await api('POST', '/admin/api/preview', {...body, slug: cur.slug || body.slug, lang: l}); if (w) w.location = r.url; else toast('المتصفح منع فتح تاب جديد. اسمح بالـ popups للوحة وجرّب تاني.', true); }
+    catch (e) { if (w) w.close(); toast(e.message, true); }
+    finally { b.removeAttribute('aria-busy'); b.disabled = false; }
+  };
+  $('#pvEn').addEventListener('click', () => preview('en'));
+  $('#pvAr').addEventListener('click', () => preview('ar'));
+  $('#pub').addEventListener('click', async () => {
+    if ((dirty || !cur.slug) && !(await save(true))) return;
+    const noAr = !cur.ar;
+    if (cur.status !== 'published' && !(await ask('نشر المقال؟', noAr ? 'المقال هيظهر في المدونة الإنجليزي. مفيش نسخة عربي، فمش هيظهر في المدونة العربي لحد ما تضيفها.' : 'المقال هيظهر في المدونة الإنجليزي والعربي وفي الصفحة الرئيسية.', 'انشر', false))) return;
+    const b = $('#pub'); b.setAttribute('aria-busy', 'true'); b.disabled = true;
+    try { cur = await api('POST', `/admin/api/posts/${encodeURIComponent(cur.slug)}/publish`); toast(GH ? 'اتنشر ✓ هيظهر في الموقع خلال دقيقة أو اتنين.' : 'اتنشر في الموقع ✓'); dirty = false; route(); }
+    catch (e) { toast(e.message, true); } finally { b.removeAttribute('aria-busy'); b.disabled = false; }
+  });
+  const unpub = $('#unpub');
+  if (unpub) unpub.addEventListener('click', async () => {
+    if (!(await ask('إلغاء النشر؟', 'المقال هيختفي من الموقع ويرجع مسودة. تقدر تنشره تاني في أي وقت.', 'إلغاء النشر'))) return;
+    try { await api('POST', `/admin/api/posts/${encodeURIComponent(cur.slug)}/unpublish`); toast('رجع مسودة واختفى من الموقع.'); route(); } catch (e) { toast(e.message, true); }
+  });
+  const del = $('#del');
+  if (del) del.addEventListener('click', async () => {
+    if (!(await ask('حذف المقال نهائيًا؟', 'المقال هيتمسح من اللوحة ومن الموقع ومش هينفع يرجع. الصور المرفوعة بتفضل محفوظة.', 'احذف نهائيًا'))) return;
+    try { await api('DELETE', '/admin/api/posts/' + encodeURIComponent(cur.slug)); dirty = false; toast('اتحذف المقال.'); location.hash = '#/'; } catch (e) { toast(e.message, true); }
+  });
+}
+
+/* ---------- messages from the site forms ---------- */
+const FIELD_AR = {'Country/State': 'الدولة', 'Interested in': 'مهتم بـ', 'Service Type': 'الخدمة'};
+const MAIN = ['Your Name', 'First Name', 'Last Name', 'Your email', 'Email address', 'Phone Number', 'Service Type', 'Interested in', 'Message', 'Description'];
+const pick = (m, ...keys) => { for (const k of keys) { const f = m.fields.find(([n]) => n === k); if (f) return f[1]; } return ''; };
+const leadInfo = m => {
+  const name = pick(m, 'Your Name') || [pick(m, 'First Name'), pick(m, 'Last Name')].filter(Boolean).join(' ') || 'زائر بدون اسم';
+  const phone = pick(m, 'Phone Number');
+  let digits = phone.replace(/[^\d]/g, ''); if (/^01\d{9}$/.test(digits)) digits = '2' + digits;
+  return {name, email: pick(m, 'Your email', 'Email address'), phone, digits, service: pick(m, 'Service Type', 'Interested in'),
+    text: pick(m, 'Message', 'Description'), extra: m.fields.filter(([k]) => !MAIN.includes(k))};
+};
+const initials = n => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '؟';
+const hue = s => [...s].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
+function ago(iso) {
+  const s = (Date.now() - new Date(iso)) / 1000;
+  if (s < 60) return 'دلوقتي';
+  if (s < 3600) return `من ${Math.round(s / 60)} دقيقة`;
+  if (s < 86400) return `من ${Math.round(s / 3600)} ساعة`;
+  if (s < 7 * 86400) return `من ${Math.round(s / 86400)} يوم`;
+  return new Date(iso).toLocaleDateString('ar-EG', {day: 'numeric', month: 'short'});
+}
+const ICON = {
+  mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  wa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19.5 6 16a7.5 7.5 0 1 1 2.8 2.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 9.2c.3 2.4 2.2 4.6 4.9 5.3l1-1.2-1.6-.9-.8.6a4 4 0 0 1-2-2l.6-.8-.9-1.6z" fill="currentColor"/></svg>',
+  call: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 4h3l1.5 4-2 1.2a10 10 0 0 0 5.8 5.8L16 13l4 1.5v3A2.5 2.5 0 0 1 17.5 20 14 14 0 0 1 4 6.5 2.5 2.5 0 0 1 6.5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+let lfilter = 'open', lsel = null;
+async function leadsView() {
+  let {leads: all} = await api('GET', '/admin/api/leads');
+  const inF = (m, f) => f === 'spam' ? m.status === 'spam' : m.status !== 'spam' && (f === 'all' || (f === 'open' ? m.status !== 'done' : m.status === 'done'));
+  const shownList = () => all.filter(m => inF(m, lfilter));
+  app.innerHTML = `
+    <div class="head"><h1>الرسائل</h1><p class="muted">اللي الزوار بعتوه من فورمات الموقع.</p></div>
+    <div class="chips" role="group" aria-label="تصفية الرسائل">
+      <button class="chip" type="button" data-f="open">مفتوحة <b></b></button>
+      <button class="chip" type="button" data-f="done">تمت <b></b></button>
+      <button class="chip" type="button" data-f="all">الكل <b></b></button>
+      <button class="chip" type="button" data-f="spam">سبام <b></b></button>
+    </div>
+    <div class="inbox" id="inbox">
+      <ul class="ilist" id="ilist" aria-label="قائمة الرسائل"></ul>
+      <section class="ipane" id="ipane" aria-live="polite"></section>
+    </div>`;
+  const inbox = $('#inbox');
+  const drawList = () => {
+    const n = {}; for (const f of ['open', 'done', 'all', 'spam']) n[f] = all.filter(m => inF(m, f)).length;
+    for (const c of app.querySelectorAll('.chip')) { c.setAttribute('aria-pressed', c.dataset.f === lfilter); c.querySelector('b').textContent = n[c.dataset.f]; }
+    const list = shownList();
+    if (lsel && !list.some(m => m.id === lsel)) lsel = null;
+    $('#ilist').innerHTML = list.length ? list.map(m => { const i = leadInfo(m); return `
+      <li><button type="button" class="irow${m.status === 'new' ? ' unread' : ''}" data-id="${esc(m.id)}" aria-current="${m.id === lsel}">
+        <span class="av" style="--h:${hue(i.name)}" aria-hidden="true">${esc(initials(i.name))}</span>
+        <span class="itx"><span class="itop"><b>${esc(i.name)}</b><time datetime="${esc(m.created)}">${ago(m.created)}</time></span>
+          <span class="isv">${esc(i.service || i.email || i.phone)}</span>
+          ${i.text ? `<span class="ipv" dir="auto">${esc(i.text)}</span>` : ''}</span>
+        ${m.status === 'new' ? '<span class="dot"><span class="sr">رسالة جديدة</span></span>' : ''}
+      </button></li>`; }).join('')
+      : `<li class="iempty"><b>${lfilter === 'open' ? 'مفيش رسايل مفتوحة 🎉' : lfilter === 'done' ? 'مفيش رسايل خلصانة' : lfilter === 'spam' ? 'مفيش سبام' : 'لسه مفيش رسايل'}</b><span>أي حد يبعت فورم من الموقع هيظهر هنا.</span></li>`;
+    drawPane();
+  };
+  const drawPane = () => {
+    const m = all.find(x => x.id === lsel);
+    inbox.classList.toggle('open', !!m);
+    if (!m) { $('#ipane').innerHTML = `<div class="ph"><span aria-hidden="true">✉</span><p>اختار رسالة عشان تشوفها</p></div>`; return; }
+    const i = leadInfo(m), subj = encodeURIComponent('99CloudTech — ' + (i.service || 'Your request'));
+    $('#ipane').innerHTML = `
+      <button class="btn ghost sm iback" type="button" data-act="back">${ICON.back} كل الرسائل</button>
+      <header class="phead">
+        <span class="av lg" style="--h:${hue(i.name)}" aria-hidden="true">${esc(initials(i.name))}</span>
+        <div><h2>${esc(i.name)}</h2><p class="muted">${fmtDate(m.created)} · ${m.lang === 'ar' ? 'من الموقع العربي' : 'من الموقع الإنجليزي'}</p></div>
+        ${m.status === 'done' ? '<span class="badge done">تمت</span>' : ''}
+      </header>
+      ${m.status === 'spam' ? `<p class="spambox">الفلتر حطها في السبام (${({links: 'فيها لينكات كتير', html: 'فيها كود', words: 'فيها كلام سبام', script: 'مكتوبة بلغة غريبة'})[m.spam] || 'مشبوهة'}). لو رسالة حقيقية دوس "مش سبام".</p>` : ''}
+      <div class="ctas">
+        ${i.email ? `<a class="cta" href="mailto:${esc(i.email)}?subject=${subj}">${ICON.mail}<span><b>إيميل</b><span dir="ltr">${esc(i.email)}</span></span></a>` : ''}
+        ${i.digits.length >= 8 ? `<a class="cta wa" href="https://wa.me/${i.digits}" target="_blank" rel="noopener">${ICON.wa}<span><b>واتساب</b><span dir="ltr">${esc(i.phone)}</span></span></a>
+        <a class="cta" href="tel:+${i.digits}">${ICON.call}<span><b>اتصال</b><span dir="ltr">${esc(i.phone)}</span></span></a>` : ''}
+      </div>
+      ${(i.service || i.extra.length) ? `<div class="tags">${i.service ? `<span class="tag strong">${esc(i.service)}</span>` : ''}${i.extra.map(([k, v]) => `<span class="tag"><span class="muted">${esc(FIELD_AR[k] || k)}:</span> ${esc(v)}</span>`).join('')}</div>` : ''}
+      ${i.text ? `<blockquote class="bubble" dir="auto">${esc(i.text)}</blockquote>` : '<p class="muted">مكتبش رسالة.</p>'}
+      <div class="note"><label for="lnote">ملاحظة ليك (العميل مش بيشوفها)</label>
+        <textarea id="lnote" rows="2" placeholder="مثلًا: كلمته وبعتله عرض سعر">${esc(m.note)}</textarea><span class="saved muted" id="nsaved" role="status"></span></div>
+      <footer class="pfoot">
+        ${m.status === 'spam' ? '<button class="btn primary" type="button" data-act="notspam">مش سبام</button>' : `<button class="btn ${m.status === 'done' ? 'ghost' : 'primary'}" type="button" data-act="done">${m.status === 'done' ? 'رجّعها مفتوحة' : 'تمت ✓'}</button>`}
+        <span class="row" style="gap:6px">${m.status === 'spam' ? '' : '<button class="btn ghost sm" type="button" data-act="spam">سبام</button>'}<button class="btn danger-text" type="button" data-act="del">حذف</button></span>
+      </footer>`;
+    const note = $('#lnote');
+    note.addEventListener('change', async () => { try { Object.assign(m, await api('PUT', '/admin/api/leads/' + m.id, {note: note.value})); $('#nsaved').textContent = 'اتحفظت ✓'; } catch (x) { toast(x.message, true); } });
+  };
+  const select = async id => {
+    lsel = id; drawList();
+    const m = all.find(x => x.id === id);
+    if (m && m.status === 'new') { try { Object.assign(m, await api('PUT', '/admin/api/leads/' + id, {status: 'read'})); drawList(); refreshCount(); } catch (x) {} }
+    if (matchMedia('(max-width: 899px)').matches) $('#ipane').scrollIntoView({block: 'start'}); else $('#ipane h2')?.focus?.();
+  };
+  for (const c of app.querySelectorAll('.chip')) c.addEventListener('click', () => { lfilter = c.dataset.f; drawList(); });
+  $('#ilist').addEventListener('click', e => { const b = e.target.closest('.irow'); if (b) select(b.dataset.id); });
+  $('#ipane').addEventListener('click', async e => {
+    const act = e.target.closest('[data-act]')?.dataset.act; if (!act) return;
+    const m = all.find(x => x.id === lsel);
+    if (act === 'back') { const id = lsel; lsel = null; drawList(); app.querySelector(`.irow[data-id="${id}"]`)?.focus(); return; }
+    try {
+      if (act === 'done') {
+        Object.assign(m, await api('PUT', '/admin/api/leads/' + m.id, {status: m.status === 'done' ? 'read' : 'done', note: $('#lnote').value}));
+        toast(m.status === 'done' ? 'اتعلّمت إنها خلصت.' : 'رجعت مفتوحة.');
+        if (m.status === 'done' && lfilter === 'open') { const next = shownList().find(x => x.id !== m.id); lsel = next ? next.id : null; }
+        drawList(); refreshCount();
+      }
+      if (act === 'spam' || act === 'notspam') {
+        Object.assign(m, await api('PUT', '/admin/api/leads/' + m.id, {status: act === 'spam' ? 'spam' : 'read'}));
+        toast(act === 'spam' ? 'اتنقلت للسبام.' : 'رجعت للرسايل.');
+        const next = shownList().find(x => x.id !== m.id); lsel = next ? next.id : null; drawList(); refreshCount();
+      }
+      if (act === 'del') {
+        if (!(await ask('حذف الرسالة نهائيًا؟', 'الرسالة هتتمسح ومش هينفع ترجع.', 'احذف'))) return;
+        await api('DELETE', '/admin/api/leads/' + m.id); all = all.filter(x => x.id !== m.id); lsel = null; toast('اتحذفت الرسالة.'); drawList(); refreshCount();
+      }
+    } catch (x) { toast(x.message, true); }
+  });
+  if (!lsel && matchMedia('(min-width: 900px)').matches) lsel = shownList()[0]?.id || null;
+  drawList();
+  if (lsel && all.find(x => x.id === lsel)?.status === 'new') select(lsel);
+}
+
+/* ---------- API keys ---------- */
+async function keys() {
+  const {keys: list} = await api('GET', '/admin/api/keys');
+  app.innerHTML = `
+    <div class="head"><h1>مفاتيح الـ API</h1><p class="muted">كل برنامج بيستخدم الـ API ياخد مفتاح خاص بيه. لو مفتاح اتسرب، الغيه من هنا وهو هيقف فورًا.</p></div>
+    <div class="grid2">
+      <section class="card"><h2 style="font-size:19px;margin-bottom:12px">مفتاح جديد</h2>
+        <form id="kf" novalidate><div class="field"><label for="kn">اسم المفتاح</label><input type="text" id="kn" maxlength="60" placeholder="مثال: تطبيق الموبايل" aria-describedby="knh"><span class="hint" id="knh">الاسم ده بيظهر جنب المقالات اللي بتتبعت بالمفتاح ده.</span></div>
+        <button class="btn primary" type="submit">إنشاء مفتاح</button></form>
+        <div id="nk"></div>
+        <div class="field" style="margin:18px 0 0"><label for="u1">عنوان الـ API</label><div class="copyfield"><input type="text" readonly id="u1" dir="ltr" value="${esc(location.origin + '/api/v1')}"><button class="btn ghost sm" type="button" data-copy="u1">نسخ</button></div></div>
+        <div class="field" style="margin:10px 0 0"><label for="u2">تعريف الـ API (OpenAPI)</label><div class="copyfield"><input type="text" readonly id="u2" dir="ltr" value="${esc(location.origin + '/api/v1/openapi.json')}"><button class="btn ghost sm" type="button" data-copy="u2">نسخ</button></div></div>
+      </section>
+      <section class="card"><h2 style="font-size:19px;margin-bottom:4px">المفاتيح الحالية</h2>
+        ${list.length ? list.map(k => `<div class="keyrow"><div><b>${esc(k.name)}</b> <code dir="ltr" class="muted">${esc(k.prefix)}…</code><br><span class="muted" style="font-size:14px">اتعمل ${fmtDate(k.created)} · آخر استخدام ${k.lastUsed ? fmtDate(k.lastUsed) : 'لسه'}</span></div><button class="btn danger-text sm" type="button" data-rev="${esc(k.id)}" data-name="${esc(k.name)}">إلغاء</button></div>`).join('') : '<p class="muted">مفيش مفاتيح لسه.</p>'}
+      </section>
+    </div>`;
+  $('#kf').addEventListener('submit', async e => {
+    e.preventDefault();
+    try {
+      const r = await api('POST', '/admin/api/keys', {name: $('#kn').value.trim() || 'API'});
+      $('#nk').innerHTML = `<div class="newkey" role="alert"><b>انسخ المفتاح دلوقتي، مش هيظهر تاني.</b><div class="copyfield" style="margin-top:10px"><input type="text" readonly value="${esc(r.key)}" id="nkv" aria-label="المفتاح الجديد"><button class="btn primary sm" type="button" id="nkc">نسخ</button></div></div>`;
+      $('#nkc').addEventListener('click', () => copy($('#nkv').value));
+      $('#nkv').select();
+      const listBox = $$('.card')[1]; listBox.insertAdjacentHTML('beforeend', `<p class="muted" style="font-size:14px">اتضاف "${esc(r.name)}". هيظهر في القائمة لما تفتح الصفحة تاني.</p>`);
+    } catch (x) { toast(x.message, true); }
+  });
+  $$('[data-copy]').forEach(b => b.addEventListener('click', () => copy($('#' + b.dataset.copy).value)));
+  $$('[data-rev]').forEach(b => b.addEventListener('click', async () => {
+    if (!(await ask('إلغاء المفتاح؟', `أي أداة بتستخدم مفتاح "${b.dataset.name}" هتبطل تقدر تبعت مقالات فورًا.`, 'إلغاء المفتاح'))) return;
+    try { await api('DELETE', '/admin/api/keys/' + b.dataset.rev); toast('اتلغى المفتاح.'); keys(); } catch (e) { toast(e.message, true); }
+  }));
+}
+async function copy(t) { try { await navigator.clipboard.writeText(t); toast('اتنسخ.'); } catch (e) { toast('مقدرتش أنسخ. حدّد النص وانسخه بإيدك.', true); } }
+
+/* ---------- settings ---------- */
+async function settings() {
+  app.innerHTML = `
+    <div class="head"><h1>الإعدادات</h1></div>
+    <section class="card" style="max-width:520px"><h2 style="font-size:19px;margin-bottom:14px">تغيير كلمة المرور</h2>
+      <form id="pf" novalidate>
+        <div class="field"><label for="p0">كلمة المرور الحالية</label><input type="password" id="p0" autocomplete="current-password"></div>
+        <div class="field"><label for="p1">كلمة المرور الجديدة</label><input type="password" id="p1" autocomplete="new-password" aria-describedby="p1h"><span class="hint" id="p1h">10 حروف على الأقل.</span></div>
+        <p class="err" id="pe" role="alert"></p>
+        <button class="btn primary" type="submit">حفظ</button>
+      </form></section>`;
+  $('#pf').addEventListener('submit', async e => {
+    e.preventDefault(); $('#pe').textContent = '';
+    try { await api('POST', '/admin/api/password', {current: $('#p0').value, next: $('#p1').value}); $('#p0').value = $('#p1').value = ''; toast('اتغيرت كلمة المرور.'); }
+    catch (x) { $('#pe').textContent = x.message; }
+  });
+}
+
+/* ---------- start ---------- */
+api('GET', '/admin/api/me').then(showApp).catch(showLogin);
+})();
