@@ -246,3 +246,18 @@ if (toc.length) {
     }));
   }
 }
+
+/* ---------- light / dark theme switch ---------- */
+(() => {
+  const root = document.documentElement, btn = document.getElementById('themeT'), sys = matchMedia('(prefers-color-scheme: dark)');
+  const show = () => btn && btn.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+  const set = (t, save) => {
+    root.classList.add('theme-anim'); root.dataset.theme = t; show();
+    if (save) try { localStorage.setItem('theme', t); } catch (e) {}
+    setTimeout(() => root.classList.remove('theme-anim'), 350);
+  };
+  show();
+  if (btn) btn.addEventListener('click', () => set(root.dataset.theme === 'dark' ? 'light' : 'dark', true));
+  /* follow the system setting until the visitor picks a theme */
+  sys.addEventListener('change', e => { let saved = null; try { saved = localStorage.getItem('theme'); } catch (x) {} if (!saved) set(e.matches ? 'dark' : 'light', false); });
+})();

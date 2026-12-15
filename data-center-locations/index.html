@@ -27,13 +27,15 @@
 <meta name="twitter:image" content="https://99cloudtech.com/img/logo.png">
 <meta name="twitter:image:alt" content="99CloudTech">
 <meta name="theme-color" content="#1A6BDE">
+<meta name="color-scheme" content="light dark">
 <link rel="icon" href="../img/favicon-32.png" sizes="32x32">
 <link rel="icon" href="../img/favicon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="../img/favicon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../assets/site.css?v=b9f88586">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="stylesheet" href="../assets/site.css?v=676f3861">
 <script>document.documentElement.classList.add('js')</script>
 
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://99cloudtech.com/"},{"@type":"ListItem","position":2,"name":"Data center locations","item":"https://99cloudtech.com/data-center-locations/"}]}</script>
@@ -77,6 +79,7 @@
     <div class="nav-cta">
       <a class="btn btn-ghost" href="https://my.99cloudtech.com/index.php?rp=/login">Client login</a>
       <a class="btn btn-primary" href="../contact-us/">Contact us</a>
+      <button class="theme-t" id="themeT" type="button" aria-pressed="false" aria-label="Dark mode" title="Dark mode"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></button>
       <button class="burger" id="burger" aria-expanded="false" aria-controls="mnav" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
   </div>
@@ -178,6 +181,6 @@
  </div>
 </footer>
 
-<script src="../assets/site.js?v=b9f88586"></script>
+<script src="../assets/site.js?v=676f3861"></script>
 </body>
 </html>

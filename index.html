@@ -27,13 +27,15 @@
 <meta name="twitter:image" content="https://99cloudtech.com/img/logo.png">
 <meta name="twitter:image:alt" content="99CloudTech">
 <meta name="theme-color" content="#1A6BDE">
+<meta name="color-scheme" content="light dark">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32">
 <link rel="icon" href="img/favicon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="img/favicon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&family=Great+Vibes&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/site.css?v=b9f88586">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="stylesheet" href="assets/site.css?v=676f3861">
 <script>{const d=document.documentElement;d.classList.add('js');try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('ld'))d.classList.add('loading')}catch(e){}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"99CloudTech","legalName":"99CloudTech LLC","foundingDate":"2016","url":"https://99cloudtech.com/","logo":"https://99cloudtech.com/img/logo.png","email":"support@99cloudtech.com","telephone":"+20 109 733 9949","address":{"@type":"PostalAddress","streetAddress":"3 Makram Ebid, Nasr city","addressLocality":"Cairo","addressCountry":"EG"},"sameAs":["https://www.linkedin.com/company/99cloudtech","https://www.facebook.com/99cloudtech/","https://twitter.com/99cloudtech/"],"@id":"https://99cloudtech.com/#organization","description":"99CloudTech is a hosting provider based in Cairo, Egypt, operating since 2016. It offers dedicated (bare metal) servers, VPS and VDS servers, cloud hosting, colocation, SIP trunk voice services and data center hardware in Egypt and in data centers in Europe, North America and Asia, with payment in EGP or USD.","knowsAbout":["Dedicated servers","Bare metal servers","Virtual private servers (VPS)","Virtual dedicated servers (VDS)","Cloud hosting","Colocation","Data center services","Smart hands","SIP trunking","VoIP","Egyptian DID numbers","Server hardware","HPE and Dell servers","Network equipment","Private cloud","Hybrid cloud","cPanel hosting","Business email hosting","IT asset disposition"],"areaServed":[{"@type":"Country","name":"Egypt"},"Worldwide"],"contactPoint":[{"@type":"ContactPoint","contactType":"customer support","telephone":"+20-109-733-9949","email":"support@99cloudtech.com","url":"https://99cloudtech.com/contact-us/","areaServed":["EG","Worldwide"],"availableLanguage":["English","Arabic"],"hoursAvailable":{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],"opens":"00:00","closes":"23:59"}},{"@type":"ContactPoint","contactType":"sales","telephone":"+20-109-733-9949","email":"support@99cloudtech.com","url":"https://99cloudtech.com/contact-us/","areaServed":["EG","Worldwide"],"availableLanguage":["English","Arabic"]}]}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"99CloudTech","url":"https://99cloudtech.com/","inLanguage":"en","@id":"https://99cloudtech.com/#website","publisher":{"@id":"https://99cloudtech.com/#organization"}}</script>
@@ -83,6 +85,7 @@
     <div class="nav-cta">
       <a class="btn btn-ghost" href="https://my.99cloudtech.com/index.php?rp=/login">Client login</a>
       <a class="btn btn-primary" href="contact-us/">Contact us</a>
+      <button class="theme-t" id="themeT" type="button" aria-pressed="false" aria-label="Dark mode" title="Dark mode"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></button>
       <button class="burger" id="burger" aria-expanded="false" aria-controls="mnav" aria-label="Open menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     </div>
   </div>
@@ -324,6 +327,6 @@
  </div>
 </footer>
 <script src="assets/loader.js"></script><script src="assets/globe.js"></script>
-<script src="assets/site.js?v=b9f88586"></script>
+<script src="assets/site.js?v=676f3861"></script>
 </body>
 </html>
