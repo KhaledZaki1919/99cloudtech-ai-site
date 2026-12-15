@@ -1,0 +1,56 @@
+/* =====================================================================
+   ARABIC / RTL layer — loaded only on /ar/ pages, after site.css
+   Font: Dubai (Light 300 · Regular 400 · Medium 500 · Bold 700)
+   ===================================================================== */
+@font-face{font-family:'Dubai';font-weight:300;font-display:swap;src:local('Dubai Light'),local('Dubai-Light'),url('../fonts/Dubai-Light.woff') format('woff')}
+@font-face{font-family:'Dubai';font-weight:400;font-display:swap;src:local('Dubai'),local('Dubai Regular'),local('Dubai-Regular'),url('../fonts/Dubai-Regular.woff') format('woff')}
+@font-face{font-family:'Dubai';font-weight:500;font-display:swap;src:local('Dubai Medium'),local('Dubai-Medium'),url('../fonts/Dubai-Medium.woff') format('woff')}
+@font-face{font-family:'Dubai';font-weight:600 900;font-display:swap;src:local('Dubai Bold'),local('Dubai-Bold'),url('../fonts/Dubai-Bold.woff') format('woff')}
+
+html[dir=rtl] body,html[dir=rtl] body *{font-family:'Dubai','Plus Jakarta Sans',system-ui,sans-serif!important;letter-spacing:0!important}
+html[dir=rtl] body{font-size:17.5px;line-height:1.85}
+html[dir=rtl] #loader .ch{font-family:'Great Vibes',cursive!important}
+
+/* Arabic needs taller lines than the tight Latin display settings */
+html[dir=rtl] h1{line-height:1.25;font-weight:700}
+html[dir=rtl] h2{line-height:1.3;font-weight:700}
+html[dir=rtl] h3,html[dir=rtl] h4{line-height:1.45;font-weight:700}
+html[dir=rtl] footer h2,html[dir=rtl] .prose .lv3,html[dir=rtl] .prose .lv4,html[dir=rtl] .prose .lv5,html[dir=rtl] .prose .lv6{line-height:1.45}
+html[dir=rtl] .prose .lv1{line-height:1.25}
+html[dir=rtl] .prose .lv2{line-height:1.3;font-weight:700}
+html[dir=rtl] .lede,html[dir=rtl] .prose-sm p,html[dir=rtl] .head p{line-height:1.9}
+html[dir=rtl] .eyebrow,html[dir=rtl] .badge b,html[dir=rtl] .tbl th{text-transform:none}
+html[dir=rtl] .btn{font-weight:700}
+
+/* keep phone numbers, prices and codes left-to-right inside Arabic text */
+.ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
+
+/* direction-aware icons: arrows and breadcrumb chevrons point left */
+html[dir=rtl] .btn svg,html[dir=rtl] .blinks svg,html[dir=rtl] .linkline svg,html[dir=rtl] .crumbs svg,html[dir=rtl] .more svg{transform:scaleX(-1)}
+html[dir=rtl] .btn:hover svg{transform:scaleX(-1) translateX(3px)}
+html[dir=rtl] .feat:hover .more svg{transform:scaleX(-1) translateX(3px)}
+html[dir=rtl] a.ccard:hover{transform:translateX(-4px)}
+
+/* mirror physical offsets */
+html[dir=rtl] .skip{left:auto;right:12px}
+html[dir=rtl] .plan .tagp{left:auto;right:24px}
+html[dir=rtl] .frame .tag{left:auto;right:24px}
+html[dir=rtl] .contact .head,html[dir=rtl] .lead-h,html[dir=rtl] .note.left,html[dir=rtl] .tbl th,html[dir=rtl] .tbl caption,html[dir=rtl] .tech .tlist button,html[dir=rtl] .prose th,html[dir=rtl] .prose td{text-align:right}
+html[dir=rtl] .note.left{margin-left:auto;margin-right:0}
+html[dir=rtl] .tech .tbl td:last-child{text-align:left}
+html[dir=rtl] .prose ul,html[dir=rtl] .prose ol{padding-left:0;padding-right:1.4em}
+html[dir=rtl] .prose blockquote{border-left:0;border-right:4px solid var(--blue);border-radius:16px 0 0 16px}
+html[dir=rtl] .field select{padding-right:14px;padding-left:38px;background-position:left 14px center}
+html[dir=rtl] .collage .c3{left:auto;right:8%}
+html[dir=rtl] .jn i{right:auto;left:-4px}
+html[dir=rtl] .quote{text-align:right!important}
+
+/* partner marquee scrolls the other way */
+html[dir=rtl] .mtrack{animation-name:mqr}
+@keyframes mqr{to{transform:translateX(calc(50% + 7px))}}
+
+/* language switch in the top bar */
+.lang{font-weight:800}
+html[dir=rtl] .cap b.ltr{display:block;text-align:right}
+html[dir=rtl] .hero .lede{margin-top:30px}
+html[dir=rtl] .collage .c3 .ltr{display:inline}
