@@ -99,7 +99,9 @@ const termsBody = c => {
     if (!toc.some(x => x[0] === id)) { toc.push([id, txt]); return `<h3 id="${id}">${t}</h3>`; }
     return m;
   });
-  h = h.split('\n').map(l => { const t = l.trim(); if (!t) return ''; return /^<(p|h\d|ul|ol|li|table|thead|tbody|tr|td|th|blockquote|img|span|\/)/.test(t) ? t : `<p>${t}</p>`; }).filter(Boolean).join('\n');
+  h = h.split('\n').map(l => { const t = l.trim(); if (!t) return ''; if (/^<(p|h\d|ul|ol|li|table|thead|tbody|tr|td|th|blockquote|img|span|\/)/.test(t)) return t;
+    const k = t.search(/<(ol|ul)\b/); // a list must not end up inside the paragraph
+    return k > 0 ? `<p>${t.slice(0, k).trim()}</p>${t.slice(k)}` : `<p>${t}</p>`; }).filter(Boolean).join('\n');
   return `${phero(c, {crumbs: [['Terms of Service']], eyebrow: 'Agreements &amp; Policies', badge: 'Legal', h1: 'Terms of <span class="hl">Service</span>'})}
 <section class="sec" aria-label="Terms of Service" style="padding-top:0">
   <div class="wrap legal">

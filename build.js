@@ -11,9 +11,10 @@ const STATIC = path.join(__dirname, 'static');
 if (fs.existsSync(STATIC)) fs.cpSync(STATIC, OUT, {recursive: true});
 
 /* assets */
-write('assets/site.css', rd('base.css') + '\n' + rd('extra.css') + '\n' + rd('dark.css'));
+const CSS = require('./css-opt');
+write('assets/site.css', CSS.minify(CSS.stripComments(rd('base.css') + '\n' + rd('extra.css') + '\n' + rd('dark.css'))));
 write('assets/site.js', rd('site.js'));
-write('assets/ar.css', rd('ar.css'));
+write('assets/ar.css', CSS.minify(CSS.stripComments(rd('ar.css'))));
 const loader = rd('loader.js')
   .replace("if (!root.classList.contains('js')) { L.remove(); done(); }", "if (!root.classList.contains('loading')) { L.remove(); done(); }")
   .replace("if (finished) return; finished = true;", "if (finished) return; finished = true; try { sessionStorage.setItem('ld', '1'); } catch (e) {}");
@@ -37,7 +38,7 @@ for (const [p, body] of all) {
   html = require('./seo-ld').add(html);
   if (p.loader) html = html.replace(/<script>if\(!matchMedia[^<]*<\/script>/, `<script>{const d=document.documentElement;d.classList.add('js');try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!sessionStorage.getItem('ld'))d.classList.add('loading')}catch(e){}}</script>`);
   const rel = (p.lang === 'ar' ? 'ar/' : '') + (p.slug ? p.slug + '/' : '') + 'index.html';
-  html = require('./html-opt').images(html, OUT, rel); write(rel, html); built.push([p, html]);
+  html = require('./html-opt').images(html, OUT, rel); html = require('./css-opt').inline(html, OUT); write(rel, html); built.push([p, html]);
 }
 
 fs.writeFileSync(path.join(__dirname, 'i18n', 'todo.json'), JSON.stringify(todo, null, 1));
@@ -46,15 +47,15 @@ console.log('arabic:', arAuto.length + hasOwnAr.size, 'pages,', I18N.size(), 'st
 
 /* old URLs from the original site → their current page */
 const {ALIAS} = require('./posts');
-for (const [from, to] of Object.entries(ALIAS)) write(from + '/index.html', `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Redirecting…</title><link rel="canonical" href="${L.SITE}/${to}/"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=../${to}/"></head><body><p><a href="../${to}/">Continue to ${to.replace(/-/g, ' ')}</a></p></body></html>`);
+for (const [from, to] of Object.entries(ALIAS)) write(from + '/index.html', `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Redirecting…</title><link rel="icon" href="../img/favicon-32.png"><link rel="canonical" href="${L.SITE}/${to}/"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=../${to}/"></head><body><p><a href="../${to}/">Continue to ${to.replace(/-/g, ' ')}</a></p></body></html>`);
 
 /* 404 (GitHub Pages / most static hosts serve /404.html) */
-write('404.html', require('./html-opt').images(L.page({slug: '404', noindex: true, title: 'Page not found | 99CloudTech', desc: 'The page you are looking for could not be found.'}, c => `<section class="phero solo" id="top"><div class="wrap"><div>
+write('404.html', require('./css-opt').inline(require('./html-opt').images(L.page({slug: '404', noindex: true, title: 'Page not found | 99CloudTech', desc: 'The page you are looking for could not be found.'}, c => `<section class="phero solo" id="top"><div class="wrap"><div>
   <p class="badge rv"><b>404</b>Page not found</p>
   <h1 class="rv" style="--i:1">This page has <span class="hl">moved</span></h1>
   <p class="lede rv" style="--i:2">The page you are looking for could not be found. Try one of our servers below or contact us.</p>
   <div class="ctas rv" style="--i:3"><a class="btn btn-primary" href="/">Go to the home page</a><a class="btn btn-ghost" href="/contact-us/">Contact us</a></div>
-</div></div></section>`).replace(/(href|src)="\.\.\//g, '$1="/'), OUT, '404.html'));
+</div></div></section>`).replace(/(href|src)="\.\.\//g, '$1="/'), OUT, '404.html'), OUT));
 
 /* images uploaded from the dashboard / API */
 const UP = path.join(DATA, 'uploads');

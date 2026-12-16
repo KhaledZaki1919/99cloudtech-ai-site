@@ -45,15 +45,11 @@ const body = c => {
         <a class="btn btn-primary" href="#what-we-do">اكتشف خدماتنا ${arrowSvg}</a>
         <a class="btn btn-ghost" href="#who-we-are">من نحن</a>
       </div>
-      <ul class="checks rv" style="--i:4">
-        ${['الدفع بالجنيه أو الدولار', 'مكتب حقيقي في القاهرة', 'دعم فني 24/7'].map(check).join('')}
-      </ul>
     </div>
     <div class="gstage rv" style="--i:2">
       <canvas id="globe" data-tex="${c.R}img/earth.jpg" role="img" aria-label="كرة أرضية تعرض مواقع 99CloudTech في مصر وألمانيا وفرنسا وفنلندا وهولندا وبولندا وأمريكا وكندا وسنغافورة، وكلها متصلة بمقرنا الرئيسي في القاهرة. مرّر المؤشر لرؤية صورة الأرض الحقيقية، واسحب لتدويرها."></canvas>
       <div class="float g1" data-depth="20"><span class="ic t-blue" aria-hidden="true">${ico('pin')}</span><span><b>+10 مواقع</b>نقاط اتصال ومراكز بيانات</span></div>
       <div class="float g2" data-depth="30"><span class="ic t-sun" aria-hidden="true">${ico('home')}</span><span><b>المقر في القاهرة</b>مكتب مدينة نصر</span></div>
-      <div class="float g3" data-depth="14"><span class="ic t-mint" aria-hidden="true">${ico('globe')}</span><span><b>6 دول</b>سيرفرات حول العالم</span></div>
       <p class="hint"><span class="dot" aria-hidden="true"></span>مرّر المؤشر لترى الأرض الحقيقية · اسحب للتدوير</p>
     </div>
   </div>
@@ -70,30 +66,7 @@ const body = c => {
   </div>
 </div>
 
-<section class="sec" id="who-we-are" aria-labelledby="h-who">
-  <div class="wrap split">
-    <div class="rv">
-      <div class="head lead-h"><span class="eyebrow">من نحن</span><h2 id="h-who">أكثر من مركز بيانات. <span class="hl">شريك استضافة.</span></h2></div>
-      <div class="prose-sm">
-        <p>99CloudTech مزوّد رائد لخدمات الاستضافة للشركات الناشئة والصغيرة والمتوسطة. تأسسنا في ولاية وايومنغ الأمريكية، ونفخر بتقديم باقات متنوعة تلبي احتياجات عملائنا لنكون وجهتهم الواحدة لكل ما يحتاجونه على الإنترنت.</p>
-        <p>نخدم عملاء في 4 قارات: أمريكا الشمالية وأوروبا وآسيا وأفريقيا، مع تركيز خاص على السوق المصري. لدينا فرع فعلي (وليس افتراضيًا) وفريق عمل خاص بنا في مكتبنا بالقاهرة لمساعدة العملاء في أي طلب.</p>
-        <p>ولأن لدينا وجودًا قانونيًا في مصر، نتعامل مع الموردين المحليين بالأسعار المحلية، وهي أقل بكثير من الأسعار الدولية. لهذا نستطيع تقديم سيرفرات عالية الجودة بأسعار مناسبة.</p>
-      </div>
-      <ul class="pillars">
-        <li><span class="ic t-blue">${ico('trend')}</span><b>للشركات الناشئة والمتوسطة</b><span>باقات تنمو معك</span></li>
-        <li><span class="ic t-sky">${ico('apps')}</span><b>وجهة واحدة</b><span>سيرفرات، سحابة، Colocation، اتصالات</span></li>
-        <li><span class="ic t-violet">${ico('home')}</span><b>تركيز على مصر</b><span>فريق محلي وأسعار محلية</span></li>
-      </ul>
-    </div>
-    <div class="collage rv" style="--i:1">
-      <div class="frame c1" style="--ar:4/5"><img src="${c.R}img/site/un-office.jpg" alt="فريق 99CloudTech أثناء العمل" loading="lazy"></div>
-      <div class="frame c2" style="--ar:1/1"><img src="${c.R}img/site/99cloudtech_servers-18.jpg" alt="سيرفرات 99CloudTech داخل الكابينة"></div>
-      <div class="card c3"><span class="ic t-blue">${ico('pin')}</span><div><b>مقرنا الرئيسي</b><span>3 شارع مكرم عبيد، مدينة نصر، القاهرة، مصر.</span><span>الأحد – الجمعة <span class="ltr">9:00 AM – 9:00 PM</span> (بتوقيت القاهرة)</span></div></div>
-    </div>
-  </div>
-</section>
-
-<section class="sec features" id="what-we-do" aria-labelledby="h-what" style="padding-top:0">
+<section class="sec features" id="what-we-do" aria-labelledby="h-what">
   <div class="wrap">
     ${shead('ماذا نقدم', 'كل ما تحتاجه أعمالك <span class="hl">لتعمل على الإنترنت</span>', 'خدمات استضافة لأعمالك، في مصر وحول العالم.', 'h-what')}
     <div class="bento">
@@ -107,16 +80,7 @@ const body = c => {
   </div>
 </section>
 
-<section class="sec" id="how-we-work" aria-labelledby="h-how" style="padding-top:0">
-  <div class="wrap">
-    ${shead('كيف نعمل', 'معك من التخطيط <span class="hl">حتى إعادة التدوير</span>', 'بمجموعة خدماتنا المتكاملة نرافق عملاءنا من مرحلة التخطيط، مرورًا بالتنفيذ والدعم والإيقاف، وحتى مرحلة إعادة التدوير.', 'h-how')}
-    <ol class="journey">
-      ${STEPS.map(([h, ic, p], i) => `<li class="rv" style="--i:${i}"><span class="jn">${ico(ic)}<i>${i + 1}</i></span><h3>${h}</h3><p>${p}</p></li>`).join('')}
-    </ol>
-  </div>
-</section>
-
-<section class="sec" id="why-us" aria-labelledby="h-why" style="padding-top:0">
+<section class="sec" id="why-us" aria-labelledby="h-why">
   <div class="wrap">
     <div class="infra rv">
       <div class="cols">
@@ -139,7 +103,7 @@ const body = c => {
   </div>
 </section>
 
-<section class="sec" id="footprint" aria-labelledby="h-fp" style="padding-top:0">
+<section class="sec" id="footprint" aria-labelledby="h-fp">
   <div class="wrap">
     ${shead('أين نحن', 'نقاط اتصال ومراكز بيانات في أكثر من <span class="hl">10 مواقع جغرافية</span>', 'نقدم خدماتنا في مواقع جغرافية متعددة لتلبية كل احتياجاتك الحالية والمستقبلية.', 'h-fp')}
     <div class="regions">
@@ -149,7 +113,33 @@ const body = c => {
   </div>
 </section>
 
-<section class="sec features" id="trust" aria-labelledby="h-trust" style="padding-top:0">
+<section class="sec" id="how-we-work" aria-labelledby="h-how">
+  <div class="wrap">
+    ${shead('كيف نعمل', 'معك من التخطيط <span class="hl">حتى إعادة التدوير</span>', 'بمجموعة خدماتنا المتكاملة نرافق عملاءنا من مرحلة التخطيط، مرورًا بالتنفيذ والدعم والإيقاف، وحتى مرحلة إعادة التدوير.', 'h-how')}
+    <ol class="journey">
+      ${STEPS.map(([h, ic, p], i) => `<li class="rv" style="--i:${i}"><span class="jn">${ico(ic)}<i>${i + 1}</i></span><h3>${h}</h3><p>${p}</p></li>`).join('')}
+    </ol>
+  </div>
+</section>
+
+<section class="sec" id="who-we-are" aria-labelledby="h-who">
+  <div class="wrap split">
+    <div class="rv">
+      <div class="head lead-h"><span class="eyebrow">من نحن</span><h2 id="h-who">أكثر من مركز بيانات. <span class="hl">شريك استضافة.</span></h2></div>
+      <div class="prose-sm">
+        <p>نخدم عملاء في 4 قارات: أمريكا الشمالية وأوروبا وآسيا وأفريقيا، مع تركيز خاص على السوق المصري. لدينا فرع فعلي (وليس افتراضيًا) وفريق عمل خاص بنا في مكتبنا بالقاهرة لمساعدة العملاء في أي طلب.</p>
+        <p>ولأن لدينا وجودًا قانونيًا في مصر، نتعامل مع الموردين المحليين بالأسعار المحلية، وهي أقل بكثير من الأسعار الدولية. لهذا نستطيع تقديم سيرفرات عالية الجودة بأسعار مناسبة.</p>
+      </div>
+    </div>
+    <div class="collage rv" style="--i:1">
+      <div class="frame c1" style="--ar:4/5"><img src="${c.R}img/site/un-office.jpg" alt="فريق 99CloudTech أثناء العمل" loading="lazy"></div>
+      <div class="frame c2" style="--ar:1/1"><img src="${c.R}img/site/99cloudtech_servers-18.jpg" alt="سيرفرات 99CloudTech داخل الكابينة"></div>
+      <div class="card c3"><span class="ic t-blue">${ico('pin')}</span><div><b>مقرنا الرئيسي</b><span>3 شارع مكرم عبيد، مدينة نصر، القاهرة، مصر.</span><span>الأحد – الجمعة <span class="ltr">9:00 AM – 9:00 PM</span> (بتوقيت القاهرة)</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec features" id="trust" aria-labelledby="h-trust">
   <div class="wrap">
     <div class="split" style="align-items:center">
       <figure class="quote card rv" style="margin:0">
@@ -160,7 +150,6 @@ const body = c => {
       </figure>
       <div class="rv" style="--i:1">
         <div class="head lead-h"><span class="eyebrow">التقنية والشركاء</span><h2 id="h-trust">مبنية على علامات تجارية <span class="hl">تثق بها</span></h2><p>كبائن بسيرفرات HPE أصلية وسويتشات Arista، متصلة بشبكات Vodafone وOrange وEtisalat ونور وTE Data.</p></div>
-        <ul class="pay-row" aria-label="وسائل الدفع"><li><img src="${c.R}img/visa.svg" alt="Visa"></li><li><img src="${c.R}img/mastercard.svg" alt="Mastercard"></li><li><img src="${c.R}img/paypal.svg" alt="PayPal"></li><li><img src="${c.R}img/Pay-mob.png" alt="Paymob"></li><li><img src="${c.R}img/kashier.png" alt="Kashier"></li></ul>
       </div>
     </div>
     <div class="marquee rv" aria-label="التقنيات والشركاء"><div class="mtrack">${[...PARTNERS, ...PARTNERS].map((p, i) => `<span${i >= PARTNERS.length ? ' aria-hidden="true"' : ''}>${p}</span>`).join('')}</div></div>
@@ -169,7 +158,7 @@ const body = c => {
 
 ${L.faq(require('./faqs').home.map(x => [x[2], x[3]]), 'الأسئلة الشائعة', 'أسئلة <span class="hl">شائعة</span>')}
 
-<section class="sec" id="blog" aria-labelledby="h-blog" style="padding-top:0">
+<section class="sec" id="blog" aria-labelledby="h-blog">
   <div class="wrap">
     ${shead('المدونة', 'أحدث المقالات <span class="hl">من مدونتنا</span>', 'أدلة عملية عن الاستضافة السحابية والسيرفرات من فريقنا في القاهرة.', 'h-blog')}
     <div class="posts">${require('./i18n').translate(posts.list.slice(0, 3).map((p, i) => posts.card(c, p, i)).join(''))}</div>

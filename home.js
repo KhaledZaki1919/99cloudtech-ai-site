@@ -41,15 +41,11 @@ const body = c => {
         <a class="btn btn-primary" href="#what-we-do">Explore our services ${arrowSvg}</a>
         <a class="btn btn-ghost" href="#who-we-are">Who we are</a>
       </div>
-      <ul class="checks rv" style="--i:4">
-        ${['Pay in EGP or USD', 'A real office in Cairo', 'Support 24/7'].map(t => `<li><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#E3EEFF"/><path d="m6 10.5 2.6 2.5L14 7.5" fill="none" stroke="#1A6BDE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${t}</li>`).join('')}
-      </ul>
     </div>
     <div class="gstage rv" style="--i:2">
       <canvas id="globe" data-tex="${c.R}img/earth.jpg" role="img" aria-label="Globe showing 99CloudTech locations in Egypt, Germany, France, Finland, Holland, Poland, the USA, Canada and Singapore, all connected to our headquarters in Cairo. Hover to reveal a satellite view of the Earth; drag to rotate."></canvas>
       <div class="float g1" data-depth="20"><span class="ic t-blue" aria-hidden="true">${ico('pin')}</span><span><b>10+ locations</b>POPs &amp; data centers</span></div>
       <div class="float g2" data-depth="30"><span class="ic t-sun" aria-hidden="true">${ico('home')}</span><span><b>Cairo HQ</b>Nasr City office</span></div>
-      <div class="float g3" data-depth="14"><span class="ic t-mint" aria-hidden="true">${ico('globe')}</span><span><b>6 countries</b>Servers worldwide</span></div>
       <p class="hint"><span class="dot" aria-hidden="true"></span>Hover to see the real Earth · drag to rotate</p>
     </div>
   </div>
@@ -66,30 +62,7 @@ const body = c => {
   </div>
 </div>
 
-<section class="sec" id="who-we-are" aria-labelledby="h-who">
-  <div class="wrap split">
-    <div class="rv">
-      <div class="head lead-h"><span class="eyebrow">Who we are</span><h2 id="h-who">More than a data center. <span class="hl">A hosting partner.</span></h2></div>
-      <div class="prose-sm">
-        <p>99CloudTech is a leading hosting service provider for Startups and SMEs. Established in Wyoming, USA, we are proud to provide wide range of packages that satisfy the needs of our clients to be their one-stop-shop for all their online needs.</p>
-        <p>We serve clients in 4 continents: North America, Europe, Asia and Africa, with a special focus on the Egyptian market. We have a physical branch (not a virtual branch) and our own staff in our Cairo office to assist with any customer requests.</p>
-        <p>Because we have a legal presence in Egypt, we deal with local vendors at local rates, which are significantly lower than international rates. That is why we can offer inexpensive and high-quality servers.</p>
-      </div>
-      <ul class="pillars">
-        <li><span class="ic t-blue">${ico('trend')}</span><b>Startups &amp; SMEs</b><span>Packages that grow with you</span></li>
-        <li><span class="ic t-sky">${ico('apps')}</span><b>One-stop-shop</b><span>Servers, cloud, colocation, voice</span></li>
-        <li><span class="ic t-violet">${ico('home')}</span><b>Egypt focus</b><span>Local team, local rates</span></li>
-      </ul>
-    </div>
-    <div class="collage rv" style="--i:1">
-      <div class="frame c1" style="--ar:4/5"><img src="${c.R}img/site/un-office.jpg" alt="The 99CloudTech team at work" loading="lazy"></div>
-      <div class="frame c2" style="--ar:1/1"><img src="${c.R}img/site/99cloudtech_servers-18.jpg" alt="99CloudTech servers in a rack"></div>
-      <div class="card c3"><span class="ic t-blue">${ico('pin')}</span><div><b>Our headquarters</b><span>3 Makram Ebid, Nasr city, Cairo, Egypt.</span><span>Sun-Fri 9:00AM - 9:00PM (GMT+3)</span></div></div>
-    </div>
-  </div>
-</section>
-
-<section class="sec features" id="what-we-do" aria-labelledby="h-what" style="padding-top:0">
+<section class="sec features" id="what-we-do" aria-labelledby="h-what">
   <div class="wrap">
     ${shead('What we do', 'Everything your business needs <span class="hl">to run online</span>', 'Hosting services for your business, in Egypt and around the world.', 'h-what')}
     <div class="bento">
@@ -103,16 +76,7 @@ const body = c => {
   </div>
 </section>
 
-<section class="sec" id="how-we-work" aria-labelledby="h-how" style="padding-top:0">
-  <div class="wrap">
-    ${shead('How we work', 'With you from planning <span class="hl">to recycling</span>', 'With our portfolio of services, we are helping clients starting from the planning phase and moving through implementation, support, termination, and finally the recycling phase.', 'h-how')}
-    <ol class="journey">
-      ${STEPS.map(([h, ic, p], i) => `<li class="rv" style="--i:${i}"><span class="jn">${ico(ic)}<i>${i + 1}</i></span><h3>${h}</h3><p>${p}</p></li>`).join('')}
-    </ol>
-  </div>
-</section>
-
-<section class="sec" id="why-us" aria-labelledby="h-why" style="padding-top:0">
+<section class="sec" id="why-us" aria-labelledby="h-why">
   <div class="wrap">
     <div class="infra rv">
       <div class="cols">
@@ -135,7 +99,7 @@ const body = c => {
   </div>
 </section>
 
-<section class="sec" id="footprint" aria-labelledby="h-fp" style="padding-top:0">
+<section class="sec" id="footprint" aria-labelledby="h-fp">
   <div class="wrap">
     ${shead('Where we are', 'POPs and data centers in more than <span class="hl">10 geographical locations</span>', 'We provide wide range of services in various geographical locations to meet all your current and future needs.', 'h-fp')}
     <div class="regions">
@@ -145,7 +109,33 @@ const body = c => {
   </div>
 </section>
 
-<section class="sec features" id="trust" aria-labelledby="h-trust" style="padding-top:0">
+<section class="sec" id="how-we-work" aria-labelledby="h-how">
+  <div class="wrap">
+    ${shead('How we work', 'With you from planning <span class="hl">to recycling</span>', 'With our portfolio of services, we are helping clients starting from the planning phase and moving through implementation, support, termination, and finally the recycling phase.', 'h-how')}
+    <ol class="journey">
+      ${STEPS.map(([h, ic, p], i) => `<li class="rv" style="--i:${i}"><span class="jn">${ico(ic)}<i>${i + 1}</i></span><h3>${h}</h3><p>${p}</p></li>`).join('')}
+    </ol>
+  </div>
+</section>
+
+<section class="sec" id="who-we-are" aria-labelledby="h-who">
+  <div class="wrap split">
+    <div class="rv">
+      <div class="head lead-h"><span class="eyebrow">Who we are</span><h2 id="h-who">More than a data center. <span class="hl">A hosting partner.</span></h2></div>
+      <div class="prose-sm">
+        <p>We serve clients in 4 continents: North America, Europe, Asia and Africa, with a special focus on the Egyptian market. We have a physical branch (not a virtual branch) and our own staff in our Cairo office to assist with any customer requests.</p>
+        <p>Because we have a legal presence in Egypt, we deal with local vendors at local rates, which are significantly lower than international rates. That is why we can offer inexpensive and high-quality servers.</p>
+      </div>
+    </div>
+    <div class="collage rv" style="--i:1">
+      <div class="frame c1" style="--ar:4/5"><img src="${c.R}img/site/un-office.jpg" alt="The 99CloudTech team at work" loading="lazy"></div>
+      <div class="frame c2" style="--ar:1/1"><img src="${c.R}img/site/99cloudtech_servers-18.jpg" alt="99CloudTech servers in a rack"></div>
+      <div class="card c3"><span class="ic t-blue">${ico('pin')}</span><div><b>Our headquarters</b><span>3 Makram Ebid, Nasr city, Cairo, Egypt.</span><span>Sun-Fri 9:00AM - 9:00PM (GMT+3)</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sec features" id="trust" aria-labelledby="h-trust">
   <div class="wrap">
     <div class="split" style="align-items:center">
       <figure class="quote card rv" style="text-align:left;margin:0">
@@ -156,7 +146,6 @@ const body = c => {
       </figure>
       <div class="rv" style="--i:1">
         <div class="head lead-h"><span class="eyebrow">Technology &amp; partners</span><h2 id="h-trust">Built on brands <span class="hl">you trust</span></h2><p>Racks with original HPE servers and Arista switches, connected to Vodafone, Orange, Etisalat, Noor and TE Data.</p></div>
-        <ul class="pay-row" aria-label="Payment methods"><li><img src="${c.R}img/visa.svg" alt="Visa"></li><li><img src="${c.R}img/mastercard.svg" alt="Mastercard"></li><li><img src="${c.R}img/paypal.svg" alt="PayPal"></li><li><img src="${c.R}img/Pay-mob.png" alt="Paymob"></li><li><img src="${c.R}img/kashier.png" alt="Kashier"></li></ul>
       </div>
     </div>
     <div class="marquee rv" aria-label="Technologies and partners"><div class="mtrack">${[...PARTNERS, ...PARTNERS].map((p, i) => `<span${i >= PARTNERS.length ? ' aria-hidden="true"' : ''}>${p}</span>`).join('')}</div></div>
@@ -165,7 +154,7 @@ const body = c => {
 
 ${L.faq(require('./faqs').home.map(x => [x[0], x[1]]), 'FAQ', 'Common <span class="hl">questions</span>')}
 
-<section class="sec" id="blog" aria-labelledby="h-blog" style="padding-top:0">
+<section class="sec" id="blog" aria-labelledby="h-blog">
   <div class="wrap">
     ${shead('Blog', 'Latest from <span class="hl">our blog</span>', '', 'h-blog')}
     <div class="posts">${posts.list.slice(0, 3).map((p, i) => posts.card(c, p, i)).join('')}</div>

@@ -135,7 +135,10 @@ function serveFile(req, res, root, rel, cache) {
   if (!fs.existsSync(p)) return false;
   const ext = path.extname(p).toLowerCase();
   if (isHttps(req)) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-  res.writeHead(200, {...keep(res, {...SEC}), 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' ? 'no-cache' : cache || 'public, max-age=86400'});
+  /* versioned assets (?v=<hash>) never change under the same URL; images and fonts change rarely */
+  const versioned = /[?&]v=[0-9a-f]{6,}/.test(req.url || '');
+  const longCache = versioned ? 'public, max-age=31536000, immutable' : /^\.(woff2?|svg|png|jpe?g|webp|gif|ico)$/.test(ext) ? 'public, max-age=2592000, stale-while-revalidate=86400' : 'public, max-age=86400';
+  res.writeHead(200, {...keep(res, {...SEC}), 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' ? 'no-cache' : cache || longCache});
   if (req.method === 'HEAD') return res.end(), true;
   fs.createReadStream(p).pipe(res); return true;
 }

@@ -21,7 +21,7 @@ const T = AR ? {
 /* ---------- nav ---------- */
 const nav = $('#nav');
 const onScroll = () => nav.classList.toggle('solid', scrollY > 10);
-addEventListener('scroll', onScroll, {passive: true}); onScroll();
+addEventListener('scroll', onScroll, {passive: true}); requestAnimationFrame(onScroll);
 const burger = $('#burger'), mnav = $('#mnav');
 const setMenu = o => { burger.setAttribute('aria-expanded', o); burger.setAttribute('aria-label', o ? T.close : T.open); mnav.classList.toggle('open', o); };
 burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
@@ -50,13 +50,17 @@ const countUp = el => {
   const step = now => { const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 4); el.textContent = Math.round(end * e).toLocaleString('en-US'); if (k < 1) requestAnimationFrame(step); };
   el.textContent = '0'; requestAnimationFrame(step);
 };
+/* content already on screen when the page opens is shown at once (no animation delays the first paint);
+   content further down slides in as it scrolls into view */
+const seen = new WeakSet();
 const io = new IntersectionObserver(es => es.forEach(e => {
+  const first = !seen.has(e.target); seen.add(e.target);
   if (!e.isIntersecting) return;
-  e.target.classList.add('in'); e.target.querySelectorAll('[data-count]').forEach(countUp); io.unobserve(e.target);
+  e.target.classList.add('in'); if (first) e.target.classList.add('now'); e.target.querySelectorAll('[data-count]').forEach(countUp); io.unobserve(e.target);
 }), {rootMargin: '0px 0px -6% 0px'});
 window.__heroIn = () => requestAnimationFrame(() => $$('.hero .rv,.phero .rv').forEach(el => el.classList.add('in')));
 $$('.rv').forEach(el => { if (!el.closest('.hero,.phero')) io.observe(el); });
-if (!$('#loader')) window.__heroIn();
+if (!$('#loader')) $$('.hero .rv,.phero .rv').forEach(el => el.classList.add('in', 'now'));
 const cio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { countUp(e.target); cio.unobserve(e.target); } }), {threshold: .6});
 $$('[data-count]').forEach(el => { if (!el.closest('.rv')) cio.observe(el); });
 
@@ -110,7 +114,7 @@ $$('.filters[data-for]').forEach(box => {
 $$('[role="tablist"]').forEach(tl => {
   const tabs = $$('[role="tab"]', tl);
   const select = (t, focus) => {
-    tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.setAttribute('aria-pressed', on); x.tabIndex = on ? 0 : -1;
+    tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1;
       const p = document.getElementById(x.getAttribute('aria-controls')); if (!p) return;
       if (on && p.hidden) { p.hidden = false; p.classList.remove('pin'); void p.offsetWidth; if (!reduce) p.classList.add('pin'); } else if (!on) p.hidden = true; });
     if (focus) t.focus();
@@ -202,7 +206,7 @@ if (toc.length) {
     document.addEventListener('pointerover', e => {
       const t = e.target;
       cur.classList.toggle('big', !!t.closest('a,button,summary,select,label,input,textarea,[role="tab"]'));
-      cur.classList.toggle('inv', !!t.closest('.infra,.band,footer,.topbar,.btn-primary,.toggle button[aria-pressed="true"],.tlist button[aria-selected="true"],.step .n'));
+      cur.classList.toggle('inv', !!t.closest('.infra,.band,footer,.topbar,.btn-primary,.toggle button[aria-pressed="true"],.toggle button[role="tab"][aria-selected="true"],.tlist button[aria-selected="true"],.step .n'));
     });
   }
 }
@@ -249,15 +253,15 @@ if (toc.length) {
 
 /* ---------- light / dark theme switch ---------- */
 (() => {
-  const root = document.documentElement, btn = document.getElementById('themeT'), sys = matchMedia('(prefers-color-scheme: dark)');
-  const show = () => btn && btn.setAttribute('aria-pressed', String(root.dataset.theme === 'dark'));
+  const root = document.documentElement, btns = [...document.querySelectorAll('.theme-t, .mtheme')], sys = matchMedia('(prefers-color-scheme: dark)');
+  const show = () => btns.forEach(b => b.setAttribute('aria-pressed', String(root.dataset.theme === 'dark')));
   const set = (t, save) => {
     root.classList.add('theme-anim'); root.dataset.theme = t; show();
     if (save) try { localStorage.setItem('theme', t); } catch (e) {}
     setTimeout(() => root.classList.remove('theme-anim'), 350);
   };
   show();
-  if (btn) btn.addEventListener('click', () => set(root.dataset.theme === 'dark' ? 'light' : 'dark', true));
+  btns.forEach(b => b.addEventListener('click', () => set(root.dataset.theme === 'dark' ? 'light' : 'dark', true)));
   /* follow the system setting until the visitor picks a theme */
   sys.addEventListener('change', e => { let saved = null; try { saved = localStorage.getItem('theme'); } catch (x) {} if (!saved) set(e.matches ? 'dark' : 'light', false); });
 })();

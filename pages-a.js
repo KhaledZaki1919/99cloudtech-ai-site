@@ -1,7 +1,7 @@
 // Home, VDS Egypt, Dedicated Egypt, Dedicated Global
 const fs = require('fs'), path = require('path');
 const L = require('./lib');
-const {STORE, ico, win, tickSvg, arrowSvg, phero, shead, feats, mini, faq, band, cta, contactSection, techFeatures, connectivity, filterBar} = L;
+const {STORE, ico, win, tickSvg, arrowSvg, phero, shead, feats, mini, faq, band, cta, contactSection, techFeatures, connectivity, filterBar, otherServices} = L;
 const SRC = __dirname;
 
 /* ======================= HOME ======================= */
@@ -148,8 +148,6 @@ ${fs.readFileSync(path.join(SRC, 'hero-stage.html'), 'utf8')}
   </div>
 </section>
 
-${band({h: '24/7 Egypt VPS/VDS server assistance', p: 'Let us help you buy Egypt VDS that is right for your needs.', tel: 'tel:+201097339949', call: 'Call +20 (109) 733 9949'})}
-
 <section class="sec" id="why" aria-labelledby="h-why">
   <div class="wrap split">
     <div class="rv">
@@ -182,7 +180,7 @@ ${band({h: '24/7 Egypt VPS/VDS server assistance', p: 'Let us help you buy Egypt
   </div>
 </section>
 
-${contactSection(c, {h: 'Have more questions about buying <span class="hl">VDS servers in Egypt?</span>', p: "Our experts can provide any information you're looking for and help you choose the perfect plan for your needs.", subject: 'VDS in Egypt', interest: ['Dedicated vCPU ( Linux )', 'Dedicated vCPU (Windows)', 'Shared vCPU ( Linux )', 'Shared vCPU (Windows)']})}
+${otherServices(c)}
 
 ${faq([
   ['What is a VDS server?', "A virtual dedicated server, often known as VDS server, is a server environment for websites that enables you to allocate resources like RAM and CPU to your account. This is accomplished by virtualizing a dedicated server and allocating the server's resources among its users. It's resources are dedicated to one tenant only, and not shared with other tenants."],
@@ -191,7 +189,9 @@ ${faq([
   ['How do I get started with VDS server?', "With 99CloudTech has your VDS server, getting started with VDS server is simple. According to the resources your website requires, just choose your required resources from the server configurator, then proceed with the payment, that's it., your dashboard will make it simple to upgrade to greater resources."]
 ])}
 
-${cta({h: "Let's create something <span style=\"color:var(--blue)\">truly unique.</span>", p: "Take advantage of 99CloudTech's virtual dedicated server to gain strength, flexibility, and control.", btns: [['Choose a plan', '#all-plans'], ['Back to Top', '#top']]})}`;
+${band({h: '24/7 Egypt VPS/VDS server assistance', p: 'Let us help you buy Egypt VDS that is right for your needs.', tel: 'tel:+201097339949', call: 'Call +20 (109) 733 9949'})}
+
+${contactSection(c, {h: 'Have more questions about buying <span class="hl">VDS servers in Egypt?</span>', p: "Our experts can provide any information you're looking for and help you choose the perfect plan for your needs.", subject: 'VDS in Egypt', interest: ['Dedicated vCPU ( Linux )', 'Dedicated vCPU (Windows)', 'Shared vCPU ( Linux )', 'Shared vCPU (Windows)']})}`;
 };
 
 /* ======================= DEDICATED EGYPT ======================= */
@@ -241,8 +241,6 @@ ${connectivity(['10 Mbps', '100 Mbps', '1 Gbps', '10 Gbps'])}
 
 ${techFeatures(c, {h: 'Technical features of our <span class="hl">Bare Metal servers in Egypt</span>'})}
 
-${band({h: '24/7 support for Bare Metal servers in Egypt', p: 'Let us help you choose the right hosting for your needs. Call / WhatsApp: +20 (109) 733-9949', tel: 'tel:+201097339949', call: 'Call +20 (109) 733-9949', id: 'call'})}
-
 <section class="sec" id="why" aria-labelledby="h-why">
   <div class="wrap split">
     <div class="rv">
@@ -260,7 +258,7 @@ ${band({h: '24/7 support for Bare Metal servers in Egypt', p: 'Let us help you c
   </div>
 </section>
 
-${contactSection(c, {h: 'Contact us', p: 'Our professionals can provide you with any information you want and assist you in selecting the ideal plan for your Bare Metal servers in Egypt.', desc: 1, subject: 'Dedicated servers in Egypt', id: 'contact'})}
+${otherServices(c)}
 
 ${faq([
   ['Why get a Bare Metal Servers in Egypt?', "Egypt is situated in the geographic center of Africa, the Middle East, and southern Europe. Multiple sophisticated data centers with top-tier specifications exist. Egypt's population exceeds 100 million, and a large proportion of its youth are avid consumers of video-on-demand, gaming, and streaming services."],
@@ -269,7 +267,9 @@ ${faq([
   ['How do I get started with a Bare Metal server?', 'It\'s simple to get started with Bare metal servers in Egypt. Just select one of the plans shown on the top of this page and follow the steps. If you need more information or support, you may <a href="#call" style="color:var(--blue);text-decoration:underline">give us a call</a>, <a href="#contact" style="color:var(--blue);text-decoration:underline">send a message</a> or chat.']
 ])}
 
-${cta({h: 'Take advantage of Bare metal servers in Egypt <span style="color:var(--blue)">from a professional team.</span>', p: 'Although the server is entirely yours, we are always available if you need us.', btns: [['Choose a plan', '#plans-gen10'], ['Back to Top', '#top']]})}`;
+${band({h: '24/7 support for Bare Metal servers in Egypt', p: 'Let us help you choose the right hosting for your needs. Call / WhatsApp: +20 (109) 733-9949', tel: 'tel:+201097339949', call: 'Call +20 (109) 733-9949', id: 'call'})}
+
+${contactSection(c, {h: 'Contact us', p: 'Our professionals can provide you with any information you want and assist you in selecting the ideal plan for your Bare Metal servers in Egypt.', desc: 1, subject: 'Dedicated servers in Egypt', id: 'contact'})}`;
 
 /* ======================= DEDICATED GLOBAL ======================= */
 const dedGl = {slug: 'dedicated-servers-global', title: 'Powerful Dedicated servers with SSD | 99CloudTech',
@@ -316,8 +316,6 @@ const dedGlBody = c => `${phero(c, {crumbs: [['Dedicated Servers Global']], eyeb
 
 ${techFeatures(c, {h: 'Technical features of our <span class="hl">dedicated servers</span>'})}
 
-${band({h: '24/7 support for dedicated hosting', p: 'Let us help you choose the right hosting for your needs.', tel: 'tel:18003931604', call: 'Call 1 (800) 393-1604'})}
-
 <section class="sec" id="why" aria-labelledby="h-why">
   <div class="wrap split">
     <div class="rv">
@@ -345,7 +343,7 @@ ${band({h: '24/7 support for dedicated hosting', p: 'Let us help you choose the 
   </div>
 </section>
 
-${contactSection(c, {h: 'Do you still have concerns about <span class="hl">dedicated hosting?</span>', p: 'Our professionals can provide you any information you want and assist you in selecting the ideal plan for your requirements.', subject: 'Dedicated servers global'})}
+${otherServices(c)}
 
 ${faq([
   ['What is Dedicated Hosting?', "A website hosting environment that offers the maximum level of resource allocation, privacy, and control is called dedicated hosting. Users of dedicated servers have full freedom to setup their servers anyway they like without interfering with other users' activities or being influenced by those of other users since dedicated servers are totally isolated from one another."],
@@ -354,6 +352,8 @@ ${faq([
   ['How do I get started with Dedicated Hosting?', "It's simple to get started with dedicated hosting. Depending on how many resources your website requires, just pick one of our Standard, Enhanced, or Premium Dedicated hosting packages and complete the signup procedures."]
 ])}
 
-${cta({h: 'Take advantage of dedicated hosting <span style="color:var(--blue)">from a committed team.</span>', p: 'Although the server is entirely yours, we are always available if you need us.', fine: '* The promotional price is for the first term only and renews at the regular rate.', btns: [['Choose a plan', '#plans'], ['Back to Top', '#top']]})}`;
+${band({h: '24/7 support for dedicated hosting', p: 'Let us help you choose the right hosting for your needs.', tel: 'tel:18003931604', call: 'Call 1 (800) 393-1604'})}
+
+${contactSection(c, {h: 'Do you still have concerns about <span class="hl">dedicated hosting?</span>', p: 'Our professionals can provide you any information you want and assist you in selecting the ideal plan for your requirements.', subject: 'Dedicated servers global'})}`;
 
 module.exports = [[vds, vdsBody], [dedEg, dedEgBody], [dedGl, dedGlBody]];

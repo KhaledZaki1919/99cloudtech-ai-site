@@ -1,4 +1,4 @@
-const V = require('crypto').createHash('sha1').update(['base.css', 'extra.css', 'dark.css', 'site.js', 'ar.css'].map(f => require('fs').readFileSync(require('path').join(__dirname, f), 'utf8')).join('')).digest('hex').slice(0, 8);
+const V = require('crypto').createHash('sha1').update(['base.css', 'extra.css', 'dark.css', 'site.js', 'ar.css', 'loader.js', 'hero.js', 'globe.js'].map(f => require('fs').readFileSync(require('path').join(__dirname, f), 'utf8')).join('')).digest('hex').slice(0, 8);
 // Shared layout + components for the 99CloudTech static site.
 const SITE = 'https://99cloudtech.com';
 const STORE = 'https://my.99cloudtech.com/index.php?rp=/store/';
@@ -79,28 +79,24 @@ const tickSvg = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stro
 const arrowSvg = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>';
 
 /* ---------- navigation model (same structure as the original site) ---------- */
+// one entry per product family; the logo is the way home
 const MENU = [
-  {label: 'Home', href: ''},
   {label: 'Dedicated Servers', items: [
     ['dedicated-servers-in-egypt', 'Dedicated servers in Egypt', 'Intel Xeon bare metal, EGP or USD'],
     ['dedicated-servers-global', 'Dedicated Servers Global', 'USA, Germany, France, Finland']]},
   {label: 'VPS/VDS servers', items: [
     ['powerful-vds-in-egypt', 'VPS/VDS Servers in Egypt', 'Shared or dedicated vCPU'],
     ['vps-hosting', 'VPS/VDS Servers Global', 'Servers in 4 continents']]},
-  {label: 'Voice services', items: [
-    ['sip-trunk-in-egypt', 'Sip Trunk (VoiP)', 'Egyptian DID numbers']]},
-  {label: 'Egypt Servers', items: [
-    ['dedicated-servers-in-egypt', 'Dedicated servers in Egypt'],
-    ['cloud-hosting-in-egypt', 'Cloud Servers in Egypt'],
-    ['powerful-vds-in-egypt', 'VPS/VDS server in Egypt'],
-    ['colocation-in-egypt', 'Colocation in Egypt'],
-    ['data-center-specifications', 'Data Center Specifications'],
-    ['servers-hardware-in-egypt', "Servers' hardware in Egypt"]]},
+  {label: 'Cloud Servers', items: [
+    ['cloud-hosting-in-egypt', 'Cloud Servers in Egypt', 'High availability, paid in EGP'],
+    ['cloud-hosting', 'Cloud Servers Global', 'Germany, Finland and the USA']]},
   {label: 'Data Center', items: [
-    ['data-center-locations', 'Data center locations'],
-    ['data-center-services', 'Data Center Services'],
+    ['colocation-in-egypt', 'Colocation in Egypt', 'From 1U to full racks'],
+    ['data-center-services', 'Data Center Services', 'Smart hands, hardware, recycling'],
+    ['servers-hardware-in-egypt', "Servers' hardware in Egypt", 'HPE and Dell, buy or lease'],
     ['data-center-specifications', 'Data Center Specifications'],
-    ['colocation-in-egypt', 'Colocation in Egypt']]},
+    ['data-center-locations', 'Data center locations']]},
+  {label: 'SIP Trunk', href: 'sip-trunk-in-egypt'},
   {label: 'Blog', href: 'blog', post: 1}
 ];
 
@@ -110,6 +106,9 @@ const AR = new Set(['']);
 const MENU_AR = {
   'Home': 'الرئيسية', 'Dedicated Servers': 'السيرفرات المخصصة', 'VPS/VDS servers': 'سيرفرات VPS/VDS', 'Voice services': 'الخدمات الصوتية',
   'Egypt Servers': 'سيرفرات مصر', 'Data Center': 'مراكز البيانات', 'Blog': 'المدونة',
+  'Cloud Servers': 'السيرفرات السحابية', 'SIP Trunk': 'SIP Trunk', 'Cloud Servers Global': 'سيرفرات سحابية حول العالم',
+  'High availability, paid in EGP': 'إتاحة عالية، الدفع بالجنيه', 'Germany, Finland and the USA': 'ألمانيا وفنلندا وأمريكا',
+  'From 1U to full racks': 'من 1U حتى كابينة كاملة', 'Smart hands, hardware, recycling': 'دعم ميداني، أجهزة، إعادة تدوير', 'HPE and Dell, buy or lease': 'HPE وDell، شراء أو إيجار',
   'Dedicated servers in Egypt': 'سيرفرات مخصصة في مصر', 'Intel Xeon bare metal, EGP or USD': 'Intel Xeon، الدفع بالجنيه أو الدولار',
   'Dedicated Servers Global': 'سيرفرات مخصصة حول العالم', 'USA, Germany, France, Finland': 'أمريكا، ألمانيا، فرنسا، فنلندا',
   'VPS/VDS Servers in Egypt': 'سيرفرات VPS/VDS في مصر', 'Shared or dedicated vCPU': 'معالج vCPU مشترك أو مخصص',
@@ -180,7 +179,9 @@ ${page.noindex ? '' : `<meta property="og:url" content="${url}">`}${AR.has(page.
 <link rel="apple-touch-icon" href="${c.R}img/favicon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500${page.loader ? '&family=Great+Vibes' : ''}&display=swap" rel="stylesheet">
+${(f => `<link rel="preload" as="style" href="${f}">
+<link rel="stylesheet" href="${f}" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="${f}"></noscript>`)(`https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500${page.loader ? '&family=Great+Vibes' : ''}&display=swap`)}
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
 <link rel="stylesheet" href="${c.R}assets/site.css?v=${V}">${c.ar ? `
 <link rel="stylesheet" href="${c.R}assets/ar.css?v=${V}">` : ''}
@@ -197,9 +198,6 @@ function topbar(c) {
     <div class="tl">
       <a href="tel:+20226026018">${ico('phone')}${c.ar ? 'الخط الأرضي' : 'Land Line'}</a>
       <a href="https://wa.me/201097339949">${ico('chat')}<span class="ltr">+20 (109) 733-9949</span></a>
-      <a href="${LOGIN}">${ico('user')}${c.ar ? 'تسجيل الدخول' : 'Login'}</a>
-      <a href="${TICKET}">${ico('ticket')}${c.ar ? 'فتح تذكرة دعم' : 'Submit a ticket'}</a>
-      <a href="${c.L('contact-us')}">${ico('mail')}${c.ar ? 'تواصل معنا' : 'Contact Us'}</a>
       ${c.alt ? (c.ar ? `<a class="lang" href="${c.alt}" hreflang="en" lang="en">${ico('globe')}English</a>` : `<a class="lang" href="${c.alt}" hreflang="ar" lang="ar">${ico('globe')}العربية</a>`) : ''}
     </div>
   </div>
@@ -217,7 +215,7 @@ function navbar(c) {
     : `<details${m.items.some(x => x[0] === c.slug) ? ' open' : ''}><summary>${tr(c, m.label)}${ico('chev')}</summary>${m.items.map(([s, t]) => `<a href="${c.L(s)}"${cur(s)}>${tr(c, t)}</a>`).join('')}</details>`).join('\n    ');
   return `<header class="nav" id="nav">
   <div class="wrap">
-    <a class="logo" href="${c.L('')}" aria-label="${c.ar ? '99CloudTech، الصفحة الرئيسية' : '99CloudTech, home'}"><img src="${c.R}img/logo.png" width="352" height="202" alt="">99CloudTech</a>
+    <a class="logo" href="${c.L('')}" aria-label="${c.ar ? '99CloudTech، الصفحة الرئيسية' : '99CloudTech, home'}"><img src="${c.R}img/logo-104.webp" width="104" height="60" alt="">99CloudTech</a>
     <nav class="links" aria-label="${c.ar ? 'القائمة الرئيسية' : 'Primary'}">
       ${desk}
     </nav>
@@ -229,10 +227,11 @@ function navbar(c) {
     </div>
   </div>
   <nav class="mnav" id="mnav" aria-label="${c.ar ? 'قائمة الموبايل' : 'Mobile'}">
+    <div class="mcta"><a class="btn btn-primary" href="${c.L('contact-us')}">${c.ar ? 'تواصل معنا' : 'Contact us'}</a><a class="btn btn-ghost" href="${LOGIN}">${c.ar ? 'دخول العملاء' : 'Client login'}</a></div>
     ${mob}
-    <a href="${c.L('contact-us')}">${c.ar ? 'تواصل معنا' : 'Contact Us'}</a>
+    <a href="${TICKET}">${c.ar ? 'فتح تذكرة دعم' : 'Submit a ticket'}</a>
     ${c.alt ? `<a href="${c.alt}" hreflang="${c.ar ? 'en' : 'ar'}" lang="${c.ar ? 'en' : 'ar'}">${c.ar ? 'English' : 'العربية'}</a>` : ''}
-    <div class="mcta"><a class="btn btn-ghost" href="${LOGIN}">${c.ar ? 'دخول العملاء' : 'Client login'}</a><a class="btn btn-primary" href="${TICKET}">${c.ar ? 'فتح تذكرة دعم' : 'Submit a ticket'}</a></div>
+    <button class="mtheme" type="button" aria-pressed="false"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg>${c.ar ? 'الوضع الداكن' : 'Dark mode'}</button>
   </nav>
 </header>`;
 }
@@ -321,7 +320,7 @@ ${b}
 </main>
 
 ${footer(c)}
-${(p.scripts || []).map(n => `<script src="${c.R}assets/${n}.js"></script>`).join('')}
+${(p.scripts || []).map(n => `<script src="${c.R}assets/${n}.js?v=${V}"></script>`).join('')}
 <script src="${c.R}assets/site.js?v=${V}"></script>
 </body>
 </html>
@@ -364,9 +363,9 @@ function phero(c, o) {
 
 const shead = (eyebrow, h2, p, id) => `<div class="head rv">${eyebrow ? `<span class="eyebrow">${eyebrow}</span>` : ''}<h2${id ? ` id="${id}"` : ''}>${h2}</h2>${p ? `<p>${p}</p>` : ''}</div>`;
 
-const feats = (items, cls = '') => `<div class="fgrid ${cls}">${items.map((f, i) => `<article class="feat rv" style="--i:${i % 3}">${f.ic !== false ? `<div class="ic ${f.t || tint(i)}">${f.img ? `<img src="${f.img}" alt="">` : ico(f.ic || 'check')}</div>` : ''}${f.cat ? `<p class="cat">${f.cat}</p>` : ''}<h3>${f.href ? `<a href="${f.href}">${f.h}</a>` : f.h}</h3>${f.p ? `<p>${f.p}</p>` : ''}${f.href && f.more !== false ? `<a class="more" href="${f.href}" tabindex="-1" aria-hidden="true">${f.more || 'Learn more'} ${ico('arrow')}</a>` : ''}</article>`).join('')}</div>`;
+const feats = (items, cls = '') => `<div class="fgrid ${cls}">${items.map((f, i) => `<article class="feat rv" style="--i:${i % 3}">${f.ic !== false ? `<div class="ic ${f.t || tint(i)}">${f.img ? `<img src="${f.img}" alt="">` : ico(f.ic || 'check')}</div>` : ''}${f.cat ? `<p class="cat">${f.cat}</p>` : ''}<h3>${f.href ? `<a href="${f.href}">${f.h}</a>` : f.h}</h3>${f.p ? `<p>${f.p}</p>` : ''}${f.href && f.more !== false ? `<a class="more" href="${f.href}" tabindex="-1" aria-hidden="true">${f.more || 'Learn more'}${f.more ? '' : `<span class="sr"> about ${String(f.h).replace(/<[^>]+>/g, '')}</span>`} ${ico('arrow')}</a>` : ''}</article>`).join('')}</div>`;
 
-const photoCards = (c, items, cls = 'four') => `<div class="fgrid ${cls}">${items.map((f, i) => `<article class="feat photo rv" style="--i:${i % 4}"><img src="${c.R}img/site/${f.img}" alt="${attr(f.alt || '')}" loading="lazy" width="600" height="375"><h3>${f.href ? `<a href="${f.href}">${f.h}</a>` : f.h}</h3><p>${f.p}</p>${f.href ? `<a class="more" href="${f.href}" tabindex="-1" aria-hidden="true">Learn more ${ico('arrow')}</a>` : ''}</article>`).join('')}</div>`;
+const photoCards = (c, items, cls = 'four') => `<div class="fgrid ${cls}">${items.map((f, i) => `<article class="feat photo rv" style="--i:${i % 4}"><img src="${c.R}img/site/${f.img}" alt="${attr(f.alt || '')}" loading="lazy" width="600" height="375"><h3>${f.href ? `<a href="${f.href}">${f.h}</a>` : f.h}</h3><p>${f.p}</p>${f.href ? `<a class="more" href="${f.href}" tabindex="-1" aria-hidden="true">Learn more<span class="sr"> about ${String(f.h).replace(/<[^>]+>/g, '')}</span> ${ico('arrow')}</a>` : ''}</article>`).join('')}</div>`;
 
 const mini = items => `<ul class="mini">${items.map((m, i) => `<li><span class="ic ${tint(i)}">${ico(m.ic)}</span><div><h3>${m.h}</h3><p>${m.p}</p></div></li>`).join('')}</ul>`;
 
@@ -436,7 +435,7 @@ const LINUX = ['CentOS 7 64 bits', 'Debian 10 64 bits', 'Debian 11 64 bits', 'Ro
 
 function techFeatures(c, o) {
   const row = (a, b, cls = '') => `<tr><td>${a}</td><td${cls ? ` class="${cls}"` : ''}>${b}</td></tr>`;
-  const grp = t => `<tr><td class="grp" colspan="2">${t}</td></tr>`;
+  const grp = t => `<tr class="grp-row"><th class="grp" scope="rowgroup">${t}</th><td class="grp"></td></tr>`;
   const backup = o.cloud
     ? row('Server backup<small>Full Back-up of your server manually.</small>', 'Optional') + row('Daily backup<small>Automated daily Full Back-up of your server.</small>', 'Optional') + row('Snapshot<small>Take manual snapshot of your cloud instance.</small>', 'Optional')
     : row('Server backup<small>Back-up of your server</small>', 'Option');
@@ -478,10 +477,30 @@ const filterBar = (o) => `<div class="filters rv" role="search" aria-label="${at
       <div class="fmeta"><p class="fcount" aria-live="polite"></p><button type="button" class="freset" hidden>Reset filters</button></div>
     </div>`;
 
-const tabsBar = (id, label, tabs, def = 0) => `<div class="tabs rv"><div class="toggle" role="tablist" aria-label="${attr(label)}">${tabs.map(([k, t], i) => `<button type="button" role="tab" id="t-${id}-${k}" aria-controls="p-${id}-${k}" aria-selected="${i === def}" aria-pressed="${i === def}"${i === def ? '' : ' tabindex="-1"'}>${t}</button>`).join('')}</div></div>`;
+const tabsBar = (id, label, tabs, def = 0) => `<div class="tabs rv"><div class="toggle" role="tablist" aria-label="${attr(label)}">${tabs.map(([k, t], i) => `<button type="button" role="tab" id="t-${id}-${k}" aria-controls="p-${id}-${k}" aria-selected="${i === def}"${i === def ? '' : ' tabindex="-1"'}>${t}</button>`).join('')}</div></div>`;
 const tabPanel = (id, k, html, on) => `<div class="tabpanel" role="tabpanel" id="p-${id}-${k}" aria-labelledby="t-${id}-${k}"${on ? '' : ' hidden'}>${html}</div>`;
 
 /* the "more services" blocks reused on colocation, SIP and specs pages */
+/* every service page links to the rest of the family (titles shared with the menu, so they translate the same) */
+const SERVICES = [
+  ['dedicated-servers-in-egypt', 'server', 'Dedicated servers in Egypt', 'Intel Xeon bare metal, EGP or USD'],
+  ['dedicated-servers-global', 'server', 'Dedicated Servers Global', 'USA, Germany, France, Finland'],
+  ['powerful-vds-in-egypt', 'layers', 'VPS/VDS Servers in Egypt', 'Shared or dedicated vCPU'],
+  ['vps-hosting', 'layers', 'VPS/VDS Servers Global', 'Servers in 4 continents'],
+  ['cloud-hosting-in-egypt', 'cloud', 'Cloud Servers in Egypt', 'High availability, paid in EGP'],
+  ['cloud-hosting', 'cloud', 'Cloud Servers Global', 'Germany, Finland and the USA'],
+  ['colocation-in-egypt', 'rack', 'Colocation in Egypt', 'From 1U to full racks'],
+  ['sip-trunk-in-egypt', 'phone', 'Sip Trunk (VoiP)', 'Egyptian DID numbers'],
+  ['servers-hardware-in-egypt', 'box', "Servers' hardware in Egypt", 'HPE and Dell, buy or lease'],
+  ['data-center-services', 'grid', 'Data Center Services', 'Smart hands, hardware, recycling']
+];
+const otherServices = c => `<section class="sec" id="other-services" aria-labelledby="h-other">
+  <div class="wrap">
+    ${shead(c.ar ? 'خدماتنا' : 'Our services', c.ar ? 'خدمات أخرى <span class="hl">قد تحتاجها</span>' : 'Other services <span class="hl">you may need</span>', c.ar ? 'كل ما تحتاجه أعمالك من مكان واحد، في مصر وحول العالم.' : 'Everything your business runs on, from one provider, in Egypt and around the world.', 'h-other')}
+    <ul class="svclinks">${SERVICES.filter(([s]) => s !== c.slug).map(([s, ic, t, d], i) => `<li class="rv" style="--i:${i % 3}"><a href="${c.L(s)}"><span class="ic ${tint(i)}" aria-hidden="true">${ico(ic)}</span><span><b>${tr(c, t)}</b><small>${tr(c, d)}</small></span>${ico('arrow', 'go')}</a></li>`).join('')}</ul>
+  </div>
+</section>`;
+
 const moreServices = (c, prefix = '') => [
   {img: '1000_F_37429195_Wut0NHd0sIOXeEO9O9lmMf4cqRQ1a46x.jpg', alt: '99Cloudtech dedicated servers', h: prefix === 'eg' ? 'Specifications of colocation in Egypt' : 'Colocation services', p: 'You can host your devices with us starting from 1u to as many racks as you need (according to available space and power capacity).', href: prefix === 'eg' ? c.L('data-center-specifications') : c.L('colocation-in-egypt')},
   {img: 'datacenter-4266405_1280_small-rxd4xnevssbhu57nq6iscwww4v4fqohqp78wqzo0su.jpg', alt: '', h: prefix === 'eg' ? 'Smart hands for colocation in Egypt' : 'Smart hands', p: "We provide all kinds of technical support needed. You don't need to send your own engineers to perform any Hardware or software tasks on the servers or racks, we can do it for you.", href: c.L('data-center-services')},
@@ -525,4 +544,4 @@ const selectBlock = (c, h3 = 'Select your best colocation options') => `<section
   </div>
 </section>`;
 
-module.exports = {levels, SEO, AR, ctx, SITE, STORE, TICKET, LOGIN, esc, attr, ico, win, tint, tickSvg, arrowSvg, page, phero, shead, feats, photoCards, mini, faq, band, cta, leadForm, contactSection, techFeatures, connectivity, filterBar, tabsBar, tabPanel, moreServices, whyUs, aboutUs, selectBlock, crumbs};
+module.exports = {levels, SEO, AR, ctx, SITE, STORE, TICKET, LOGIN, esc, attr, ico, win, tint, tickSvg, arrowSvg, page, phero, shead, feats, photoCards, mini, faq, band, cta, leadForm, contactSection, techFeatures, connectivity, filterBar, tabsBar, tabPanel, moreServices, otherServices, whyUs, aboutUs, selectBlock, crumbs};

@@ -1,6 +1,6 @@
 // Cloud Egypt, Cloud Global, VPS Global
 const L = require('./lib');
-const {STORE, ico, tickSvg, phero, shead, feats, mini, faq, band, cta, contactSection, techFeatures, connectivity, filterBar, tabsBar, tabPanel} = L;
+const {STORE, ico, tickSvg, phero, shead, feats, mini, faq, band, cta, contactSection, techFeatures, connectivity, filterBar, tabsBar, tabPanel, otherServices} = L;
 
 /* ======================= CLOUD EGYPT ======================= */
 const cloudEg = {slug: 'cloud-hosting-in-egypt', title: 'Get Powerful cloud hosting in Egypt | 99CloudTech',
@@ -55,8 +55,6 @@ ${connectivity(['1 Mbps', '10 Mbps', '100 Mbps', '1 Gbps', '10 Gbps'], `<p class
 
 ${techFeatures(c, {h: 'Technical features of our <span class="hl">Enterprise Cloud hosting in Egypt</span>', cloud: 1})}
 
-${band({h: '24/7 support for Enterprise Cloud hosting in Egypt', p: 'Let us help you choose the right hosting for your needs. Call / WhatsApp: +20 (109) 733-9949', tel: 'tel:+201097339949', call: 'Call +20 (109) 733-9949', id: 'call'})}
-
 <section class="sec" id="why" aria-labelledby="h-why">
   <div class="wrap split">
     <div class="rv">
@@ -84,6 +82,8 @@ ${band({h: '24/7 support for Enterprise Cloud hosting in Egypt', p: 'Let us help
   </div>
 </section>
 
+${otherServices(c)}
+
 ${faq([
   ["What Is Enterprise Cloud Hosting in Egypt?", "Unlike conventional hosting, enterprise cloud hosting runs on a network of servers, which makes websites and applications faster and more available. You get unlimited access to dedicated resources to grow your projects while 99CloudTech handles the technical details. It suits small and large businesses in Egypt that want faster online projects and a better user experience."],
   ["What are the main advantages of a Enterprise cloud Hosting Service?", "You manage your server from an easy custom control panel and get a dedicated IP address with guaranteed high-performance SSD storage. The service is fully managed: we handle server uptime, maintenance, monitoring and your requests 24 hours a day, 7 days a week. Plans also include free SSL security, free domain name registration and free CDN."],
@@ -92,9 +92,9 @@ ${faq([
   ['How do I get started with Enterprise Cloud Hosting in Egypt?', 'It\'s simple to get started with cloud hosting in Egypt. Just click <a href="#all-plans" style="color:var(--blue);text-decoration:underline">Buy Now</a>, <a href="#call" style="color:var(--blue);text-decoration:underline">give us a call</a>, <a href="#contact" style="color:var(--blue);text-decoration:underline">send a message</a> or chat. Once we get your requirements, we send a quotation to your email. Once quotation is approved, we deploy your servers and send you login credentials.']
 ], 'FAQs')}
 
-${contactSection(c, {h: 'Contact us', p: 'Our professionals can provide you with any information you want and assist you in selecting the ideal plan for your Cloud hosting in Egypt.', desc: 1, subject: 'Cloud hosting in Egypt', id: 'contact'})}
+${band({h: '24/7 support for Enterprise Cloud hosting in Egypt', p: 'Let us help you choose the right hosting for your needs. Call / WhatsApp: +20 (109) 733-9949', tel: 'tel:+201097339949', call: 'Call +20 (109) 733-9949', id: 'call'})}
 
-${cta({h: 'Take advantage of Enterprise Cloud hosting in Egypt <span style="color:var(--blue)">from a professional team.</span>', p: 'Although the server is entirely yours, we are always available if you need us.', btns: [['Choose a plan', '#all-plans'], ['Back to Top', '#top']]})}`;
+${contactSection(c, {h: 'Contact us', p: 'Our professionals can provide you with any information you want and assist you in selecting the ideal plan for your Cloud hosting in Egypt.', desc: 1, subject: 'Cloud hosting in Egypt', id: 'contact'})}`;
 
 /* ======================= CLOUD GLOBAL ======================= */
 const cloudGl = {slug: 'cloud-hosting', title: 'Powerful SSD Cloud Hosting | 99CloudTech',
@@ -145,14 +145,6 @@ const cloudGlBody = c => {
   </div>
 </section>
 
-<section class="sec features" id="compare-table" aria-labelledby="h-cmp" style="padding-top:0">
-  <div class="wrap">
-    ${shead('Compare', 'Compare Cloud Hosting Prices <span class="hl">Among Vendors</span>', 'This is a Specs and price comparison between 99CloudTech plans and other famous vendors.', 'h-cmp')}
-    ${tabsBar('cmp', 'Compare by vCPU', [['v1', '1 vCPU'], ['v2', '2 vCPU'], ['v4', '4 vCPU'], ['v8', '8 vCPU']])}
-    <div class="rv">${['v1', 'v2', 'v4', 'v8'].map((k, i) => tabPanel('cmp', k, cmpTable(k), !i)).join('')}</div>
-  </div>
-</section>
-
 <section class="sec" id="all-plans" aria-labelledby="h-all" style="padding-top:0">
   <div class="wrap">
     ${shead('All plans', 'Check The Full List Of <span class="hl">Cloud Hosting Plans</span>', "Our blueprints adapt to your demands whether you're developing one high performance site or a fleet of them.", 'h-all')}
@@ -163,6 +155,14 @@ const cloudGlBody = c => {
     ${tabPanel('all', 'arm', `<div class="panel-head"><h3>Shared vCPU (ARM64 Architecture)</h3><p>Ampere® Altra® processors (efficient Arm64-architecture). Additional IP costs $5/month</p></div>${planTable(CSA, 'vCPU')}`)}
     </div>
     <p class="note rv">If you need different specifications, we can do that. <a href="${c.L('contact-us')}" style="color:var(--blue);text-decoration:underline">Please contact us</a>.</p>
+  </div>
+</section>
+
+<section class="sec features" id="compare-table" aria-labelledby="h-cmp" style="padding-top:0">
+  <div class="wrap">
+    ${shead('Compare', 'Compare Cloud Hosting Prices <span class="hl">Among Vendors</span>', 'This is a Specs and price comparison between 99CloudTech plans and other famous vendors.', 'h-cmp')}
+    ${tabsBar('cmp', 'Compare by vCPU', [['v1', '1 vCPU'], ['v2', '2 vCPU'], ['v4', '4 vCPU'], ['v8', '8 vCPU']])}
+    <div class="rv">${['v1', 'v2', 'v4', 'v8'].map((k, i) => tabPanel('cmp', k, cmpTable(k), !i)).join('')}</div>
   </div>
 </section>
 
@@ -218,7 +218,7 @@ const cloudGlBody = c => {
   </div>
 </section>
 
-${band({h: '24/7 Cloud hosting assistance', p: 'Let us help you choose the right hosting for your needs.', tel: 'tel:18003931604', call: 'Call 1 (800) 393-1604'})}
+${otherServices(c)}
 
 ${faq([
   ["What Is Cloud Hosting?", "Cloud hosting combines the power and reliability of a virtual private server (VPS) with the simplicity of shared hosting. Unlike conventional hosting, it runs on a network of servers, which makes websites and applications faster and more available. You get unlimited access to dedicated resources to grow your projects, while we handle the technical details."],
@@ -236,9 +236,9 @@ ${faq([
   ["How do you charge servers?", "Each cloud server has an hourly rate and a monthly price cap, and your monthly charge never exceeds that cap. If you deactivate a server before the billing month ends, you pay only the hourly rate. Billing continues for each cloud server until you delete it, even when you are not actively using it."]
 ])}
 
-${contactSection(c, {h: 'Have more questions about <span class="hl">Cloud Hosting?</span>', p: "Our experts can provide any information you're looking for and help you choose the perfect plan for your needs.", subject: 'Cloud hosting', consent: 'By submitting your information, you provide written consent to 99CloudTech and its family of brands contacting you.'})}
+${band({h: '24/7 Cloud hosting assistance', p: 'Let us help you choose the right hosting for your needs.', tel: 'tel:18003931604', call: 'Call 1 (800) 393-1604'})}
 
-${cta({h: "Let's create something <span style=\"color:var(--blue)\">truly unique.</span>", p: "Take advantage of 99CloudTech's virtual private server hosting to gain strength, flexibility, and control.", btns: [['Check popular Plans', '#popular-plans'], ['Check all Plans', '#all-plans']]})}`;
+${contactSection(c, {h: 'Have more questions about <span class="hl">Cloud Hosting?</span>', p: "Our experts can provide any information you're looking for and help you choose the perfect plan for your needs.", subject: 'Cloud hosting', consent: 'By submitting your information, you provide written consent to 99CloudTech and its family of brands contacting you.'})}`;
 };
 
 /* ======================= VPS GLOBAL ======================= */
@@ -255,6 +255,8 @@ const VPS = [
   {n: 'VPS 8162 LX', s: 'Get started with your own virtual server', p: '55.99', f: ['1 dedicated IP included', '6 Max dedicated IPs', '8 vCPU Dedicated', '16 GB RAM', '320 GB SSD Storage', '3 TB Bandwidth', 'Control panel'], u: 'vps-8162', cpu: 8, ram: 16},
   {n: 'VPS 8320 LX', s: 'Get started with your own virtual server', p: '64.99', f: ['1 dedicated IPs included', '8 Max dedicated IPs', '8 vCPU Dedicated', '32 GB RAM', '160 GB SSD Storage', '3 TB Bandwidth', 'Control panel'], u: 'vps-8320', cpu: 8, ram: 32}
 ];
+/* cheapest first; a plan that cannot be ordered goes last */
+const VPS_SORTED = [...VPS].sort((a, b) => (a.na ? 1 : 0) - (b.na ? 1 : 0) || a.p - b.p);
 const vpsBody = c => `${phero(c, {crumbs: [['VPS/VDS Servers Global']], eyebrow: 'VPS servers in 4 continents', badge: 'Global',
     h1: 'VPS Enterprise servers', rotate: ['Dedicated Resources', 'Best Pricing', 'Advanced cPanel', 'Flexible Scaling', 'Quick Provisioning', 'Fast Connectivity'], h1tail: 'in 4 continents',
     lede: '99CloudTech is a full-service provider of hosting services in North America, Europe, Asia and Africa. We provide different hosting solutions. In addition to services of installation, maintenance, upgrades, and more.',
@@ -264,11 +266,10 @@ const vpsBody = c => `${phero(c, {crumbs: [['VPS/VDS Servers Global']], eyebrow:
   <div class="wrap">
     ${shead('Plans', 'Pick the best plan to achieve <span class="hl">your ambitious goals</span>', "Our blueprints adapt to your demands whether you're developing one high performance site or a fleet of them.", 'h-plans')}
     ${filterBar({id: 'vps', for: '#vpsplans', groups: [{label: 'vCPU Dedicated', key: 'cpu', opts: [['all', 'All'], ['c4', '4 vCPU'], ['c8', '8 vCPU']]}, {label: 'RAM', key: 'ram', opts: [['all', 'All'], ['m4', '4 GB'], ['m8', '8 GB'], ['m16', '16 GB'], ['m32', '32 GB']]}]})}
-    <div class="plans" id="vpsplans">
-      ${VPS.map((p, i) => `<article class="plan${p.tag ? ' pop' : ''} rv" style="--i:${i % 4}" data-item data-cpu="c${p.cpu}" data-ram="m${p.ram}">${p.tag ? `<span class="tagp">${p.tag}</span>` : ''}
-        <div class="os"><span class="ic ${L.tint(i)}" aria-hidden="true">${ico('layers')}</span><div><p class="kind">${p.s}</p><h3>${p.n}</h3></div></div>
+    <div class="plans three" id="vpsplans">
+      ${VPS_SORTED.map((p, i) => `<article class="plan${p.tag ? ' pop' : ''} rv" style="--i:${i % 4}" data-item data-cpu="c${p.cpu}" data-ram="m${p.ram}">${p.tag ? `<span class="tagp">${p.tag}</span>` : ''}
+        <div class="os"><span class="ic ${L.tint(i)}" aria-hidden="true">${ico('layers')}</span><div><h3>${p.n}</h3></div></div>
         <p class="pprice"><b>$${p.p}</b><small>/mo</small></p>
-        <p class="pnote">Top Features</p>
         <ul>${p.f.map(t => `<li>${tickSvg}${t}</li>`).join('')}</ul>
         ${p.na ? '<span class="na">Not-Available</span>' : `<a class="btn ${p.tag ? 'btn-primary' : 'btn-ghost'}" href="${STORE}managed-vps-hosting/${p.u}">CONFIGURE</a>`}</article>`).join('\n      ')}
     </div>
@@ -276,8 +277,6 @@ const vpsBody = c => `${phero(c, {crumbs: [['VPS/VDS Servers Global']], eyebrow:
     <p class="linkline rv"><a href="${c.L('cloud-hosting')}">Click here to check our Cloud Hosting Plans as well... ${ico('arrow')}</a></p>
   </div>
 </section>
-
-${band({h: '24/7 vps hosting assistance', p: 'Let us help you choose the right hosting for your needs.', tel: 'tel:18003931604', call: 'Call 1 (800) 393-1604'})}
 
 <section class="sec" id="why" aria-labelledby="h-why">
   <div class="wrap split">
@@ -303,7 +302,7 @@ ${band({h: '24/7 vps hosting assistance', p: 'Let us help you choose the right h
   </div>
 </section>
 
-${contactSection(c, {h: 'Have more questions about <span class="hl">VPS servers?</span>', p: "Our experts can provide any information you're looking for and help you choose the perfect plan for your needs.", subject: 'VPS hosting'})}
+${otherServices(c)}
 
 ${faq([
   ['What is VPS Hosting?', "A virtual private server, often known as VPS hosting, is a hosting environment for websites that enables you to allocate resources like RAM and CPU to your account. This is accomplished by virtualizing a dedicated server and allocating the server's resources among its users."],
@@ -312,6 +311,8 @@ ${faq([
   ['How do I get started with VPS Hosting?', 'With 99CloudTech has your VPS hosting provider, getting started with VPS hosting is simple. According to the resources your website requires, just select one of our Standard, Enhanced, or Ultimate VPS hosting packages, then proceed with the signup process. As soon as you create an account, your customer dashboard will make it simple to upgrade to greater resources.']
 ])}
 
-${cta({h: "Let's create something <span style=\"color:var(--blue)\">truly unique.</span>", p: "Take advantage of 99CloudTech's virtual private server hosting to gain strength, flexibility, and control.", fine: '* The promotional price is for the first term only and renews at the regular rate.', btns: [['Choose a plan', '#all-plans'], ['Back to Top', '#top']]})}`;
+${band({h: '24/7 vps hosting assistance', p: 'Let us help you choose the right hosting for your needs.', tel: 'tel:18003931604', call: 'Call 1 (800) 393-1604'})}
+
+${contactSection(c, {h: 'Have more questions about <span class="hl">VPS servers?</span>', p: "Our experts can provide any information you're looking for and help you choose the perfect plan for your needs.", subject: 'VPS hosting'})}`;
 
 module.exports = [[cloudEg, cloudEgBody], [cloudGl, cloudGlBody], [vps, vpsBody]];

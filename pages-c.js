@@ -1,7 +1,7 @@
 // Colocation, SIP trunk, Servers hardware, DC locations, DC services, DC specs, Contact
 const L = require('./lib');
 const FAQ = require('./faqs');
-const {ico, tickSvg, arrowSvg, phero, shead, feats, photoCards, mini, faq, leadForm, contactSection, moreServices, whyUs, aboutUs, selectBlock, filterBar, TICKET} = L;
+const {ico, tickSvg, arrowSvg, phero, shead, feats, photoCards, mini, faq, leadForm, contactSection, moreServices, otherServices, whyUs, aboutUs, selectBlock, filterBar, TICKET} = L;
 
 const point = (img, eyebrow, h, h5, items, c, rev, id) => `<section class="sec${rev ? ' features' : ''}"${id ? ` id="${id}"` : ''} style="padding-top:${rev ? '0' : '72px'}">
   <div class="wrap split${rev ? ' rev' : ''}">
@@ -25,14 +25,14 @@ ${point(['99cloudtech_servers-5.jpg', '99CloudTech servers in our Egyptian data 
 ${point(['1000_F_37429195_Wut0NHd0sIOXeEO9O9lmMf4cqRQ1a46x.jpg', '99Cloudtech dedicated servers'], 'More than 99.99% uptime', "maximum uptime on the world's most reliable <span class=\"hl\">colocation in Egypt</span>", 'Circuits and infrastructure shall be configured to provide the best uptime and most efficient power.', ['Power infrastructure, including power circuits, is optimised for your infrastructure to maintain uptime.', 'Easily achieve sustainability objectives without sacrificing dependability.', 'Utilise data centres that are creative, robust, efficient, and sustainable.'], c, 1)}
 ${point(['network.jpg', 'network'], 'Low-Latency Direct Connection', 'Access essential services and <span class="hl">outperform the competition.</span>', 'Your safe entry point into the most active and diversified ecosystem of top services, networks, providers, and partners is data centre colocation in Egypt with 99CloudTech.', ['Private demarcation assures deployment security while giving you complete control over your connections.', 'access to the whole spectrum of digital infrastructure services from 99CloudTech that are connected with your digital infrastructure.', 'Access the larger 99CloudTech network of partners and providers in a matter of minutes by going outside the confines of our carrier-neutral facilities.'], c)}
 
-${aboutUs(c)}
-
 <section class="sec features" id="more" aria-labelledby="h-more" style="padding-top:0">
   <div class="wrap">
     ${shead('Services', 'More about <span class="hl">Colocation in Egypt</span>', '99Cloudtech is providing various services that satisfy the different needs of our clients around the world.', 'h-more')}
     ${photoCards(c, moreServices(c, 'eg'))}
   </div>
 </section>
+
+${aboutUs(c)}
 
 <section class="sec" id="why-us" aria-labelledby="h-wu" style="padding-top:0">
   <div class="wrap">
@@ -109,14 +109,14 @@ const sipBody = c => `${phero(c, {crumbs: [['Sip Trunk (VoiP)']], eyebrow: 'VoiP
   </div>
 </section>
 
-${aboutUs(c)}
-
 <section class="sec features" id="more" aria-labelledby="h-more" style="padding-top:0">
   <div class="wrap">
     ${shead('Services', 'More about <span class="hl">cloud services in Egypt</span>', '99Cloudtech is providing various services that satisfy the different needs of our clients around the world.', 'h-more')}
     ${photoCards(c, moreServices(c, 'eg'))}
   </div>
 </section>
+
+${aboutUs(c)}
 
 <section class="sec" id="why-us" aria-labelledby="h-wu" style="padding-top:0">
   <div class="wrap">
@@ -136,17 +136,6 @@ const hwBody = c => `${phero(c, {crumbs: [["Servers' hardware in Egypt"]], eyebr
     h1: 'Get All your Data center Hardware <span class="hl">within 3 business days</span>', lede: "99CloudTech sells and leases original HPE and Dell servers, Arista network switches, 42U racks, cables and accessories in Egypt. Equipment is delivered to any data center within 3 business days with a one-year hardware guarantee, and our team can build your private, public or hybrid cloud on it.",
     ctas: [['Request a Quote or a Meeting', '#quote'], ['Call Egypt branch', 'tel:+201097339949']], chips: ['Buy / Lease servers in Egypt.', 'Buy / Lease Network devices and accessories.', 'Buy / Lease original racks.', 'We deliver to any data center.', '1 Year Hardware gurantee.', 'We build Private cloud, Public cloud and Hybrid.'],
     img: '99cloudtech_servers-13.jpg', alt: '99cloudtech servers 13', ar: '4/5', tag: ['star', 'Rated 5 out of 5']})}
-
-<section class="sec" aria-labelledby="h-review" style="padding:24px 0 72px">
-  <div class="wrap"><h2 class="sr" id="h-review">Customer review</h2>
-    <figure class="quote card rv">
-      <p class="stars" aria-label="Rated 5 out of 5">★★★★★</p>
-      <h3>Loyal customer for 4 years now</h3>
-      <blockquote><p>With 99cloudtech for 4 years, I'm impressed by their speed, stability, and reasonable pricing. The customer service is the best, which is why I love them; they provide what is called "Deep support", they dig deep in your bugs or errors in your OS and installed software too. It's a full 5-star experience.</p></blockquote>
-      <figcaption><cite>by Owen Saunders</cite></figcaption>
-    </figure>
-  </div>
-</section>
 
 <section class="sec features" id="hardware" aria-labelledby="h-hw" style="padding-top:0">
   <div class="wrap">
@@ -184,15 +173,22 @@ const hwBody = c => `${phero(c, {crumbs: [["Servers' hardware in Egypt"]], eyebr
   </div>
 </section>
 
-<section class="sec" id="other" aria-labelledby="h-oth" style="padding-top:0">
+${otherServices(c)}
+
+<section class="sec" aria-labelledby="h-review" style="padding:24px 0 72px">
+  <div class="wrap"><h2 class="sr" id="h-review">Customer review</h2>
+    <figure class="quote card rv">
+      <p class="stars" aria-label="Rated 5 out of 5">★★★★★</p>
+      <h3>Loyal customer for 4 years now</h3>
+      <blockquote><p>With 99cloudtech for 4 years, I'm impressed by their speed, stability, and reasonable pricing. The customer service is the best, which is why I love them; they provide what is called "Deep support", they dig deep in your bugs or errors in your OS and installed software too. It's a full 5-star experience.</p></blockquote>
+      <figcaption><cite>by Owen Saunders</cite></figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="sec" id="other" aria-labelledby="h-oth">
   <div class="wrap">
-    ${shead('Hosting', 'Why not have a look at <span class="hl">other hosting services we offer</span>', '', 'h-oth')}
-    ${feats([
-      {ic: 'server', h: 'Dedicated servers', href: c.L('dedicated-servers-global')},
-      {ic: 'cloud', h: 'Cloud hosting', href: c.L('cloud-hosting')},
-      {ic: 'layers', h: 'VPS hosting', href: c.L('vps-hosting')}
-    ])}
-    <div class="head rv" style="margin:56px auto 22px"><h3 style="font-size:22px">Our Vendors and Brands</h3></div>
+    <div class="head rv"><h2 id="h-oth">Our Vendors and Brands</h2></div>
     <ul class="logos vend rv">${[['HPE', 'https://www.hpe.com/psnow/doc/c04346247'], ['Vodafone', 'https://web.vodafone.com.eg/en/co-location-hosting'], ['Raya Data Center', 'https://www.rayadatacenter.com/'], ['Aruba Networks', 'https://www.arubanetworks.com/products/switches/'], ['Arista', 'https://www.arista.com/assets/data/pdf/Datasheets/7060X_7260X_DS.pdf'], ['HPE Racks', 'https://buy.hpe.com/us/en/rack-power-infrastructure-products/racks/server-racks/racks/hpe-42u-600mmx1075mm-g2-enterprise-pallet-rack/p/p9k37a'], ['Orange Business', 'https://www.orange.eg/en/business/business-solutions/hosting-and-data-center']].map(([n, u]) => `<li><a href="${u}" rel="noopener">${n}</a></li>`).join('')}</ul>
   </div>
 </section>
@@ -247,10 +243,10 @@ const dcsBody = c => `${phero(c, {crumbs: [['Data Center Services']], eyebrow: '
     h1: 'Wide range of Data center services <span class="hl">to meet all your needs.</span>', lede: "99CloudTech runs colocation and infrastructure services in Tier 3 and Tier 4 data centers in Egypt and at points of presence abroad. Rent cabinets or cages, lease or buy hardware, connect to multiple ISPs and peering networks, and retire old equipment safely, with smart hands on site 24/7, all from one provider.",
     ctas: [['Contact us', c.L('contact-us')]], chips: ['<a href="#dc">Data Center Services</a>', '<a href="#hardware">Hardware services</a>', '<a href="#interconnect">Interconnection services</a>', '<a href="#itad">ITAD / Recycling services</a>']})}
 
-${svcGroup(c, 'dc', 'Data Center <span class="hl">Services</span>', DCS_SUB.dc, [['secure-svgrepo-com-1.svg', 'Cabinets and cages', 'Design your colocation footprint.'], ['networking-server-svgrepo-com-1.svg', 'Infrastructure Services', 'Simplify deployments.'], ['hands-to-shake-hands-svgrepo-com-1.svg', 'Smart Hands', 'Get remote support all day, every day.'], ['monitoring-svgrepo-com-1.svg', 'Infrastructure monitoring', 'Monitor your servers and network around the clock.'], ['maas-images.png', 'Metal-as-a-service', 'Get automated bare metal.'], ['connection-point-svgrepo-com-1.svg', 'Deployment and testing', 'Deploy and test IT infrastructure.']])}
+${svcGroup(c, 'dc', 'Data Center <span class="hl">Services</span>', DCS_SUB.dc, [['secure-svgrepo-com-1.svg', 'Cabinets and cages', 'Design your colocation footprint.'], ['networking-server-svgrepo-com-1.svg', 'Infrastructure Services', 'Simplify deployments.'], ['hands-to-shake-hands-svgrepo-com-1.svg', 'Smart Hands', 'Get remote support all day, every day.'], ['monitoring-svgrepo-com-1.svg', 'Infrastructure monitoring', 'Monitor your servers and network around the clock.'], ['maas-96.webp', 'Metal-as-a-service', 'Get automated bare metal.'], ['connection-point-svgrepo-com-1.svg', 'Deployment and testing', 'Deploy and test IT infrastructure.']])}
 ${svcGroup(c, 'hardware', 'Hardware <span class="hl">services</span>', DCS_SUB.hardware, [['rent-svgrepo-com-1.svg', 'Lease Hardware'], ['new-button-svgrepo-com-1.svg', 'Purchase New Hardware'], ['open-box-svgrepo-com-1.svg', 'Purchase refurbished Hardware'], ['upgrade-filled-svgrepo-com-1.svg', 'Upgrade Hardware'], ['test-exam-svgrepo-com-1.svg', 'Test Hardware'], ['storage-box-svgrepo-com-1.svg', 'Store Hardware']])}
-${svcGroup(c, 'interconnect', 'Interconnection <span class="hl">services</span>', DCS_SUB.interconnect, [['exchange-3-svgrepo-com-1.svg', 'Internet Exchange', 'Connect to leading peering networks.'], ['internet-svgrepo-com-1.svg', 'Internet Access', 'Meet a variety of bandwidth requirements.'], ['cloud-computing-cloud-svgrepo-com-1.svg', 'Cross Connects', 'Ensure high-performance network reliability.'], ['multiple-ISP.webp', 'Multiple ISP connect', 'Multiple ISP connect']])}
-${svcGroup(c, 'itad', 'ITAD / Recycling <span class="hl">services</span>', DCS_SUB.itad, [['decommissioning-processing-color-icon-illustration-vector-1-1024x1024.webp', 'Equipment decommissioning'], ['demolish-destroy-document-svgrepo-com.svg', 'Data destruction / Data Sanitization', 'Physical destruction'], ['vhd-svgrepo-com.svg', 'Data wiping', 'HDD / SSD wiping'], ['qr-code-scan-svgrepo-com.svg', 'Asset tracking and reporting'], ['cables-cable-svgrepo-com.svg', 'Cable removing and recycling', 'Remove old cabling and recycle it.'], ['return-back-svgrepo-com.svg', 'EoL / Lease returns', 'Prepare end of lease assets for return'], ['recycle-5-svgrepo-com.svg', 'Refurbish, Resale &amp; Recycle', 'Maximize value recovery from retired assets through refurbishment, reuse and recycling.']])}
+${svcGroup(c, 'interconnect', 'Interconnection <span class="hl">services</span>', DCS_SUB.interconnect, [['exchange-3-svgrepo-com-1.svg', 'Internet Exchange', 'Connect to leading peering networks.'], ['internet-svgrepo-com-1.svg', 'Internet Access', 'Meet a variety of bandwidth requirements.'], ['cloud-computing-cloud-svgrepo-com-1.svg', 'Cross Connects', 'Ensure high-performance network reliability.'], ['multiple-ISP-96.webp', 'Multiple ISP connect', 'Multiple ISP connect']])}
+${svcGroup(c, 'itad', 'ITAD / Recycling <span class="hl">services</span>', DCS_SUB.itad, [['decommissioning-96.webp', 'Equipment decommissioning'], ['demolish-destroy-document-svgrepo-com.svg', 'Data destruction / Data Sanitization', 'Physical destruction'], ['vhd-svgrepo-com.svg', 'Data wiping', 'HDD / SSD wiping'], ['qr-code-scan-svgrepo-com.svg', 'Asset tracking and reporting'], ['cables-cable-svgrepo-com.svg', 'Cable removing and recycling', 'Remove old cabling and recycle it.'], ['return-back-svgrepo-com.svg', 'EoL / Lease returns', 'Prepare end of lease assets for return'], ['recycle-5-svgrepo-com.svg', 'Refurbish, Resale &amp; Recycle', 'Maximize value recovery from retired assets through refurbishment, reuse and recycling.']])}
 
 ${selectBlock(c)}`;
 
