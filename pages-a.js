@@ -141,9 +141,9 @@ ${fs.readFileSync(path.join(SRC, 'hero-stage.html'), 'utf8')}
         <div class="os"><span class="ic ${L.tint(i)}" aria-hidden="true">${p.os === 'linux' ? ico('linux') : win}</span><div><p class="kind">${p.type.toUpperCase()} · ${p.os === 'linux' ? 'Linux' : 'Windows'}</p><h3>${p.h}</h3></div></div>
         <p class="cores">${p.sub}</p>
         <ul>${(p.type === 'vds' ? ['Dedicated vCPU cores', 'Full root access', 'Enterprise SSD', 'Pay in EGP or USD'] : ['Shared vCPU cores', 'Full root access', 'Enterprise SSD', 'Pay in EGP or USD']).map(t => `<li>${tickSvg}${t}</li>`).join('')}</ul>
-        <a class="btn ${p.pop ? 'btn-primary' : 'btn-ghost'}" href="${p.href}">Configure</a></article>`).join('\n      ')}
+        <a class="btn ${p.pop ? 'btn-primary' : 'btn-ghost'}" href="#contact">Request a quote</a></article>`).join('\n      ')}
     </div>
-    <div class="note rv"><p>* We provide dedicated IPs with plans exceed 45 USD/Month.</p><p>* We can provide more than 10,000 vCPU cores.</p></div>
+    <div class="note rv"><p>* Dedicated IPs are available with larger plans.</p><p>* We can provide more than 10,000 vCPU cores.</p></div>
     <p class="linkline rv"><a href="${c.L('cloud-hosting-in-egypt')}">Check Cloud Hosting Plans in Egypt ${ico('arrow')}</a></p>
   </div>
 </section>
@@ -218,22 +218,21 @@ const dedFeatures = (c, what) => feats([
 ]);
 const dedEgBody = c => `${phero(c, {crumbs: [['Dedicated servers in Egypt']], eyebrow: 'Dedicated servers in Egypt', badge: 'Egypt',
     h1: '99CloudTech provides Dedicated Bare Metal servers in Egypt with', rotate: ['INTEL XEON', 'Best Pricing', 'Flexible Specs', 'Quick Provisioning', 'Fast Connectivity'],
-    lede: "99CloudTech rents dedicated bare metal servers in Egypt with Intel Xeon processors, flexible specs and fast local connectivity. Each server is yours alone, with no sharing and no restrictions, provisioned quickly and paid in EGP or USD. Our team in Cairo supports you 24/7, with smart hands in the data center.", ctas: [['Pricing', '#plans-gen10'], ['Contact us', '#contact']],
+    lede: "99CloudTech rents dedicated bare metal servers in Egypt with Intel Xeon processors, flexible specs and fast local connectivity. Each server is yours alone, with no sharing and no restrictions, provisioned quickly and paid in EGP or USD. Our team in Cairo supports you 24/7, with smart hands in the data center.", ctas: [['Plans', '#plans-gen10'], ['Contact us', '#contact']],
     img: '1000_F_37429195_Wut0NHd0sIOXeEO9O9lmMf4cqRQ1a46x.jpg', alt: '99Cloudtech dedicated servers', tag: ['cpu', 'Intel Xeon · up to 512 GB RAM']})}
 
 <section class="sec" id="plans-gen10" aria-labelledby="h-plans">
   <div class="wrap">
-    ${shead('Clear and transparent pricing', 'Dedicated servers in Egypt, <span class="hl">all yours</span>', "Whichever you decide, it's all yours with dedicated servers in Egypt. No sharing, no competition, and no restrictions.", 'h-plans')}
-    ${filterBar({id: 'deg', for: '#degplans', noun: 'servers', groups: [{label: 'Currency', key: 'cur', scope: 1, opts: [['egp', 'EGP'], ['usd', 'USD']]}, {label: 'Processor family', key: 'fam', opts: [['all', 'All'], ['sky', 'Xeon Scalable (Skylake-SP)'], ['bdw', 'Xeon E5 v4 (Broadwell-EP)']]}]})}
+    ${shead('Plans', 'Dedicated servers in Egypt, <span class="hl">all yours</span>', "Whichever you decide, it's all yours with dedicated servers in Egypt. No sharing, no competition, and no restrictions.", 'h-plans')}
+    ${filterBar({id: 'deg', for: '#degplans', noun: 'servers', groups: [{label: 'Processor family', key: 'fam', opts: [['all', 'All'], ['sky', 'Xeon Scalable (Skylake-SP)'], ['bdw', 'Xeon E5 v4 (Broadwell-EP)']]}]})}
     <div class="plans three" id="degplans">
-      ${['egp', 'usd'].map(cur => DED_EG.map((p, i) => `<article class="plan${p.pop ? ' pop' : ''} rv" style="--i:${i % 3}" data-item data-cur="${cur}" data-fam="${p.fam}"${cur === 'usd' ? ' hidden' : ''}>${p.pop ? '<span class="tagp">Popular</span>' : ''}
+      ${DED_EG.map((p, i) => `<article class="plan${p.pop ? ' pop' : ''} rv" style="--i:${i % 3}" data-item data-fam="${p.fam}">${p.pop ? '<span class="tagp">Popular</span>' : ''}
         <div class="os"><span class="ic ${L.tint(i)}" aria-hidden="true">${ico('server')}</span><div><p class="kind">${p.fam === 'sky' ? 'Intel Xeon (Skylake-SP) of the Xeon Scalable family' : 'Intel Xeon 4th generation (Broadwell-EP)'}</p><h3>${p.n}</h3></div></div>
-        <p class="pprice"><span class="cur">${cur.toUpperCase()}</span><b>${p[cur]}</b><small>/Month*</small></p>
-        <p class="pnote">Internet connectivity cost is included</p>
+        <p class="pnote">Internet connectivity is included</p>
         <ul>${[p.cpu, 'vCPU : ' + p.v, 'RAM: ' + p.ram, 'Storage**: 960GB SSD', 'Internet: 50 Mbps', 'NIC: 40 Gbps ports', 'IPMI management: available'].map(t => `<li>${tickSvg}${t}</li>`).join('')}</ul>
-        <a class="btn ${p.pop ? 'btn-primary' : 'btn-ghost'}" href="${STORE + p.u}">Buy Now</a></article>`).join('\n      ')).join('\n      ')}
+        <a class="btn ${p.pop ? 'btn-primary' : 'btn-ghost'}" href="#contact">Request a quote</a></article>`).join('\n      ')}
     </div>
-    <div class="note rv"><p>* Minimum start 3-month period, then you can pay monthly, quarterly, bi-annually and annually afterwards.</p><p>** Internet connectivity speed can be raised to 10Gbps upon request with extra cost.</p><p>*** Storage: Extra Storage space per SSD and more SSDs can be added upon request.</p></div>
+    <div class="note rv"><p>** Internet connectivity speed can be raised to 10Gbps upon request with extra cost.</p><p>*** Storage: Extra Storage space per SSD and more SSDs can be added upon request.</p></div>
   </div>
 </section>
 
@@ -298,7 +297,7 @@ const diskKey = d => /SSD/i.test(d) && /HDD/i.test(d) ? 'ssd hdd' : /SSD/i.test(
 const dedGlBody = c => `${phero(c, {crumbs: [['Dedicated Servers Global']], eyebrow: 'Dedicated servers', badge: 'Global',
     h1: 'Dedicated Servers.', rotate: ['Powerful Specs.', 'Less Cost.', 'Multiple IPs.'],
     lede: 'Unable to decide? Let us assist you in selecting the ideal hosting package. (Call us - Chat with us - Submit a ticket)',
-    ctas: [['Check all plans', '#plans'], ['Submit a ticket', L.TICKET]], img: 'un-server-room.jpg', alt: 'Dedicated hosting', tag: ['server', '17 servers from $32.7/mo']})}
+    ctas: [['Check all plans', '#plans'], ['Submit a ticket', L.TICKET]], img: 'un-server-room.jpg', alt: 'Dedicated hosting', tag: ['server', '17 server configurations']})}
 
 <section class="sec" id="plans" aria-labelledby="h-plans">
   <div class="wrap">
@@ -306,11 +305,10 @@ const dedGlBody = c => `${phero(c, {crumbs: [['Dedicated Servers Global']], eyeb
     ${filterBar({id: 'dgl', for: '#dgltable', noun: 'servers', groups: [{label: 'RAM', key: 'ram', opts: [['all', 'All'], ['r16', '16 GB'], ['r32', '32 GB'], ['r64', '64 GB'], ['r128', '128 GB'], ['r256', '256 GB+']]}, {label: 'Storage', key: 'disk', opts: [['all', 'All'], ['ssd', 'SSD'], ['hdd', 'HDD']]}]})}
     <div class="tbl stack rv" id="dgltable">
       <table>
-        <thead><tr><th scope="col">Server Name</th><th scope="col">RAM</th><th scope="col">CPU</th><th scope="col">Storage</th><th scope="col">Bandwidth</th><th scope="col">Price ($/Mo)</th><th scope="col">Setup fee ($)</th><th scope="col"><span class="sr">Order</span></th></tr></thead>
-        <tbody>${DG.map(r => `<tr data-item data-ram="${ramKey(r[1])}" data-disk="${diskKey(r[3])}"><td class="name">${r[0]}</td><td class="num" data-l="RAM">${r[1]}</td><td class="wide" data-l="CPU">${r[2]}</td><td class="wide" data-l="Storage">${r[3]}</td><td class="num" data-l="Bandwidth">${r[4]}</td><td class="price" data-l="Price ($/Mo)">$${r[5]}</td><td class="num" data-l="Setup fee ($)">$${r[6]}</td><td class="act"><a class="btn btn-primary" href="${STORE}dedicated-servers/${r[7]}">Buy Now</a></td></tr>`).join('')}</tbody>
+        <thead><tr><th scope="col">Server Name</th><th scope="col">RAM</th><th scope="col">CPU</th><th scope="col">Storage</th><th scope="col">Bandwidth</th><th scope="col"><span class="sr">Order</span></th></tr></thead>
+        <tbody>${DG.map(r => `<tr data-item data-ram="${ramKey(r[1])}" data-disk="${diskKey(r[3])}"><td class="name">${r[0]}</td><td class="num" data-l="RAM">${r[1]}</td><td class="wide" data-l="CPU">${r[2]}</td><td class="wide" data-l="Storage">${r[3]}</td><td class="num" data-l="Bandwidth">${r[4]}</td><td class="act"><a class="btn btn-primary" href="#contact">Request a quote</a></td></tr>`).join('')}</tbody>
       </table>
     </div>
-    <div class="note rv"><p>* The promotional price is for the first term only and renews at the regular rate.</p></div>
   </div>
 </section>
 
