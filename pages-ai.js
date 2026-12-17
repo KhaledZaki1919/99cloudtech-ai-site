@@ -1,17 +1,17 @@
 // AI agent hosting: servers ready for automation tools, AI agents and private models
 const L = require('./lib');
-const {STORE, ico, tickSvg, shead, feats, mini, faq, band, contactSection, tabsBar, tabPanel, otherServices, crumbs, arrowSvg} = L;
+const {ico, tickSvg, shead, feats, mini, faq, band, contactSection, tabsBar, tabPanel, otherServices, crumbs, arrowSvg} = L;
 
 const ai = {slug: 'ai-agent-hosting', title: 'AI Agent Hosting: Run n8n, AI Agents and Private Models | 99CloudTech',
   desc: 'Host your AI agents, n8n automations and private AI models on dedicated-resource servers in Egypt and on 4 continents. Full root access, installed for you, 24/7 support.'};
 
-/* plans are existing VPS plans, sized for agent work */
+/* plans are existing VPS plans, sized for agent work; prices are on request until the new billing is ready */
 const PLANS = [
-  {n: 'Agent Starter', base: 'VPS 4800 LX', p: '19.99', u: 'vps-4800', ic: 'zap', s: 'One automation tool or a few agents',
+  {n: 'Agent Starter', base: 'VPS 4800 LX', ic: 'zap', s: 'One automation tool or a few agents',
     f: ['4 vCPU Dedicated', '8 GB RAM', '160 GB SSD Storage', '3 TB Bandwidth', 'n8n or one agent installed for you']},
-  {n: 'Agent Pro', base: 'VPS 8080 LX', p: '32.99', u: 'vps-8080', ic: 'cpu', tag: 'Most popular', s: 'Several agents running side by side',
+  {n: 'Agent Pro', base: 'VPS 8080 LX', ic: 'cpu', tag: 'Most popular', s: 'Several agents running side by side',
     f: ['8 vCPU Dedicated', '8 GB RAM', '160 GB SSD Storage', '3 TB Bandwidth', 'Up to 3 tools installed for you']},
-  {n: 'Agent Business', base: 'VPS 8160 LX', p: '41.99', u: 'vps-8160', ic: 'server', s: 'Agents plus small private AI models',
+  {n: 'Agent Business', base: 'VPS 8160 LX', ic: 'server', s: 'Agents plus small private AI models',
     f: ['8 vCPU Dedicated', '16 GB RAM', '160 GB SSD Storage', '3 TB Bandwidth', 'Ollama with a small model ready']}
 ];
 
@@ -56,16 +56,14 @@ const aiBody = c => `<section class="phero" id="top">
     <div class="plans four">
       ${PLANS.map((p, i) => `<article class="plan${p.tag ? ' pop' : ''} rv" style="--i:${i}">${p.tag ? `<span class="tagp">${p.tag}</span>` : ''}
         <div class="os"><span class="ic ${L.tint(i)}" aria-hidden="true">${ico(p.ic)}</span><div><h3>${p.n}</h3><small>${p.s}</small></div></div>
-        <p class="pprice"><b>$${p.p}</b><small>/mo</small></p>
         <ul>${p.f.map(t => `<li>${tickSvg}${t}</li>`).join('')}</ul>
-        <a class="btn ${p.tag ? 'btn-primary' : 'btn-ghost'}" href="${STORE}managed-vps-hosting/${p.u}" aria-label="Choose ${p.n}">Choose plan</a></article>`).join('\n      ')}
+        <a class="btn ${p.tag ? 'btn-primary' : 'btn-ghost'}" href="#contact" aria-label="Request a quote for ${p.n}">Request a quote</a></article>`).join('\n      ')}
       <article class="plan rv" style="--i:3">
         <div class="os"><span class="ic ${L.tint(3)}" aria-hidden="true">${ico('sliders')}</span><div><h3>Custom</h3><small>Large models, GPUs or hosting in Egypt</small></div></div>
-        <p class="pprice"><b class="talk">Let's talk</b></p>
         <ul>${['More vCPU, RAM and storage', 'Servers in our Egyptian data center', 'Payment in EGP or USD', 'Setup of your whole stack'].map(t => `<li>${tickSvg}${t}</li>`).join('')}</ul>
         <a class="btn btn-ghost" href="#contact">Contact sales</a></article>
     </div>
-    <p class="note rv">Prices are for servers outside Egypt. For a server in our Egyptian data center, <a href="#contact" style="color:var(--blue);text-decoration:underline">ask for a quote</a>.</p>
+    <p class="note rv">Need a server in our Egyptian data center? <a href="#contact" style="color:var(--blue);text-decoration:underline">Ask us</a>.</p>
   </div>
 </section>
 

@@ -152,5 +152,10 @@ module.exports = {text: {
   'Choose Agent Starter': 'اختر باقة البداية',
   'Choose Agent Pro': 'اختر باقة المحترفين',
   'Choose Agent Business': 'اختر باقة الأعمال',
-  'Tool groups': 'مجموعات الأدوات'
+  'Tool groups': 'مجموعات الأدوات',
+  'Request a quote for Agent Starter': 'اطلب عرض سعر لباقة البداية',
+  'Request a quote for Agent Pro': 'اطلب عرض سعر لباقة المحترفين',
+  'Request a quote for Agent Business': 'اطلب عرض سعر لباقة الأعمال',
+  'Need a server in our Egyptian data center?': 'تحتاج سيرفرًا في مركز بياناتنا في مصر؟',
+  'Ask us': 'اسألنا'
 }};
