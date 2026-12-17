@@ -96,7 +96,12 @@ const MENU = [
     ['servers-hardware-in-egypt', "Servers' hardware in Egypt", 'HPE and Dell, buy or lease'],
     ['data-center-specifications', 'Data Center Specifications'],
     ['data-center-locations', 'Data center locations']]},
-  {label: 'AI Agents', href: 'ai-agent-hosting', isNew: 1},
+  {label: 'AI Agents', isNew: 1, items: [
+    ['ai-agent-hosting', 'AI Agent Hosting', 'Run agents and AI tools 24/7'],
+    ['n8n-hosting', 'n8n Hosting', 'Managed n8n, no execution limits'],
+    ['ai-chatbot', 'AI Chatbot', 'WhatsApp and website, in Arabic'],
+    ['ai-receptionist', 'AI Receptionist', 'Answers your calls 24/7'],
+    ['private-ai-servers', 'Private AI & GPU Servers', 'AI models on your own servers']]},
   {label: 'SIP Trunk', href: 'sip-trunk-in-egypt'},
   {label: 'Blog', href: 'blog', post: 1}
 ];
@@ -107,7 +112,10 @@ const AR = new Set(['']);
 const MENU_AR = {
   'Home': 'الرئيسية', 'Dedicated Servers': 'السيرفرات المخصصة', 'VPS/VDS servers': 'سيرفرات VPS/VDS', 'Voice services': 'الخدمات الصوتية',
   'Egypt Servers': 'سيرفرات مصر', 'Data Center': 'مراكز البيانات', 'Blog': 'المدونة',
-  'Cloud Servers': 'السيرفرات السحابية', 'AI Agents': 'وكلاء AI', 'AI Agent Hosting': 'استضافة وكلاء الذكاء الاصطناعي', 'n8n, AI agents, private models': 'n8n ووكلاء ذكاء اصطناعي ونماذج خاصة', 'SIP Trunk': 'SIP Trunk', 'Cloud Servers Global': 'سيرفرات سحابية حول العالم',
+  'Cloud Servers': 'السيرفرات السحابية', 'AI Agents': 'وكلاء AI', 'AI Agent Hosting': 'استضافة وكلاء الذكاء الاصطناعي',
+  'Run agents and AI tools 24/7': 'شغّل الوكلاء وأدوات الذكاء الاصطناعي على مدار الساعة', 'n8n Hosting': 'استضافة n8n', 'Managed n8n, no execution limits': 'n8n مُدار بلا حدود للتشغيل',
+  'AI Chatbot': 'شات بوت بالذكاء الاصطناعي', 'WhatsApp and website, in Arabic': 'واتساب والموقع، بالعربي', 'AI Receptionist': 'موظف استقبال بالذكاء الاصطناعي', 'Answers your calls 24/7': 'يرد على مكالماتك على مدار الساعة',
+  'Private AI & GPU Servers': 'سيرفرات ذكاء اصطناعي خاصة وGPU', 'AI models on your own servers': 'نماذج ذكاء اصطناعي على سيرفراتك', 'n8n, AI agents, private models': 'n8n ووكلاء ذكاء اصطناعي ونماذج خاصة', 'SIP Trunk': 'SIP Trunk', 'Cloud Servers Global': 'سيرفرات سحابية حول العالم',
   'High availability, paid in EGP': 'إتاحة عالية، الدفع بالجنيه', 'Germany, Finland and the USA': 'ألمانيا وفنلندا وأمريكا',
   'From 1U to full racks': 'من 1U حتى كابينة كاملة', 'Smart hands, hardware, recycling': 'دعم ميداني، أجهزة، إعادة تدوير', 'HPE and Dell, buy or lease': 'HPE وDell، شراء أو إيجار',
   'Dedicated servers in Egypt': 'سيرفرات مخصصة في مصر', 'Intel Xeon bare metal, EGP or USD': 'Intel Xeon، الدفع بالجنيه أو الدولار',
@@ -210,11 +218,11 @@ function navbar(c) {
   const pill = m => m.isNew ? ` <span class="newp">${c.ar ? 'جديد' : 'New'}</span>` : '';
   const desk = MENU.map((m, i) => "href" in m
     ? `<a href="${c.L(m.href)}"${cur(m.href) || (m.post && c.slug && c.isPost ? ' aria-current="page"' : '')}>${tr(c, m.label)}${pill(m)}</a>`
-    : `<div class="dd${m.items.some(x => x[0] === c.slug) ? ' cur' : ''}"><button type="button" aria-expanded="false" aria-controls="dd${i}">${tr(c, m.label)}${ico('chev')}</button>
+    : `<div class="dd${m.items.some(x => x[0] === c.slug) ? ' cur' : ''}"><button type="button" aria-expanded="false" aria-controls="dd${i}">${tr(c, m.label)}${pill(m)}${ico('chev')}</button>
         <div class="panel" id="dd${i}">${m.items.map(([s, t, d]) => `<a href="${c.L(s)}"${cur(s)}>${tr(c, t)}${d ? `<small>${tr(c, d)}</small>` : ''}</a>`).join('')}</div></div>`).join('\n      ');
   const mob = MENU.map(m => "href" in m
     ? `<a href="${c.L(m.href)}"${cur(m.href)}>${tr(c, m.label)}${pill(m)}</a>`
-    : `<details${m.items.some(x => x[0] === c.slug) ? ' open' : ''}><summary>${tr(c, m.label)}${ico('chev')}</summary>${m.items.map(([s, t]) => `<a href="${c.L(s)}"${cur(s)}>${tr(c, t)}</a>`).join('')}</details>`).join('\n    ');
+    : `<details${m.items.some(x => x[0] === c.slug) ? ' open' : ''}><summary>${tr(c, m.label)}${pill(m)}${ico('chev')}</summary>${m.items.map(([s, t]) => `<a href="${c.L(s)}"${cur(s)}>${tr(c, t)}</a>`).join('')}</details>`).join('\n    ');
   return `<header class="nav" id="nav">
   <div class="wrap">
     <a class="logo" href="${c.L('')}" aria-label="${c.ar ? '99CloudTech، الصفحة الرئيسية' : '99CloudTech, home'}"><img src="${c.R}img/logo-104.webp" width="104" height="60" alt="">99CloudTech</a>
@@ -504,6 +512,18 @@ const otherServices = c => `<section class="sec" id="other-services" aria-labell
   </div>
 </section>`;
 
+/* the AI pages link to each other (titles shared with the menu, so they translate the same) */
+const aiSiblings = c => {
+  const ai = MENU.find(m => m.label === 'AI Agents').items.filter(([s]) => s !== c.slug);
+  return `<section class="sec" id="other-services" aria-labelledby="h-other">
+  <div class="wrap">
+    ${shead(c.ar ? 'خدمات الذكاء الاصطناعي' : 'AI services', c.ar ? 'خدمات ذكاء اصطناعي <span class="hl">أخرى</span>' : 'More <span class="hl">AI services</span>', '', 'h-other')}
+    <ul class="svclinks">${ai.map(([s, t, d], i) => `<li class="rv" style="--i:${i % 3}"><a href="${c.L(s)}"><span class="ic ${tint(i)}" aria-hidden="true">${ico(['cpu', 'zap', 'chat', 'phone', 'server'][MENU.find(m => m.label === 'AI Agents').items.findIndex(x => x[0] === s)])}</span><span><b>${tr(c, t)}</b><small>${tr(c, d)}</small></span>${ico('arrow', 'go')}</a></li>`).join('')}</ul>
+    <p class="linkline rv"><a href="${c.L('')}#what-we-do">${c.ar ? 'كل خدماتنا' : 'All our services'} ${ico('arrow')}</a></p>
+  </div>
+</section>`;
+};
+
 const moreServices = (c, prefix = '') => [
   {img: '1000_F_37429195_Wut0NHd0sIOXeEO9O9lmMf4cqRQ1a46x.jpg', alt: '99Cloudtech dedicated servers', h: prefix === 'eg' ? 'Specifications of colocation in Egypt' : 'Colocation services', p: 'You can host your devices with us starting from 1u to as many racks as you need (according to available space and power capacity).', href: prefix === 'eg' ? c.L('data-center-specifications') : c.L('colocation-in-egypt')},
   {img: 'datacenter-4266405_1280_small-rxd4xnevssbhu57nq6iscwww4v4fqohqp78wqzo0su.jpg', alt: '', h: prefix === 'eg' ? 'Smart hands for colocation in Egypt' : 'Smart hands', p: "We provide all kinds of technical support needed. You don't need to send your own engineers to perform any Hardware or software tasks on the servers or racks, we can do it for you.", href: c.L('data-center-services')},
@@ -547,4 +567,4 @@ const selectBlock = (c, h3 = 'Select your best colocation options') => `<section
   </div>
 </section>`;
 
-module.exports = {levels, SEO, AR, ctx, SITE, STORE, TICKET, LOGIN, esc, attr, ico, win, tint, tickSvg, arrowSvg, page, phero, shead, feats, photoCards, mini, faq, band, cta, leadForm, contactSection, techFeatures, connectivity, filterBar, tabsBar, tabPanel, moreServices, otherServices, whyUs, aboutUs, selectBlock, crumbs};
+module.exports = {levels, SEO, AR, ctx, SITE, STORE, TICKET, LOGIN, esc, attr, ico, win, tint, tickSvg, arrowSvg, page, phero, shead, feats, photoCards, mini, faq, band, cta, leadForm, contactSection, techFeatures, connectivity, filterBar, tabsBar, tabPanel, moreServices, otherServices, aiSiblings, whyUs, aboutUs, selectBlock, crumbs};

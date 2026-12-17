@@ -1,6 +1,6 @@
 // AI agent hosting: servers ready for automation tools, AI agents and private models
 const L = require('./lib');
-const {ico, tickSvg, shead, feats, mini, faq, band, contactSection, tabsBar, tabPanel, otherServices, crumbs, arrowSvg} = L;
+const {ico, tickSvg, shead, feats, mini, faq, band, contactSection, tabsBar, tabPanel, aiSiblings, crumbs, arrowSvg} = L;
 
 const ai = {slug: 'ai-agent-hosting', title: 'AI Agent Hosting: Run n8n, AI Agents and Private Models | 99CloudTech',
   desc: 'Host your AI agents, n8n automations and private AI models on dedicated-resource servers in Egypt and on 4 continents. Full root access, installed for you, 24/7 support.'};
@@ -63,7 +63,7 @@ const aiBody = c => `<section class="phero" id="top">
         <ul>${['More vCPU, RAM and storage', 'Servers in our Egyptian data center', 'Payment in EGP or USD', 'Setup of your whole stack'].map(t => `<li>${tickSvg}${t}</li>`).join('')}</ul>
         <a class="btn btn-ghost" href="#contact">Contact sales</a></article>
     </div>
-    <p class="note rv">Need a server in our Egyptian data center? <a href="#contact" style="color:var(--blue);text-decoration:underline">Ask us</a>.</p>
+    <p class="note rv"><span>Need a server in our Egyptian data center? <a href="#contact" style="color:var(--blue);text-decoration:underline">Ask us</a>.</span></p>
   </div>
 </section>
 
@@ -135,7 +135,7 @@ const aiBody = c => `<section class="phero" id="top">
   </div>
 </section>
 
-${otherServices(c)}
+${aiSiblings(c)}
 
 ${faq([
   ['What is AI agent hosting?', 'It is a server that runs your AI tools all the time: automation tools like n8n, AI agents, and open AI models. Unlike a laptop or a free cloud plan, it never sleeps, so your agents can answer and work at any hour.'],

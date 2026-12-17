@@ -111,3 +111,4 @@ html[data-theme="dark"] :is(.agentviz,.apptiles li,.specs){background:linear-gra
 html[data-theme="dark"] .av-flow li{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.07)}
 html[data-theme="dark"] .av-bar>span{background:rgba(255,255,255,.15)}
 html[data-theme="dark"] .av-bar em{color:#3DDC97}
+html[data-theme="dark"] .av-chat .in p{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.08)}
