@@ -265,3 +265,11 @@ if (toc.length) {
   /* follow the system setting until the visitor picks a theme */
   sys.addEventListener('change', e => { let saved = null; try { saved = localStorage.getItem('theme'); } catch (x) {} if (!saved) set(e.matches ? 'dark' : 'light', false); });
 })();
+
+/* ---------- device cache (sw.js at the site root, next to assets/) ---------- */
+(() => {
+  const me = document.currentScript;
+  if (!('serviceWorker' in navigator) || !me || !(location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) return;
+  const url = new URL('../sw.js', me.src);
+  addEventListener('load', () => navigator.serviceWorker.register(url.pathname, {scope: new URL('./', url).pathname}).catch(() => {}));
+})();

@@ -134,11 +134,17 @@ function serveFile(req, res, root, rel, cache) {
   try { if (fs.statSync(p).isDirectory()) p = path.join(p, 'index.html'); } catch (e) { return false; }
   if (!fs.existsSync(p)) return false;
   const ext = path.extname(p).toLowerCase();
+  /* validators, so a revalidation costs a tiny 304 instead of the whole file */
+  const st = fs.statSync(p), etag = `W/"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`;
+  res.setHeader('ETag', etag); res.setHeader('Last-Modified', st.mtime.toUTCString());
   if (isHttps(req)) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
-  /* versioned assets (?v=<hash>) never change under the same URL; images and fonts change rarely */
+  /* versioned assets (?v=<hash>) never change under the same URL; everything else is kept for a week
+     (pages are checked against the server each time, which answers 304 when nothing changed) */
   const versioned = /[?&]v=[0-9a-f]{6,}/.test(req.url || '');
-  const longCache = versioned ? 'public, max-age=31536000, immutable' : /^\.(woff2?|svg|png|jpe?g|webp|gif|ico)$/.test(ext) ? 'public, max-age=2592000, stale-while-revalidate=86400' : 'public, max-age=86400';
-  res.writeHead(200, {...keep(res, {...SEC}), 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': ext === '.html' ? 'no-cache' : cache || longCache});
+  const longCache = versioned ? 'public, max-age=31536000, immutable' : 'public, max-age=604800, stale-while-revalidate=86400';
+  const cc = path.basename(p) === 'sw.js' || ext === '.html' ? 'no-cache' : cache || longCache;
+  if (req.headers['if-none-match'] === etag) { res.writeHead(304, {...keep(res, {...SEC}), ETag: etag, 'Cache-Control': cc}); res.end(); return true; }
+  res.writeHead(200, {...keep(res, {...SEC}), 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cc});
   if (req.method === 'HEAD') return res.end(), true;
   fs.createReadStream(p).pipe(res); return true;
 }
