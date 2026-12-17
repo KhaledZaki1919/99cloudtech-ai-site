@@ -96,6 +96,7 @@ const MENU = [
     ['servers-hardware-in-egypt', "Servers' hardware in Egypt", 'HPE and Dell, buy or lease'],
     ['data-center-specifications', 'Data Center Specifications'],
     ['data-center-locations', 'Data center locations']]},
+  {label: 'AI Agents', href: 'ai-agent-hosting', isNew: 1},
   {label: 'SIP Trunk', href: 'sip-trunk-in-egypt'},
   {label: 'Blog', href: 'blog', post: 1}
 ];
@@ -106,7 +107,7 @@ const AR = new Set(['']);
 const MENU_AR = {
   'Home': 'الرئيسية', 'Dedicated Servers': 'السيرفرات المخصصة', 'VPS/VDS servers': 'سيرفرات VPS/VDS', 'Voice services': 'الخدمات الصوتية',
   'Egypt Servers': 'سيرفرات مصر', 'Data Center': 'مراكز البيانات', 'Blog': 'المدونة',
-  'Cloud Servers': 'السيرفرات السحابية', 'SIP Trunk': 'SIP Trunk', 'Cloud Servers Global': 'سيرفرات سحابية حول العالم',
+  'Cloud Servers': 'السيرفرات السحابية', 'AI Agents': 'وكلاء AI', 'AI Agent Hosting': 'استضافة وكلاء الذكاء الاصطناعي', 'n8n, AI agents, private models': 'n8n ووكلاء ذكاء اصطناعي ونماذج خاصة', 'SIP Trunk': 'SIP Trunk', 'Cloud Servers Global': 'سيرفرات سحابية حول العالم',
   'High availability, paid in EGP': 'إتاحة عالية، الدفع بالجنيه', 'Germany, Finland and the USA': 'ألمانيا وفنلندا وأمريكا',
   'From 1U to full racks': 'من 1U حتى كابينة كاملة', 'Smart hands, hardware, recycling': 'دعم ميداني، أجهزة، إعادة تدوير', 'HPE and Dell, buy or lease': 'HPE وDell، شراء أو إيجار',
   'Dedicated servers in Egypt': 'سيرفرات مخصصة في مصر', 'Intel Xeon bare metal, EGP or USD': 'Intel Xeon، الدفع بالجنيه أو الدولار',
@@ -206,12 +207,13 @@ function topbar(c) {
 
 function navbar(c) {
   const cur = s => s === c.slug ? ' aria-current="page"' : '';
+  const pill = m => m.isNew ? ` <span class="newp">${c.ar ? 'جديد' : 'New'}</span>` : '';
   const desk = MENU.map((m, i) => "href" in m
-    ? `<a href="${c.L(m.href)}"${cur(m.href) || (m.post && c.slug && c.isPost ? ' aria-current="page"' : '')}>${tr(c, m.label)}</a>`
+    ? `<a href="${c.L(m.href)}"${cur(m.href) || (m.post && c.slug && c.isPost ? ' aria-current="page"' : '')}>${tr(c, m.label)}${pill(m)}</a>`
     : `<div class="dd${m.items.some(x => x[0] === c.slug) ? ' cur' : ''}"><button type="button" aria-expanded="false" aria-controls="dd${i}">${tr(c, m.label)}${ico('chev')}</button>
         <div class="panel" id="dd${i}">${m.items.map(([s, t, d]) => `<a href="${c.L(s)}"${cur(s)}>${tr(c, t)}${d ? `<small>${tr(c, d)}</small>` : ''}</a>`).join('')}</div></div>`).join('\n      ');
   const mob = MENU.map(m => "href" in m
-    ? `<a href="${c.L(m.href)}"${cur(m.href)}>${tr(c, m.label)}</a>`
+    ? `<a href="${c.L(m.href)}"${cur(m.href)}>${tr(c, m.label)}${pill(m)}</a>`
     : `<details${m.items.some(x => x[0] === c.slug) ? ' open' : ''}><summary>${tr(c, m.label)}${ico('chev')}</summary>${m.items.map(([s, t]) => `<a href="${c.L(s)}"${cur(s)}>${tr(c, t)}</a>`).join('')}</details>`).join('\n    ');
   return `<header class="nav" id="nav">
   <div class="wrap">
@@ -490,6 +492,7 @@ const SERVICES = [
   ['cloud-hosting-in-egypt', 'cloud', 'Cloud Servers in Egypt', 'High availability, paid in EGP'],
   ['cloud-hosting', 'cloud', 'Cloud Servers Global', 'Germany, Finland and the USA'],
   ['colocation-in-egypt', 'rack', 'Colocation in Egypt', 'From 1U to full racks'],
+  ['ai-agent-hosting', 'cpu', 'AI Agent Hosting', 'n8n, AI agents, private models'],
   ['sip-trunk-in-egypt', 'phone', 'Sip Trunk (VoiP)', 'Egyptian DID numbers'],
   ['servers-hardware-in-egypt', 'box', "Servers' hardware in Egypt", 'HPE and Dell, buy or lease'],
   ['data-center-services', 'grid', 'Data Center Services', 'Smart hands, hardware, recycling']

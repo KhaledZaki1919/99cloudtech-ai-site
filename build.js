@@ -21,7 +21,7 @@ const loader = rd('loader.js')
 write('assets/loader.js', loader); write('assets/server.js', rd('hero.js')); write('assets/globe.js', rd('globe.js'));
 
 /* pages */
-const all = [...require('./home'), ...require('./home-ar'), ...require('./pages-a'), ...require('./pages-b'), ...require('./pages-c'), ...require('./posts').pages];
+const all = [...require('./home'), ...require('./home-ar'), ...require('./pages-a'), ...require('./pages-b'), ...require('./pages-c'), ...require('./pages-ai'), ...require('./posts').pages];
 /* Arabic: every page except the legal text gets an /ar/ twin (home has its own hand-written module) */
 const I18N = require('./i18n');
 const NO_AR = new Set(['terms-of-service']);
