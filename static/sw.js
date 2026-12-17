@@ -1,8 +1,9 @@
 /* 99CloudTech offline cache.
-   Pages and files open straight from the visitor's device, and a fresh copy is fetched
-   in the background for the next visit. Anything cached more than a week ago is not shown:
-   it is fetched again. The dashboard (/admin/), the API and other sites are never cached. */
-const CACHE = '99ct-v1';
+   Pages always come from the server when it can be reached, so changes show at once; the saved
+   copy is used only when the visitor is offline. Images, styles and scripts open straight from the
+   device and are refreshed in the background. Anything cached more than a week ago is fetched again.
+   The dashboard (/admin/), the API and other sites are never cached. */
+const CACHE = '99ct-v2';
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const STAMP = 'x-sw-cached';
 
@@ -29,7 +30,14 @@ async function store(req, res) {
   await (await caches.open(CACHE)).put(req, new Response(body, {status: res.status, statusText: res.statusText, headers: h}));
 }
 
-/* from the device when the copy is under a week old, refreshed in the background */
+/* pages: the server first, the saved copy only when offline */
+async function networkFirst(e) {
+  const req = e.request;
+  try { const res = await fetch(req); e.waitUntil(store(req, res.clone())); return res; }
+  catch (err) { const cached = await caches.match(req, {ignoreVary: true}); if (cached) return cached; throw err; }
+}
+
+/* files: from the device when the copy is under a week old, refreshed in the background */
 async function staleWhileRevalidate(e) {
   const req = e.request;
   const cached = await caches.match(req, {ignoreVary: true});
@@ -44,5 +52,6 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || req.headers.has('range')) return;
   const url = new URL(req.url);
   if (skip(url)) return;
-  e.respondWith(staleWhileRevalidate(e));
+  const page = req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html');
+  e.respondWith(page ? networkFirst(e) : staleWhileRevalidate(e));
 });
