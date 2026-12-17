@@ -18,20 +18,20 @@ const vKey = v => v <= 8 ? 'v8' : v <= 22 ? 'v22' : v <= 36 ? 'v36' : 'v56';
 const cloudEgBody = c => `${phero(c, {crumbs: [['Cloud Servers in Egypt']], eyebrow: 'Cloud Hosting in Egypt', badge: 'Egypt',
     h1: '99CloudTech Enterprise hosting provides', rotate: ['Cloud Hosting', 'Best Pricing', 'Advanced cPanel', 'Flexible Scaling', 'Quick Provisioning', 'Fast Connectivity'], h1tail: 'in Egypt',
     lede: '99CloudTech is a full-service provider of hosting services in Egypt and around the world. We provide different hosting solutions in addition to selling and leasing servers, switches, racks, cables, and accessories. We also provide services of installation, maintenance, upgrades, and more.',
-    ctas: [['Pricing', '#all-plans'], ['Contact us', '#contact']], img: 'information-data-goals-development.jpg', alt: 'cloud hosting in Egypt information', tag: ['layers', 'High availability in 2 locations']})}
+    ctas: [['Plans', '#all-plans'], ['Contact us', '#contact']], img: 'information-data-goals-development.jpg', alt: 'cloud hosting in Egypt information', tag: ['layers', 'High availability in 2 locations']})}
 
 <section class="sec" id="all-plans" aria-labelledby="h-plans">
   <div class="wrap">
-    ${shead('Clear and transparent pricing', 'Cloud Hosting in Egypt, <span class="hl">all yours</span>', "Whichever you decide, it's all yours with Cloud Hosting in Egypt. No sharing, no competition, and no restrictions. Choose from plans with Intel® Xeon® processors (balanced amount of CPU and RAM).", 'h-plans')}
+    ${shead('Plans', 'Cloud Hosting in Egypt, <span class="hl">all yours</span>', "Whichever you decide, it's all yours with Cloud Hosting in Egypt. No sharing, no competition, and no restrictions. Choose from plans with Intel® Xeon® processors (balanced amount of CPU and RAM).", 'h-plans')}
     <div class="fgrid two rv" style="margin-bottom:34px">
       <article class="feat"><div class="ic t-blue">${ico('backup')}</div><h3>Remote backup</h3><p>All Plans have remote backup in 2 separate geographical areas.</p></article>
       <article class="feat"><div class="ic t-sky">${ico('layers')}</div><h3>High availability</h3><p>All plans have duplicate servers running remotely to provide high availability. That is if one location goes down, the other location works automatically with same data and configuration without downtime.</p></article>
     </div>
-    ${filterBar({id: 'ceg', for: '#cegtable', groups: [{label: 'Currency', key: 'cur', scope: 1, opts: [['usd', 'USD'], ['egp', 'EGP']]}, {label: 'vCPU (Intel®)', key: 'v', opts: [['all', 'All'], ['v8', '4–8'], ['v22', '16–22'], ['v36', '28–36'], ['v56', '44–56']]}]})}
+    ${filterBar({id: 'ceg', for: '#cegtable', groups: [{label: 'vCPU (Intel®)', key: 'v', opts: [['all', 'All'], ['v8', '4–8'], ['v22', '16–22'], ['v36', '28–36'], ['v56', '44–56']]}]})}
     <div class="tbl stack rv" id="cegtable">
       <table>
-        <thead><tr><th scope="col">Name</th><th scope="col">Price /Month</th><th scope="col">vCPU (Intel®)</th><th scope="col">RAM (DDR4)</th><th scope="col">Disk Space</th><th scope="col">Traffic (Per month)</th><th scope="col"><span class="sr">Order</span></th></tr></thead>
-        <tbody>${['usd', 'egp'].map(cur => CEG.map(r => `<tr data-item data-cur="${cur}" data-v="${vKey(r[3])}"${cur === 'egp' ? ' hidden' : ''}><td class="name">${r[0]}</td><td class="price" data-l="Price /Month (${cur.toUpperCase()})">${cur === 'usd' ? '$' + r[1] : r[2] + ' EGP'}</td><td class="num" data-l="vCPU (Intel®)">${r[3]}</td><td class="num" data-l="RAM (DDR4)">${r[4]}</td><td class="num" data-l="Disk Space">${r[5]}</td><td class="num" data-l="Traffic (Per month)">${r[6]}</td><td class="act"><a class="btn btn-primary" href="${STORE}cloud-hosting-in-egypt/${r[7]}">Buy Now</a></td></tr>`).join('')).join('')}</tbody>
+        <thead><tr><th scope="col">Name</th><th scope="col">vCPU (Intel®)</th><th scope="col">RAM (DDR4)</th><th scope="col">Disk Space</th><th scope="col">Traffic (Per month)</th><th scope="col"><span class="sr">Order</span></th></tr></thead>
+        <tbody>${CEG.map(r => `<tr data-item data-v="${vKey(r[3])}"><td class="name">${r[0]}</td><td class="num" data-l="vCPU (Intel®)">${r[3]}</td><td class="num" data-l="RAM (DDR4)">${r[4]}</td><td class="num" data-l="Disk Space">${r[5]}</td><td class="num" data-l="Traffic (Per month)">${r[6]}</td><td class="act"><a class="btn btn-primary" href="#contact">Request a quote</a></td></tr>`).join('')}</tbody>
       </table>
     </div>
   </div>
@@ -110,8 +110,8 @@ const CDM = [['CDM12', '$33.80', '2 (AMD)', '8GB', '80GB', '20TB', 'cdm12'], ['C
 const CSX = [['CSX11', '$6.76', '1 (Intel)', '2GB', '20 GB', '20TB', 'csx11'], ['CSM11', '$7.77', '2 (AMD)', '2GB', '40 GB', '20TB', 'csm11-1'], ['CSX21', '$9.55', '2 (Intel)', '4GB', '40 GB', '20TB', 'csx21'], ['CSX23', '$13.06', '2 (Intel)', '4 GB', '90 GB', '20 TB', 'csx23'], ['CSX26', '$20.76', '2 (Intel)', '4 GB', '200 GB', '20 TB', 'csx26'], ['CSM21', '$13.47', '3 (AMD)', '4 GB', '80 GB', '20 TB', 'csm21'], ['CSX31', '$17.31', '2 (Intel)', '8 GB', '80 GB', '20 TB', 'csx31'], ['CSM31', '$34.27', '4 (AMD)', '8 GB', '160 GB', '20 TB', 'csm31'], ['CSM33', '$40.58', '4 (AMD)', '8 GB', '250 GB', '20 TB', 'csm33'], ['CSX41', '$41.06', '4 (Intel)', '16 GB', '160 GB', '20 TB', 'csx41'], ['CSM41', '$54.98', '8 (AMD)', '16 GB', '240 GB', '20 TB', 'csm41'], ['CSM43', '$60.59', '8 (AMD)', '16 GB', '320 GB', '20 TB', 'csm43'], ['CSX51', '$78.72', '8 (Intel)', '32 GB', '240 GB', '20 TB', 'csx51'], ['CSM51', '$117.99', '16 (AMD)', '32 GB', '360 GB', '20 TB', 'csm51']];
 const CSA = [['CSA11', '$6.78', '2 Ampere', '4GB', '40GB', '20TB', 'csa11'], ['CSA21', '$11.59', '4 Ampere', '8GB', '80GB', '20TB', 'csa21'], ['CSA31', '$22.30', '8 Ampere', '16GB', '160GB', '20TB', 'csa31'], ['CSA41', '$43.72', '16 Ampere', '32GB', '320GB', '20TB', 'csa41']];
 const planTable = (rows, cpuLabel) => `<div class="tbl stack"><table>
-  <thead><tr><th scope="col">Name</th><th scope="col">USD/Mo</th><th scope="col">${cpuLabel}</th><th scope="col">RAM</th><th scope="col">Disk Space</th><th scope="col">Traffic</th><th scope="col"><span class="sr">Order</span></th></tr></thead>
-  <tbody>${rows.map(r => `<tr><td class="name">${r[0]}</td><td class="price" data-l="USD/Mo">${r[1].startsWith('$') ? r[1] : '$' + r[1]}</td><td class="num" data-l="${cpuLabel}">${r[2]}</td><td class="num" data-l="RAM">${r[3]}</td><td class="num" data-l="Disk Space">${r[4]}</td><td class="num" data-l="Traffic">${r[5]}</td><td class="act"><a class="btn btn-primary" href="${STORE}cloud-servers/${r[6]}">Buy Now</a></td></tr>`).join('')}</tbody></table></div>`;
+  <thead><tr><th scope="col">Name</th><th scope="col">${cpuLabel}</th><th scope="col">RAM</th><th scope="col">Disk Space</th><th scope="col">Traffic</th><th scope="col"><span class="sr">Order</span></th></tr></thead>
+  <tbody>${rows.map(r => `<tr><td class="name">${r[0]}</td><td class="num" data-l="${cpuLabel}">${r[2]}</td><td class="num" data-l="RAM">${r[3]}</td><td class="num" data-l="Disk Space">${r[4]}</td><td class="num" data-l="Traffic">${r[5]}</td><td class="act"><a class="btn btn-primary" href="#contact">Request a quote</a></td></tr>`).join('')}</tbody></table></div>`;
 const LOCS = {
   usa: ['USA', 'un-usa.jpg', '99cloudtech datacenter in usa', ['In Virginia and Oregon, 99CloudTech Cloud hosting services are hosted on our own servers in the data centre sites of third parties.', 'Our primary priority is data security. Because of this, we are the only ones with control over the utilization of our 99CloudTech Cloud Hosting services in the Virginia and Oregon data centres.', 'At both locations, we provide cloud servers and cloud features powered by AMD. The location in Virginia is situated in “Data Centre Alley,” one of the most heavily travelled regions in North America. Our proximity to both locations is optimal, given that the Oregon location is in a region known as the “Silicon Forest” and for its exceptional network infrastructure.']],
   de: ['Germany', 'un-germany.jpg', 'Germany', ['In Germany, 99CloudTech Cloud hosting services in Nuremberg and Falkenstein are hosted on servers in data centre farms operated by third-party company.', 'A video-monitored, high-security perimeter and access control systems ensure the utmost level of security for the entire data centre park.', 'All of the data centres comply with stringent European data protection regulations. The data centre parks in Nuremberg and Falkenstein are located in the centre of Europe, allowing for fast connections to Western, Central, Southern, and Eastern Europe for our customers.']],
@@ -124,11 +124,10 @@ const cloudGlBody = c => {
     {h: 'IT Pro', s: 'Website, Database, emails', p: ['17', '31'], l: ['2 (INTEL) vCPU.', '8 GB RAM', '80 GB Disk Space', '20 TB traffic', '1 dedicated IP', 'Server admin Panel', 'Backup and Snapshot'], u: 'csx31', pop: 1},
     {h: 'Multi systems', s: 'Multi Website, Database, emails, ERP', p: ['41', '06'], l: ['4 (INTEL) vCPU.', '16 GB RAM', '160 GB Disk Space', '20 TB traffic', 'Max 3 dedicated IP', 'Server admin Panel', 'Backup and Snapshot'], u: 'csx41'}
   ];
-  const cmpTable = k => `<div class="tbl stack"><table><thead><tr><th scope="col">Vendor</th><th scope="col">Specs</th><th scope="col">Price/Month</th></tr></thead><tbody>${CMP[k].map(([v, s, p]) => `<tr${v === 'us' ? ' class="us"' : ''}><td class="name wide"><span class="vend"><img src="${c.R}img/site/${V[v][0]}" alt="" loading="lazy">${V[v][1]}</span></td><td class="wide" data-l="Specs">${s.replace(/<a /g, '<a style="color:var(--blue);text-decoration:underline" ')}</td><td class="price wide" data-l="Price/Month">${p}</td></tr>`).join('')}</tbody></table></div>`;
   return `${phero(c, {crumbs: [['Cloud servers Global']], eyebrow: 'Cloud Hosting', badge: 'Global',
     h1: '99CloudTech provides', rotate: ['Cloud Hosting', 'Best Pricing', 'Advanced cPanel', 'Flexible Scaling', 'Instant Provisioning', 'Fast Connectivity'], h1tail: 'in Germany, Finland and USA',
     lede: '99CloudTech is a full-service provider of hosting services in Germany, Finland, and the USA data centers. We provide different hosting solutions. We also provide services of installation, maintenance, upgrades, and more.',
-    ctas: [['Compare Pricing', '#compare-table'], ['Contact us', c.L('contact-us')]], img: 'un-network.jpg', alt: '99cloudtech enterprise cloud hosting', tag: ['cloud', 'From $6.76 / month']})}
+    ctas: [['Plans', '#popular-plans'], ['Contact us', '#contact']], img: 'un-network.jpg', alt: '99cloudtech enterprise cloud hosting', tag: ['cloud', 'Germany, Finland and the USA']})}
 
 <section class="sec" id="popular-plans" aria-labelledby="h-pop">
   <div class="wrap">
@@ -136,10 +135,8 @@ const cloudGlBody = c => {
     <div class="plans three">
       ${pop.map((p, i) => `<article class="plan${p.pop ? ' pop' : ''} rv" style="--i:${i}">${p.pop ? '<span class="tagp">Popular</span>' : ''}
         <div class="os"><span class="ic ${L.tint(i)}" aria-hidden="true">${ico('cloud')}</span><div><p class="kind">${p.s}</p><h3>${p.h}</h3></div></div>
-        <p class="pprice"><span class="cur">$</span><b>${p.p[0]}.${p.p[1]}</b><small>Monthly</small></p>
-        <p class="pnote">Monthly payment with no commitment.</p>
         <ul>${p.l.map(t => `<li>${tickSvg}${t}</li>`).join('')}${p.no ? `<li style="color:var(--ink-3)">${ico('plus')}<s>${p.no}</s></li>` : ''}</ul>
-        ${p.na ? '<span class="na">Not-Available</span>' : `<a class="btn ${p.pop ? 'btn-primary' : 'btn-ghost'}" href="${STORE}cloud-servers/${p.u}">BUY NOW</a>`}</article>`).join('\n      ')}
+        ${p.na ? '<span class="na">Not-Available</span>' : `<a class="btn ${p.pop ? 'btn-primary' : 'btn-ghost'}" href="#contact">Request a quote</a>`}</article>`).join('\n      ')}
     </div>
     <p class="linkline rv"><a href="#all-plans">Check all Plans ${ico('arrow')}</a></p>
   </div>
@@ -150,27 +147,18 @@ const cloudGlBody = c => {
     ${shead('All plans', 'Check The Full List Of <span class="hl">Cloud Hosting Plans</span>', "Our blueprints adapt to your demands whether you're developing one high performance site or a fleet of them.", 'h-all')}
     ${tabsBar('all', 'Plan family', [['ded', 'Dedicated CPU Cores'], ['x86', 'Shared vCPU (x86)'], ['arm', 'Shared vCPU (ARM64)']])}
     <div class="rv">
-    ${tabPanel('all', 'ded', `<div class="panel-head"><h3>Cloud Hosting with Dedicated CPU</h3><p>Choose between Intel® Xeon® Gold and AMD Milan Epyc™ 7003 processors. Additional IP costs $5/month.</p></div>${planTable(CDM, 'CPU Cores')}`, 1)}
-    ${tabPanel('all', 'x86', `<div class="panel-head"><h3>Shared vCPU (x86)</h3><p>Choose from plans with Intel® Xeon® Gold processors (balanced amount of CPU and RAM), AMD EPYC™ 2nd Gen processors (optimized for CPU performance). Additional IP costs $5/month</p></div>${planTable(CSX, 'vCPU')}`)}
-    ${tabPanel('all', 'arm', `<div class="panel-head"><h3>Shared vCPU (ARM64 Architecture)</h3><p>Ampere® Altra® processors (efficient Arm64-architecture). Additional IP costs $5/month</p></div>${planTable(CSA, 'vCPU')}`)}
+    ${tabPanel('all', 'ded', `<div class="panel-head"><h3>Cloud Hosting with Dedicated CPU</h3><p>Choose between Intel® Xeon® Gold and AMD Milan Epyc™ 7003 processors.</p></div>${planTable(CDM, 'CPU Cores')}`, 1)}
+    ${tabPanel('all', 'x86', `<div class="panel-head"><h3>Shared vCPU (x86)</h3><p>Choose from plans with Intel® Xeon® Gold processors (balanced amount of CPU and RAM), AMD EPYC™ 2nd Gen processors (optimized for CPU performance).</p></div>${planTable(CSX, 'vCPU')}`)}
+    ${tabPanel('all', 'arm', `<div class="panel-head"><h3>Shared vCPU (ARM64 Architecture)</h3><p>Ampere® Altra® processors (efficient Arm64-architecture).</p></div>${planTable(CSA, 'vCPU')}`)}
     </div>
     <p class="note rv">If you need different specifications, we can do that. <a href="${c.L('contact-us')}" style="color:var(--blue);text-decoration:underline">Please contact us</a>.</p>
   </div>
 </section>
 
-<section class="sec features" id="compare-table" aria-labelledby="h-cmp" style="padding-top:0">
-  <div class="wrap">
-    ${shead('Compare', 'Compare Cloud Hosting Prices <span class="hl">Among Vendors</span>', 'This is a Specs and price comparison between 99CloudTech plans and other famous vendors.', 'h-cmp')}
-    ${tabsBar('cmp', 'Compare by vCPU', [['v1', '1 vCPU'], ['v2', '2 vCPU'], ['v4', '4 vCPU'], ['v8', '8 vCPU']])}
-    <div class="rv">${['v1', 'v2', 'v4', 'v8'].map((k, i) => tabPanel('cmp', k, cmpTable(k), !i)).join('')}</div>
-  </div>
-</section>
-
 <section class="sec features" id="storage" aria-labelledby="h-st" style="padding-top:0">
   <div class="wrap">
-    ${shead('Volumes', 'Block Storage <span class="hl">Prices</span>', 'With our flexible scalability, additional SSD-based storage can be added to each cloud server as required. With up to 16 volumes per cloud server and volumes of up to 10 TB, our volumes are suitable for memory-intensive applications. Add SSD block storage with high availability to your cloud instance for € 0.0702 per GB per month.', 'h-st')}
-    <ul class="store rv">${[['10 GB', '$0.70'], ['20 GB', '$1.40'], ['50 GB', '$3.51'], ['100 GB', '$7.00'], ['500 GB', '$35.1'], ['1 TB', '$70.2'], ['2 TB', '$140.4'], ['5 TB', '$351.0'], ['10 TB', '$702.0']].map(([a, b]) => `<li><b>${a}</b><span>${b}</span></li>`).join('')}</ul>
-    <p class="note rv">Billing is on hourly basis.</p>
+    ${shead('Volumes', 'Block <span class="hl">Storage</span>', 'With our flexible scalability, additional SSD-based storage can be added to each cloud server as required. With up to 16 volumes per cloud server and volumes of up to 10 TB, our volumes are suitable for memory-intensive applications.', 'h-st')}
+    <ul class="store rv">${['10 GB', '20 GB', '50 GB', '100 GB', '500 GB', '1 TB', '2 TB', '5 TB', '10 TB'].map(a => `<li><b>${a}</b><span>SSD volume</span></li>`).join('')}</ul>
   </div>
 </section>
 
@@ -203,7 +191,7 @@ const cloudGlBody = c => {
       {ic: 'pin', h: 'LOCATION', p: 'Our cloud instances are hosted in our own data centres in Nuremberg, Falkenstein, and Helsinki, Germany and Finland, respectively. In Ashburn, Virginia and Hillsboro, Oregon (USA), we also offer cloud servers and cloud features that are powered by AMD. Our data centres are managed in conformance with stringent European data protection regulations.'},
       {ic: 'dash', h: 'One simple dashboard', p: 'One simple-to-use VPS panel contains all the tools you need to manage your websites, track performance, and more.'},
       {ic: 'apps', h: 'APPS', p: 'Docker, WordPress, and Nextcloud, among others – Our applications facilitate access to frequently used software. Simply select an application when establishing a server to get started with preinstalled, ready-to-use software.'},
-      {ic: 'trend', h: 'TRAFFIC', p: 'Regardless of the Hetzner Cloud subscription you select, your projects will have ample bandwidth with 20 TB of included traffic. However, you may add more for an additional € 1.19 per TB per month.'},
+      {ic: 'trend', h: 'TRAFFIC', p: 'Regardless of the Hetzner Cloud subscription you select, your projects will have ample bandwidth with 20 TB of included traffic. More traffic can be added on request.'},
       {ic: 'img', h: 'IMAGES', p: 'You can choose from Ubuntu, Debian, Fedora, and other operating systems, and we provide the most recent release.'},
       {ic: 'ip', h: 'FLOATING IPS', p: 'Assign Floating IPs based on your requirements. Utilise them on a redundant server or in a cluster of highly available servers.'},
       {ic: 'backup', h: 'BACKUPS', p: 'Backups are replicas of your server that we create automatically to ensure the safety of your data. You can keep up to seven of them.'},
@@ -232,8 +220,6 @@ ${faq([
   ['Can I deploy Microsoft Windows on cloud host?', 'Currently, we are concentrating on Linux support as an operating system. You may install Windows on your own if you desire, and we have witnessed successful installations. We will not, however, provide support for Windows.'],
   ['How reliable are local discs for server storage?', 'All server data is stored on a local RAID10 array on the host system. This allows for malfunction tolerance in the event of hardware failure. They are optimised for high I/O performance and low latency, making them ideal for applications, such as databases, that require quick access to discs with low latency.'],
   ['Is it possible to obtain a customized configuration?', 'Currently, customised virtual servers (additional RAM, additional/larger drives, etc.) are unavailable.'],
-  ['Do you bill for inactive/off servers?', ['Yes. Regardless of their state, all servers that have completed their creation procedure will be billed until they are deleted.', 'This is due to the fact that, internally, we assign all available resources to servers regardless of their electrical state. In addition, it expedites startup and boot periods for you, the customer.']],
-  ["How do you charge servers?", "Each cloud server has an hourly rate and a monthly price cap, and your monthly charge never exceeds that cap. If you deactivate a server before the billing month ends, you pay only the hourly rate. Billing continues for each cloud server until you delete it, even when you are not actively using it."]
 ])}
 
 ${band({h: '24/7 Cloud hosting assistance', p: 'Let us help you choose the right hosting for your needs.', tel: 'tel:18003931604', call: 'Call 1 (800) 393-1604'})}
@@ -260,7 +246,7 @@ const VPS_SORTED = [...VPS].sort((a, b) => (a.na ? 1 : 0) - (b.na ? 1 : 0) || a.
 const vpsBody = c => `${phero(c, {crumbs: [['VPS/VDS Servers Global']], eyebrow: 'VPS servers in 4 continents', badge: 'Global',
     h1: 'VPS Enterprise servers', rotate: ['Dedicated Resources', 'Best Pricing', 'Advanced cPanel', 'Flexible Scaling', 'Quick Provisioning', 'Fast Connectivity'], h1tail: 'in 4 continents',
     lede: '99CloudTech is a full-service provider of hosting services in North America, Europe, Asia and Africa. We provide different hosting solutions. In addition to services of installation, maintenance, upgrades, and more.',
-    ctas: [['Pricing', '#all-plans'], ['Contact us', '#contact']], img: 'un-dashboard.jpg', alt: 'VPS hosting dashboard', tag: ['layers', 'From $19.99 / month']})}
+    ctas: [['Plans', '#all-plans'], ['Contact us', '#contact']], img: 'un-dashboard.jpg', alt: 'VPS hosting dashboard', tag: ['layers', 'Servers in 4 continents']})}
 
 <section class="sec" id="all-plans" aria-labelledby="h-plans">
   <div class="wrap">
@@ -269,9 +255,8 @@ const vpsBody = c => `${phero(c, {crumbs: [['VPS/VDS Servers Global']], eyebrow:
     <div class="plans three" id="vpsplans">
       ${VPS_SORTED.map((p, i) => `<article class="plan${p.tag ? ' pop' : ''} rv" style="--i:${i % 4}" data-item data-cpu="c${p.cpu}" data-ram="m${p.ram}">${p.tag ? `<span class="tagp">${p.tag}</span>` : ''}
         <div class="os"><span class="ic ${L.tint(i)}" aria-hidden="true">${ico('layers')}</span><div><h3>${p.n}</h3></div></div>
-        <p class="pprice"><b>$${p.p}</b><small>/mo</small></p>
         <ul>${p.f.map(t => `<li>${tickSvg}${t}</li>`).join('')}</ul>
-        ${p.na ? '<span class="na">Not-Available</span>' : `<a class="btn ${p.tag ? 'btn-primary' : 'btn-ghost'}" href="${STORE}managed-vps-hosting/${p.u}">CONFIGURE</a>`}</article>`).join('\n      ')}
+        ${p.na ? '<span class="na">Not-Available</span>' : `<a class="btn ${p.tag ? 'btn-primary' : 'btn-ghost'}" href="#contact">Request a quote</a>`}</article>`).join('\n      ')}
     </div>
     <p class="note rv">If you need different specifications, we can do that. <a href="${c.L('contact-us')}" style="color:var(--blue);text-decoration:underline">Please contact us</a>.</p>
     <p class="linkline rv"><a href="${c.L('cloud-hosting')}">Click here to check our Cloud Hosting Plans as well... ${ico('arrow')}</a></p>
