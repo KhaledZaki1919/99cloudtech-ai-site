@@ -204,7 +204,7 @@ ${faq(FAQ['servers-hardware-in-egypt'].map(x => [x[0], x[1]]), 'FAQ', 'Common <s
 /* ======================= DC LOCATIONS (+ shared with contact) ======================= */
 const ALL4 = ['Bare metal servers', 'Cloud hosting', 'VPS hosting', 'Storage systems'];
 const REGIONS = [
-  ['eu', 'Europe', [['Germany', 'Nuremberg - Falkenstein', 'un-germany.jpg', ALL4], ['France', 'Paris', 'un-paris.jpg', ALL4], ['Finland', 'Helsinki', 'un-helsinki.jpg', ALL4], ['Holland', 'Amestrdam', 'un-amsterdam.jpg', ALL4], ['Polland', 'Warsaw', 'un-warsaw.jpg', ALL4]]],
+  ['eu', 'Europe', [['Germany', 'Nuremberg - Falkenstein', 'un-germany.jpg', ALL4], ['France', 'Paris', 'un-paris.jpg', ALL4], ['Finland', 'Helsinki', 'un-helsinki.jpg', ALL4], ['Holland', 'Amestrdam', 'un-amsterdam.jpg', ALL4]]],
   ['na', 'North America', [['USA', 'Virginia', 'un-usa.jpg', ALL4], ['USA', 'Oregon', 'un-usa.jpg', ALL4], ['USA', 'Missouri', 'un-usa.jpg', ALL4.slice(0, 3)], ['Canada', 'Quebec', 'un-quebec.jpg', ALL4.slice(0, 3)]]],
   ['mena', 'MENA', ['Cairo', 'New Cairo', 'Giza', 'El Shorouk'].map(x => ['Egypt', x, 'un-cairo.jpg', ['Colocation', ...ALL4]])],
   ['asia', 'Asia', [['Singapore', '', 'un-singapore.jpg', ['Cloud hosting', 'VPS hosting', 'Storage systems']]]]

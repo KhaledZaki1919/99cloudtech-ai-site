@@ -25,7 +25,7 @@ function llms(posts) {
 > 99CloudTech is a hosting provider based in Cairo, Egypt, operating since 2016. It sells dedicated (bare metal) servers, VPS and VDS servers, cloud hosting, colocation, SIP trunk voice services and data center hardware, in Egypt and in data centers in Europe, North America and Asia, with payment in Egyptian pounds (EGP) or US dollars (USD).
 
 - Customers: startups, small and medium businesses, enterprises, VoIP providers and call centers that need servers in Egypt or abroad.
-- Locations: Egypt (Cairo, New Cairo, Giza, El Shorouk), Germany, France, Finland, the Netherlands, Poland, the USA, Canada and Singapore.
+- Locations: Egypt (Cairo, New Cairo, Giza, El Shorouk), Germany, France, Finland, the Netherlands, the USA, Canada and Singapore.
 - Support: 24/7, with smart hands on site in the data centers.
 - Payment: EGP or USD, by Visa, Mastercard, PayPal, Paymob or Kashier.
 - Languages: English (${SITE}/) and Arabic (${SITE}/ar/).

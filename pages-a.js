@@ -86,7 +86,7 @@ ${fs.readFileSync(path.join(SRC, 'hero-stage.html'), 'utf8').replace('<b>Tier II
   <div class="wrap">
     ${shead('Data center', 'POPs and data centers in more than <span class="hl">10 geographical locations</span>', 'We provide wide range of services in various geographical locations to meet all your current and future needs.', 'h-dc')}
     ${feats([
-      {ic: 'globe', cat: 'Europe', h: 'Germany, France, Finland, Holland, Poland', p: 'Bare metal servers, Cloud hosting, VPS hosting and Storage systems.', href: c.L('data-center-locations'), more: 'See locations'},
+      {ic: 'globe', cat: 'Europe', h: 'Germany, France, Finland, Holland', p: 'Bare metal servers, Cloud hosting, VPS hosting and Storage systems.', href: c.L('data-center-locations'), more: 'See locations'},
       {ic: 'pin', cat: 'North America', h: 'USA (Virginia, Oregon, Missouri), Canada', p: 'Bare metal servers, Cloud hosting, VPS hosting and Storage systems.', href: c.L('data-center-locations'), more: 'See locations'},
       {ic: 'home', cat: 'MENA', h: 'Cairo, New Cairo, Giza, El Shorouk', p: 'Colocation, Bare metal servers, Cloud hosting, VPS hosting and Storage systems.', href: c.L('data-center-locations'), more: 'See locations'},
       {ic: 'cloud', cat: 'Asia', h: 'Singapore', p: 'Cloud hosting, VPS hosting and Storage systems.', href: c.L('data-center-locations'), more: 'See locations'},
@@ -112,10 +112,10 @@ const vds = {slug: 'powerful-vds-in-egypt', scripts: ['server'], title: 'Buy Egy
   desc: "Buy Egypt VDS. 99cloudtech provides powerful and flexible VDS hosting solution if you want to get near to 100M potential users for your websites, Apps and games. Buy Egypt VDS hosting from 99Cloudtech today to boost your online project's performance in 2024."};
 const vdsBody = c => {
   const plans = [
-    {os: 'linux', type: 'vps', h: 'Shared vCPU ( Linux )', sub: 'Linux virtual private server (VPS)', img: 'Linux_distro_logos_and_Tux.svg.png', href: STORE + 'vps-hosting-egypt/vps-eg-linux-1'},
-    {os: 'windows', type: 'vps', h: 'Shared vCPU (Windows)', sub: 'Windows virtual private server (VPS)', href: STORE + 'vps-hosting-egypt/vps-eg-windows-1'},
-    {os: 'linux', type: 'vds', h: 'Dedicated vCPU ( Linux )', sub: 'Linux virtual dedicated server (VDS)', img: 'Linux_distro_logos_and_Tux.svg.png', href: STORE + 'vps-hosting-egypt/vps-eg-linux', pop: 1},
-    {os: 'windows', type: 'vds', h: 'Dedicated vCPU (Windows)', sub: 'Windows virtual dedicated server (VDS)', href: STORE + 'vps-hosting-egypt/vps-eg-windows'}
+    {os: 'linux', type: 'vps', h: 'Shared vCPU ( Linux )', sub: 'Linux virtual private server (VPS)', img: 'Linux_distro_logos_and_Tux.svg.png', slug: 'vps-eg-linux-1'},
+    {os: 'windows', type: 'vps', h: 'Shared vCPU (Windows)', sub: 'Windows virtual private server (VPS)', slug: 'vps-eg-windows-1'},
+    {os: 'linux', type: 'vds', h: 'Dedicated vCPU ( Linux )', sub: 'Linux virtual dedicated server (VDS)', img: 'Linux_distro_logos_and_Tux.svg.png', slug: 'vds-eg-linux', pop: 1},
+    {os: 'windows', type: 'vds', h: 'Dedicated vCPU (Windows)', sub: 'Windows virtual dedicated server (VDS)', slug: 'vds-eg-windows'}
   ];
   return `<section class="hero" id="top">
   <canvas id="boltCv" aria-hidden="true"></canvas>
@@ -141,7 +141,7 @@ ${fs.readFileSync(path.join(SRC, 'hero-stage.html'), 'utf8')}
         <div class="os"><span class="ic ${L.tint(i)}" aria-hidden="true">${p.os === 'linux' ? ico('linux') : win}</span><div><p class="kind">${p.type.toUpperCase()} · ${p.os === 'linux' ? 'Linux' : 'Windows'}</p><h3>${p.h}</h3></div></div>
         <p class="cores">${p.sub}</p>
         <ul>${(p.type === 'vds' ? ['Dedicated vCPU cores', 'Full root access', 'Enterprise SSD', 'Pay in EGP or USD'] : ['Shared vCPU cores', 'Full root access', 'Enterprise SSD', 'Pay in EGP or USD']).map(t => `<li>${tickSvg}${t}</li>`).join('')}</ul>
-        <a class="btn ${p.pop ? 'btn-primary' : 'btn-ghost'}" href="#contact">Request a quote</a></article>`).join('\n      ')}
+        ${L.cfgBtn(p.slug, p.pop ? 'btn-primary' : 'btn-ghost', p.h, 'vps-hosting-egypt')}</article>`).join('\n      ')}
     </div>
     <div class="note rv"><p>* Dedicated IPs are available with larger plans.</p><p>* We can provide more than 10,000 vCPU cores.</p></div>
     <p class="linkline rv"><a href="${c.L('cloud-hosting-in-egypt')}">Check Cloud Hosting Plans in Egypt ${ico('arrow')}</a></p>
@@ -229,8 +229,8 @@ const dedEgBody = c => `${phero(c, {crumbs: [['Dedicated servers in Egypt']], ey
       ${DED_EG.map((p, i) => `<article class="plan${p.pop ? ' pop' : ''} rv" style="--i:${i % 3}" data-item data-fam="${p.fam}">${p.pop ? '<span class="tagp">Popular</span>' : ''}
         <div class="os"><span class="ic ${L.tint(i)}" aria-hidden="true">${ico('server')}</span><div><p class="kind">${p.fam === 'sky' ? 'Intel Xeon (Skylake-SP) of the Xeon Scalable family' : 'Intel Xeon 4th generation (Broadwell-EP)'}</p><h3>${p.n}</h3></div></div>
         <p class="pnote">Internet connectivity is included</p>
-        <ul>${[p.cpu, 'vCPU : ' + p.v, 'RAM: ' + p.ram, 'Storage**: 960GB SSD', 'Internet: 50 Mbps', 'NIC: 40 Gbps ports', 'IPMI management: available'].map(t => `<li>${tickSvg}${t}</li>`).join('')}</ul>
-        <a class="btn ${p.pop ? 'btn-primary' : 'btn-ghost'}" href="#contact">Request a quote</a></article>`).join('\n      ')}
+        <ul><li>${tickSvg}<span>${p.cpu}</span></li>${[['vCPU', p.v], ['RAM', p.ram], ['Storage**', '960GB SSD'], ['Internet', '50 Mbps'], ['NIC ports', '40 Gbps'], ['IPMI management', 'Available']].map(([k, v]) => `<li>${tickSvg}<span><span>${k}:</span> <bdi>${v}</bdi></span></li>`).join('')}</ul>
+        ${L.cfgBtn(p.u.split('/').pop(), p.pop ? 'btn-primary' : 'btn-ghost', p.n, 'dedicated-server-egypt')}</article>`).join('\n      ')}
     </div>
     <div class="note rv"><p>** Internet connectivity speed can be raised to 10Gbps upon request with extra cost.</p><p>*** Storage: Extra Storage space per SSD and more SSDs can be added upon request.</p></div>
   </div>
@@ -306,7 +306,7 @@ const dedGlBody = c => `${phero(c, {crumbs: [['Dedicated Servers Global']], eyeb
     <div class="tbl stack rv" id="dgltable">
       <table>
         <thead><tr><th scope="col">Server Name</th><th scope="col">RAM</th><th scope="col">CPU</th><th scope="col">Storage</th><th scope="col">Bandwidth</th><th scope="col"><span class="sr">Order</span></th></tr></thead>
-        <tbody>${DG.map(r => `<tr data-item data-ram="${ramKey(r[1])}" data-disk="${diskKey(r[3])}"><td class="name">${r[0]}</td><td class="num" data-l="RAM">${r[1]}</td><td class="wide" data-l="CPU">${r[2]}</td><td class="wide" data-l="Storage">${r[3]}</td><td class="num" data-l="Bandwidth">${r[4]}</td><td class="act"><a class="btn btn-primary" href="#contact">Request a quote</a></td></tr>`).join('')}</tbody>
+        <tbody>${DG.map(r => `<tr data-item data-ram="${ramKey(r[1])}" data-disk="${diskKey(r[3])}"><td class="name">${r[0]}</td><td class="num" data-l="RAM">${r[1]}</td><td class="wide" data-l="CPU">${r[2]}</td><td class="wide" data-l="Storage">${r[3]}</td><td class="num" data-l="Bandwidth">${r[4]}</td><td class="act">${L.cfgBtn(r[7], 'btn-primary', r[0], 'dedicated-servers')}</td></tr>`).join('')}</tbody>
       </table>
     </div>
   </div>
