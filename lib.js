@@ -13,9 +13,9 @@ const STORE_ITEMS = {
 };
 const storeUrl = (slug, group = '') => { const g = Object.keys(STORE_ITEMS).find(k => STORE_ITEMS[k].includes(slug)); return STORE + (g ? g + '/' + slug : group); };
 const cfgBtn = (slug, cls, name, group) => `<a class="btn ${cls}" href="${storeUrl(slug, group)}" aria-label="Configure: ${attr(name)}">Configure</a>`;
-/* Google reCAPTCHA v2 ("I'm not a robot"). Replace with the site's own key from google.com/recaptcha/admin;
-   this one is Google's public test key: it always passes and shows a "testing purposes only" notice. */
-const RECAPTCHA_KEY = '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI';
+/* Google reCAPTCHA v2 ("I'm not a robot"), the site's key from google.com/recaptcha/admin.
+   Allowed domains: khaledzaki1919.github.io, 99cloudtech.com, trycloudflare.com, localhost. */
+const RECAPTCHA_KEY = '6LfHgUwuAAAAAGjTdH1D-Uvh24TunX2o0TjR40o9';
 const TICKET = 'https://my.99cloudtech.com/submitticket.php?step=2&deptid=2';
 const LOGIN = 'https://my.99cloudtech.com/index.php?rp=/login';
 
