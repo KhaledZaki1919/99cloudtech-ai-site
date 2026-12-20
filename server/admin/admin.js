@@ -24,7 +24,7 @@ async function api(method, url, body, raw) {
 const MSG = {
   'wrong password': 'كلمة المرور غير صحيحة.', 'too many attempts — wait 15 minutes': 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى.',
   'en.title is required': 'العنوان الإنجليزي مطلوب.', 'the English title and text are required before publishing': 'لازم يكون فيه عنوان ونص بالإنجليزي قبل النشر.',
-  'current password is wrong': 'كلمة المرور الحالية غير صحيحة.', 'the new password must be at least 12 characters': 'كلمة المرور الجديدة لازم تكون 12 حرف على الأقل.', 'this password is too easy to guess': 'كلمة المرور دي سهل تتخمّن. استخدم جملة طويلة أو حروف وأرقام ورموز مختلفة.',
+  'current password is wrong': 'كلمة المرور الحالية غير صحيحة.', 'the new password must be at least 12 characters': 'كلمة المرور الجديدة لازم تكون 12 حرف على الأقل.', 'tick the "I am not a robot" box first': 'علّم على مربع "I\'m not a robot" الأول عشان نتأكد من المفتاح.', 'Google did not accept the secret key with this site key: make sure both are from the same reCAPTCHA entry': 'جوجل مقبلش المفتاح السري مع مفتاح الموقع ده. اتأكد إن الاتنين من نفس المفتاح في صفحة reCAPTCHA.', 'the site key does not look right': 'مفتاح الموقع (Site key) شكله مش صح.', 'the secret key does not look right': 'المفتاح السري (Secret key) شكله مش صح.', 'Google says this secret key is wrong': 'جوجل بيقول إن المفتاح السري ده غلط. انسخه تاني من صفحة reCAPTCHA.', 'could not reach Google to check the key, try again': 'مقدرتش أوصل لجوجل عشان أتأكد من المفتاح. جرّب تاني.', 'the site key and the secret key are the same: copy the secret key from Google': 'حطيت نفس المفتاح في الخانتين. المفتاح السري مختلف، انسخه من جوجل.', 'this password is too easy to guess': 'كلمة المرور دي سهل تتخمّن. استخدم جملة طويلة أو حروف وأرقام ورموز مختلفة.',
   'only JPG, PNG, WEBP or GIF images are accepted': 'الصور المقبولة: JPG أو PNG أو WEBP أو GIF فقط.', 'image is larger than 8 MB': 'حجم الصورة أكبر من 8 ميجابايت.',
   'post not found': 'المقال غير موجود.'
 };
@@ -499,7 +499,45 @@ async function settings() {
         <div class="field"><label for="p1">كلمة المرور الجديدة</label><input type="password" id="p1" autocomplete="new-password" aria-describedby="p1h"><span class="hint" id="p1h">12 حرف على الأقل، ويُفضّل جملة طويلة.</span></div>
         <p class="err" id="pe" role="alert"></p>
         <button class="btn primary" type="submit">حفظ</button>
+      </form></section>
+    <section class="card" style="max-width:520px;margin-top:20px" aria-labelledby="rch"><h2 id="rch" style="font-size:19px;margin-bottom:6px">مفاتيح reCAPTCHA</h2>
+      <p class="muted" style="margin-bottom:14px">مربع "I'm not a robot" في نماذج الموقع. المفاتيح من <a href="https://www.google.com/recaptcha/admin" target="_blank" rel="noopener">صفحة reCAPTCHA في جوجل</a> (النوع v2 Checkbox).</p>
+      <p id="rcNow" class="hint" style="margin-bottom:14px" aria-live="polite">جارٍ التحميل…</p>
+      <form id="rf" novalidate>
+        <div class="field"><label for="rs">مفتاح الموقع (Site key)</label><input id="rs" type="text" dir="ltr" autocomplete="off" spellcheck="false" aria-describedby="rsh"><span class="hint" id="rsh">سيبه فاضي لو مش عايز تغيّره. بيظهر في صفحات الموقع، فمش سرّي.</span></div>
+        <div class="field"><label for="rk">المفتاح السري (Secret key)</label><input id="rk" type="password" dir="ltr" autocomplete="off" spellcheck="false" aria-describedby="rkh"><span class="hint" id="rkh">سيبه فاضي لو مش عايز تغيّره. بيتحفظ على السيرفر بس، ومش بيظهر تاني هنا.</span></div>
+        <div class="field" id="rcBox" hidden><span class="hint" id="rch2" style="display:block;margin-bottom:6px">علّم على المربع ده عشان نتأكد مع جوجل إن المفتاح السري صح قبل ما يتحفظ. لو المربع قال إن المفتاح غلط، يبقى مفتاح الموقع نفسه غلط.</span><div id="rcW"></div></div>
+        <div class="field"><label for="rp">كلمة مرور اللوحة (للتأكيد)</label><input id="rp" type="password" autocomplete="current-password"></div>
+        <p class="err" id="re" role="alert"></p>
+        <button class="btn primary" type="submit">حفظ المفاتيح</button>
       </form></section>`;
+  let rcCur = '', rcId = null, rcFor = '';
+  /* a test box with the key being saved, so the server can check the Secret with Google */
+  const rcShow = () => {
+    const key = $('#rs').value.trim() || rcCur, box = $('#rcBox');
+    if (!$('#rk').value.trim() || !/^[\w-]{30,60}$/.test(key)) { box.hidden = true; return; }
+    box.hidden = false; if (rcFor === key) return;
+    rcFor = key; $('#rcW').replaceChildren(); rcId = null;
+    const draw = () => { const el = document.createElement('div'); $('#rcW').append(el); rcId = grecaptcha.render(el, {sitekey: key, theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'}); };
+    if (window.grecaptcha && grecaptcha.render) return draw();
+    window.__rcReady = draw;
+    if (!document.querySelector('script[data-rc]')) { const s = document.createElement('script'); s.src = 'https://www.google.com/recaptcha/api.js?onload=__rcReady&render=explicit&hl=ar'; s.async = true; s.dataset.rc = '1'; document.head.append(s); }
+  };
+  ['input', 'change'].forEach(ev => { $('#rk').addEventListener(ev, rcShow); $('#rs').addEventListener('change', rcShow); });
+  const rcLoad = async () => { try { const r = await api('GET', '/admin/api/recaptcha'); rcCur = r.siteKey; const n = $('#rcNow'); n.textContent = ''; n.append('مفتاح الموقع الحالي: ', Object.assign(document.createElement('bdi'), {dir: 'ltr', textContent: r.siteKey}), r.custom ? '' : ' (الافتراضي)', ' · المفتاح السري: ', r.hasSecret ? `محفوظ (آخره ${r.secretEnd})${r.fromEnv ? ' من إعدادات السيرفر' : ''}` : 'مش محفوظ، فالتأكد بيحصل في المتصفح بس'); } catch (x) { $('#rcNow').textContent = x.message; } };
+  rcLoad();
+  $('#rf').addEventListener('submit', async e => {
+    e.preventDefault(); const er = $('#re'); er.textContent = '';
+    const siteKey = $('#rs').value.trim(), secret = $('#rk').value.trim();
+    if (!siteKey && !secret) { er.textContent = 'اكتب مفتاح واحد على الأقل.'; return; }
+    if (!$('#rp').value) { er.textContent = 'اكتب كلمة مرور اللوحة للتأكيد.'; $('#rp').focus(); return; }
+    const token = secret && rcId !== null && window.grecaptcha ? grecaptcha.getResponse(rcId) : '';
+    if (secret && !token) { er.textContent = 'علّم على مربع "I\'m not a robot" الأول عشان نتأكد من المفتاح.'; rcShow(); return; }
+    const btn = e.submitter || $('#rf button'); btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    try { await api('POST', '/admin/api/recaptcha', {siteKey, secret, token, password: $('#rp').value}); $('#rs').value = $('#rk').value = $('#rp').value = ''; $('#rcBox').hidden = true; rcFor = ''; toast(siteKey ? 'اتحفظ واتحدّث الموقع بالمفتاح الجديد.' : 'اتحفظ المفتاح السري.'); rcLoad(); }
+    catch (x) { er.textContent = x.message; if (rcId !== null && window.grecaptcha) grecaptcha.reset(rcId); }
+    finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+  });
   $('#pf').addEventListener('submit', async e => {
     e.preventDefault(); $('#pe').textContent = '';
     try { await api('POST', '/admin/api/password', {current: $('#p0').value, next: $('#p1').value}); $('#p0').value = $('#p1').value = ''; toast('اتغيرت كلمة المرور.'); }

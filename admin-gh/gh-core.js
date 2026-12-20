@@ -185,7 +185,7 @@ async function handle(url, opt) {
   if (!token) throw fail(401, 'login required');
   if (what === 'me') { if (!verified) { const repo = await gh('GET', ''); if (!repo || !repo.permissions || !repo.permissions.push) { setToken(''); throw fail(401, 'login required'); } verified = true; } return {ok: true}; }
   if (what === 'leads') return slug === 'count' ? {unread: 0} : {leads: []};
-  if (what === 'keys' || what === 'password') throw fail(400, NO_SERVER);
+  if (what === 'keys' || what === 'password' || what === 'recaptcha') throw fail(400, NO_SERVER);
   if (what === 'upload' && M === 'POST') return upload(body, decodeURIComponent(h['X-Filename'] || 'image'));
   if (what === 'preview' && M === 'POST') return preview(body);
 
