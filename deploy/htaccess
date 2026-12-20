@@ -1,0 +1,77 @@
+# 99CloudTech: the static site on Apache / LiteSpeed (cPanel). Made by deploy/make-domain.js.
+Options -Indexes -MultiViews
+DirectoryIndex index.html
+AddDefaultCharset utf-8
+ErrorDocument 404 /404.html
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+
+# one address for everything: https://99cloudtech.com (no www, no http)
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+RewriteCond %{HTTP:CF-Visitor} !https
+RewriteRule ^ https://99cloudtech.com%{REQUEST_URI} [R=301,L]
+RewriteCond %{HTTP_HOST} ^www\. [NC]
+RewriteRule ^ https://99cloudtech.com%{REQUEST_URI} [R=301,L]
+
+# nothing hidden is served (.git, .env, …)
+RewriteRule (^|/)\.(?!well-known/) - [F]
+
+# the site's forms
+RewriteRule ^api/forms/?$ api/forms.php [L]
+
+# pages of the old WordPress site that have a new home (301 keeps their Google ranking)
+RewriteRule ^home/?$ / [R=301,L]
+RewriteRule ^(3-questions-form|book-a-meeting|live-support|request-submitted|wpbc-booking|wpbc-booking-received)/?$ /contact-us/ [R=301,L]
+RewriteRule ^(free-trial-cloud-hosting|shared-hosting|wordpress-hosting|wp-pro|woocommerce|websites|websites-stores|websites-and-stores)/?$ /cloud-hosting/ [R=301,L]
+RewriteRule ^(services|professional-services)/?$ /data-center-services/ [R=301,L]
+RewriteRule ^email/?$ /how-to-set-up-secure-besiness-email-cloud-hosting/ [R=301,L]
+RewriteRule ^domains/?$ https://my.99cloudtech.com/cart.php?a=add&domain=register [R=301,L]
+RewriteRule ^(the-ultimate-guide-to-automated-cloud-backups-99|zero-downtime-website-migration)/?$ /blog/ [R=301,L]
+RewriteRule ^(site-map|fastspring-test)/?$ / [R=301,L]
+RewriteRule ^(wp-sitemap\.xml|sitemap_index\.xml|page-sitemap\.xml|post-sitemap\.xml)$ /sitemap.xml [R=301,L]
+RewriteRule ^(feed|comments/feed)/?$ /blog/ [R=301,L]
+# WordPress addresses bots keep trying: gone
+RewriteRule ^(wp-admin|wp-login\.php|xmlrpc\.php|wp-content|wp-includes|wp-json)(/|$) - [G]
+
+# a folder without the closing slash → with it
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteCond %{REQUEST_URI} !/$
+RewriteRule ^(.*)$ /$1/ [R=301,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+Header always set X-Content-Type-Options "nosniff"
+Header always set X-Frame-Options "SAMEORIGIN"
+Header always set Referrer-Policy "strict-origin-when-cross-origin"
+Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+Header always set Cross-Origin-Opener-Policy "same-origin"
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://www.google.com https://recaptcha.google.com; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' mailto:"
+Header unset X-Powered-By
+
+# pages and the service worker: always checked for a newer copy
+<FilesMatch "\.(html|xml|txt)$|^sw\.js$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>
+# styles, scripts, fonts and images: kept for a week (style and script links carry ?v=<hash>, so a change shows at once)
+<FilesMatch "\.(css|js|woff2?|ttf|png|jpe?g|webp|avif|gif|svg|ico)$">
+  Header set Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
+</FilesMatch>
+<FilesMatch "^sw\.js$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>
+</IfModule>
+
+<IfModule mod_mime.c>
+AddType text/javascript .js
+AddType image/webp .webp
+AddType image/avif .avif
+AddType font/woff2 .woff2
+AddType font/woff .woff
+</IfModule>
+
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript application/json image/svg+xml text/xml application/xml text/plain
+</IfModule>

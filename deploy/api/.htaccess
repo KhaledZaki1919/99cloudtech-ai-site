@@ -1,0 +1,11 @@
+# only forms.php is meant to be opened here: the settings file and any saved data are refused
+Options -Indexes
+<FilesMatch "^(config\.php|.*\.json|\.htaccess)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
