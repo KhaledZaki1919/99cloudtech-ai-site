@@ -14,8 +14,9 @@ const STORE_ITEMS = {
 const storeUrl = (slug, group = '') => { const g = Object.keys(STORE_ITEMS).find(k => STORE_ITEMS[k].includes(slug)); return STORE + (g ? g + '/' + slug : group); };
 const cfgBtn = (slug, cls, name, group) => `<a class="btn ${cls}" href="${storeUrl(slug, group)}" aria-label="Configure: ${attr(name)}">Configure</a>`;
 /* Google reCAPTCHA v2 ("I'm not a robot"), the site's key from google.com/recaptcha/admin.
-   Allowed domains: khaledzaki1919.github.io, 99cloudtech.com, trycloudflare.com, localhost. */
-const RECAPTCHA_KEY = '6LfHgUwuAAAAAGjTdH1D-Uvh24TunX2o0TjR40o9';
+   Allowed domains: khaledzaki1919.github.io, 99cloudtech.com, trycloudflare.com, localhost.
+   The dashboard (Settings → reCAPTCHA) can replace it: it saves recaptchaSiteKey in data/config.json and rebuilds. */
+const RECAPTCHA_KEY = (() => { try { const k = JSON.parse(require('fs').readFileSync(require('path').join(process.env.DATA_DIR || require('path').join(__dirname, 'data'), 'config.json'), 'utf8')).recaptchaSiteKey; if (/^[\w-]{30,60}$/.test(k || '')) return k; } catch (e) {} return '6LfHgUwuAAAAAGjTdH1D-Uvh24TunX2o0TjR40o9'; })();
 const TICKET = 'https://my.99cloudtech.com/submitticket.php?step=2&deptid=2';
 const LOGIN = 'https://my.99cloudtech.com/index.php?rp=/login';
 

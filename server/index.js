@@ -78,7 +78,7 @@ function session(req) {
 const SEC = {'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()', 'Cross-Origin-Opener-Policy': 'same-origin',
   'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://www.google.com https://recaptcha.google.com; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' mailto:"};
-const ADMIN_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
+const ADMIN_CSP = "default-src 'self'; script-src 'self' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src https://www.google.com https://recaptcha.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
 const keep = (res, h) => { for (const k of Object.keys(h)) if (res.hasHeader(k)) delete h[k]; return h; };
 function send(res, code, body, type = 'text/plain; charset=utf-8', extra = {}) {
   if (res.req && isHttps(res.req)) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -226,6 +226,31 @@ async function adminApi(req, res, parts, s) {
     return json(res, 201, {key: raw, id: k.id, name: k.name}); // the full key is shown only once
   }
   if (what === 'keys' && slug && M === 'DELETE') { const c = readConfig(); c.keys = (c.keys || []).filter(k => k.id !== slug); writeConfig(c); return json(res, 200, {deleted: slug}); }
+  /* reCAPTCHA keys: the Secret is never sent back to the browser, only whether one is saved and its last 4 characters */
+  if (what === 'recaptcha' && M === 'GET') {
+    const c = readConfig(), sec = c.recaptchaSecret || process.env.RECAPTCHA_SECRET || '';
+    return json(res, 200, {siteKey: require('../lib').RECAPTCHA_KEY, custom: !!c.recaptchaSiteKey, hasSecret: !!sec, secretEnd: sec ? sec.slice(-4) : '', fromEnv: !c.recaptchaSecret && !!process.env.RECAPTCHA_SECRET});
+  }
+  if (what === 'recaptcha' && M === 'POST') {
+    const b = await readJson(req), c = readConfig(), KEY = /^[\w-]{30,60}$/;
+    const site = String(b.siteKey || '').trim(), sec = String(b.secret || '').trim();
+    if (!same(hashPw(String(b.password || ''), c.pwSalt), c.pwHash)) return fail(res, 400, 'current password is wrong');
+    if (site && !KEY.test(site)) return fail(res, 400, 'the site key does not look right');
+    if (sec && !KEY.test(sec)) return fail(res, 400, 'the secret key does not look right');
+    if (site && sec && site === sec) return fail(res, 400, 'the site key and the secret key are the same: copy the secret key from Google');
+    if (sec) { // Google only judges a secret together with a real ticked box: the settings form shows one with the (new) site key
+      const tok = String(b.token || '');
+      if (!tok || tok.length > 4000) return fail(res, 400, 'tick the "I am not a robot" box first');
+      const r = await fetch('https://www.google.com/recaptcha/api/siteverify', {method: 'POST', body: new URLSearchParams({secret: sec, response: tok}), signal: AbortSignal.timeout(8000)}).then(x => x.json()).catch(() => null);
+      if (!r) return fail(res, 502, 'could not reach Google to check the key, try again');
+      if (!r.success) return fail(res, 400, (r['error-codes'] || []).includes('invalid-input-secret') ? 'Google says this secret key is wrong' : 'Google did not accept the secret key with this site key: make sure both are from the same reCAPTCHA entry');
+      c.recaptchaSecret = sec;
+    }
+    if (b.reset) delete c.recaptchaSiteKey; else if (site) c.recaptchaSiteKey = site;
+    writeConfig(c); warnedSecret = false; secLog('recaptcha-changed', req, (site || b.reset ? 'site key ' : '') + (sec ? 'secret' : ''));
+    if (site || b.reset) { delete require.cache[require.resolve('../lib')]; const ok = await rebuild(); if (!ok) return fail(res, 500, 'saved, but the site build failed — check the server log'); }
+    return json(res, 200, {ok: true});
+  }
   if (what === 'password' && M === 'POST') {
     const b = await readJson(req), c = readConfig();
     if (!same(hashPw(String(b.current || ''), c.pwSalt), c.pwHash)) return fail(res, 400, 'current password is wrong');
