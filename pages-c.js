@@ -1,8 +1,11 @@
 // Colocation, SIP trunk, Servers hardware, DC locations, DC services, DC specs, Contact
+// Same layout as the other page files: settings + Body per page, list at the bottom.
+// Most of these pages are long blocks of HTML text - just edit the words inside the backticks, keep the tags.
 const L = require('./lib');
 const FAQ = require('./faqs');
 const {ico, tickSvg, arrowSvg, phero, shead, feats, photoCards, mini, faq, leadForm, contactSection, moreServices, otherServices, whyUs, aboutUs, selectBlock, filterBar, TICKET} = L;
 
+// Picture-and-text section used a lot on these pages. rev = picture on the other side.
 const point = (img, eyebrow, h, h5, items, c, rev, id) => `<section class="sec${rev ? ' features' : ''}"${id ? ` id="${id}"` : ''} style="padding-top:${rev ? '0' : '72px'}">
   <div class="wrap split${rev ? ' rev' : ''}">
     <div class="rv">
@@ -14,6 +17,7 @@ const point = (img, eyebrow, h, h5, items, c, rev, id) => `<section class="sec${
 </section>`;
 
 /* ======================= COLOCATION ======================= */
+// Colocation page
 const colo = {slug: 'colocation-in-egypt', title: 'Certified Colocation in Egypt: 6 data centers | 99CloudTech',
   desc: '99Cloudtech provides colocation in Egypt data centers. We have POPs in more than 6 data centers in Egypt with wide range of features and prices that suite each and every application and budget.'};
 const coloBody = c => `${phero(c, {crumbs: [['Colocation in Egypt']], eyebrow: 'Colocation services at 99CloudTech data centers', badge: 'Egypt',
@@ -46,6 +50,7 @@ ${faq(FAQ['colocation-in-egypt'].map(x => [x[0], x[1]]), 'FAQ', 'Common <span cl
 ${selectBlock(c)}`;
 
 /* ======================= SIP TRUNK ======================= */
+// SIP trunk / VoIP page
 const sip = {slug: 'sip-trunk-in-egypt', title: 'SIP Trunk Egypt: Local VoIP & Egyptian Virtual Numbers | 99CloudTech',
   desc: 'Reliable SIP trunk services in Egypt for business phone calls: Egyptian DID numbers, scalable call sessions and low-latency local VoIP from 99CloudTech.'};
 const sipBody = c => `${phero(c, {crumbs: [['Sip Trunk (VoiP)']], eyebrow: 'VoiP services at 99CloudTech Egypt', badge: 'Voice',
@@ -130,6 +135,7 @@ ${faq(FAQ['sip-trunk-in-egypt'].map(x => [x[0], x[1]]), 'FAQ', 'Common <span cla
 ${selectBlock(c, 'Select your best VoiP service provider in Egypt')}`;
 
 /* ======================= SERVERS HARDWARE ======================= */
+// Servers hardware (buy / lease HPE and Dell) page
 const hw = {slug: 'servers-hardware-in-egypt', title: 'Buy Powerful servers hardware in Egypt | 99CloudTech',
   desc: '99CloudTech is supplying Brand-new and refurbished servers in Egypt for data centers, in addition to network devices, Cables, racks, and related accessories.'};
 const hwBody = c => `${phero(c, {crumbs: [["Servers' hardware in Egypt"]], eyebrow: "Servers' hardware in Egypt", badge: 'Egypt',
@@ -202,17 +208,22 @@ ${faq(FAQ['servers-hardware-in-egypt'].map(x => [x[0], x[1]]), 'FAQ', 'Common <s
 </section>`;
 
 /* ======================= DC LOCATIONS (+ shared with contact) ======================= */
+// what's offered in most locations (shown as small tags on each location card)
 const ALL4 = ['Bare metal servers', 'Cloud hosting', 'VPS hosting', 'Storage systems'];
+// Data center locations, by region: [filter key, region name, [[country, city, photo, services], ...]].
+// The same list feeds the contact page. Removing a city here removes it everywhere (the globe on the home page is in globe.js).
 const REGIONS = [
   ['eu', 'Europe', [['Germany', 'Nuremberg - Falkenstein', 'un-germany.jpg', ALL4], ['France', 'Paris', 'un-paris.jpg', ALL4], ['Finland', 'Helsinki', 'un-helsinki.jpg', ALL4], ['Holland', 'Amestrdam', 'un-amsterdam.jpg', ALL4]]],
   ['na', 'North America', [['USA', 'Virginia', 'un-usa.jpg', ALL4], ['USA', 'Oregon', 'un-usa.jpg', ALL4], ['USA', 'Missouri', 'un-usa.jpg', ALL4.slice(0, 3)], ['Canada', 'Quebec', 'un-quebec.jpg', ALL4.slice(0, 3)]]],
   ['mena', 'MENA', ['Cairo', 'New Cairo', 'Giza', 'El Shorouk'].map(x => ['Egypt', x, 'un-cairo.jpg', ['Colocation', ...ALL4]])],
   ['asia', 'Asia', [['Singapore', '', 'un-singapore.jpg', ['Cloud hosting', 'VPS hosting', 'Storage systems']]]]
 ];
+// the location cards with their region filter
 const locations = c => `${filterBar({id: 'loc', for: '#locs', noun: 'regions', label: 'Filter locations', groups: [{label: 'Region', key: 'reg', opts: [['all', 'All'], ['eu', 'Europe'], ['na', 'North America'], ['mena', 'MENA'], ['asia', 'Asia']]}]})}
     <h2 class="sr">Data center locations</h2>
     <div class="locs" id="locs">${REGIONS.map(([k, n, ls]) => `<div class="region rv" data-item data-reg="${k}"><h3>${n} <span>${ls.length} location${ls.length > 1 ? 's' : ''}</span></h3><div class="lgrid">${ls.map(([co, ci, img, sv]) => `<article class="loc"><img src="${c.R}img/site/${img}" alt="99cloudtech datacenter in ${co}" loading="lazy"><div class="b"><h4>${co}${ci ? `<small>${ci}</small>` : ''}</h4><ul>${sv.map(s => `<li>${s}</li>`).join('')}</ul></div></article>`).join('')}</div></div>`).join('')}</div>`;
 
+// Data center locations page
 const dcl = {slug: 'data-center-locations', title: 'Data center locations | 99CloudTech', desc: 'We provide wide range of services in various geographical locations to meet all your current and future needs.'};
 const dclBody = c => `${phero(c, {crumbs: [['Data center locations']], eyebrow: 'POPs and Data centers in more than 10 geographical locations', badge: 'Global',
     h1: 'POPs and Data center <span class="hl">locations</span>', lede: 'We provide wide range of services in various geographical locations to meet all your current and future needs.', chips: ['Europe', 'North America', 'MENA', 'Asia']})}
@@ -226,13 +237,16 @@ const dclBody = c => `${phero(c, {crumbs: [['Data center locations']], eyebrow: 
 ${contactSection(c, {h: 'Get In Touch', p: 'Fill out the form below and we will contact you as soon as possible!', kind: 'contact', subject: 'Data center', services: ['WordPress/Ecommerce', 'VPS / Dedicated hosting', 'Domains', 'Emails', 'Data center'], submit: 'Send'})}`;
 
 /* ======================= DC SERVICES ======================= */
+// Data center services page (smart hands, hardware, recycling...)
 const dcs = {slug: 'data-center-services', title: 'Data Center Services | 99CloudTech', desc: "Your private, secure physical doorway to the world's data centres. Within a 99CloudTech data center or POP, you may enjoy the wide range of services we"};
+// one group of service tiles with its picture
 const svcGroup = (c, id, h, p, items) => `<section class="sec${id === 'hardware' || id === 'itad' ? ' features' : ''}" id="${id}" aria-labelledby="h-${id}" style="padding-top:${id === 'dc' ? '24px' : '0'}">
   <div class="wrap">
     ${shead('', h, p, 'h-' + id)}
     ${feats(items.map(([img, t, d]) => ({img: c.R + 'img/site/' + img, h: t, p: d, t: 't-blue'})))}
   </div>
 </section>`;
+// the short intro line under each service group title
 const DCS_SUB = {
   dc: 'Colocation in Tier 3 and Tier 4 data centers in Egypt, from 1U to private cages, with smart hands on site 24/7.',
   hardware: 'Lease, buy, upgrade, test or store servers and network equipment, delivered to any data center in Egypt within 3 business days.',
@@ -251,6 +265,7 @@ ${svcGroup(c, 'itad', 'ITAD / Recycling <span class="hl">services</span>', DCS_S
 ${selectBlock(c)}`;
 
 /* ======================= DC SPECIFICATIONS ======================= */
+// Data center specifications page
 const dsp = {slug: 'data-center-specifications', title: 'Data Center Specifications | 99CloudTech', desc: 'In order to provide the best service with highest confidence, we ensure that Data Centers we exist in to meet the highest standards set by the industry and by'};
 const dspBody = c => `${phero(c, {crumbs: [['Data Center Specifications']], eyebrow: 'Colocation services at 99CloudTech data centers in Egypt', badge: 'Egypt',
     h1: 'Data center <span class="hl">specifications</span>', lede: 'In order to provide the best service with highest confidence, we ensure that Data Centers we exist in to meet the highest standards set by the industry and by ISO',
@@ -273,6 +288,7 @@ ${point(['un-amenities.jpg', 'Amenities'], "We care for your team's comfort", '<
 ${selectBlock(c)}`;
 
 /* ======================= CONTACT ======================= */
+// Contact us page: phones, email, address, the form and the locations.
 const contact = {slug: 'contact-us', title: 'Contact Us | 99CloudTech', desc: 'We would love to hear from you.Feel free to reach out using the below details.'};
 const contactBody = c => `${phero(c, {crumbs: [['Contact Us']], eyebrow: 'We would love to hear from you.', badge: 'Contact',
     h1: 'Contact <span class="hl">Us</span>', lede: 'We would love to hear from you. Feel free to reach out using the below details.',

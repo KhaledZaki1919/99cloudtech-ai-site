@@ -1,8 +1,19 @@
+// lib.js - the shared building blocks for every page (header, menu, footer, forms, cards...).
+// If you want to change something that shows up on ALL pages (phone number, menu, footer links), it's in here.
+// 
+// V is a short fingerprint of the CSS/JS files. It gets added to their links as ?v=xxxx so browsers
+// download the new file right away after you change it. You never need to touch this line.
 const V = require('crypto').createHash('sha1').update(['base.css', 'extra.css', 'dark.css', 'site.js', 'ar.css', 'loader.js', 'hero.js', 'globe.js'].map(f => require('fs').readFileSync(require('path').join(__dirname, f), 'utf8')).join('')).digest('hex').slice(0, 8);
 // Shared layout + components for the 99CloudTech static site.
+// The live address of the site. Used for canonical links, the sitemap and share previews.
+// Change it only if the domain itself changes.
 const SITE = 'https://99cloudtech.com';
+// Base link of the WHMCS store (client area). Every "Configure" button builds its link from this.
 const STORE = 'https://my.99cloudtech.com/index.php?rp=/store/';
 /* products in the client area store (my.99cloudtech.com), by store group: "Configure" opens each one's order page */
+// Every product that exists in the store, grouped the same way the store groups them.
+// The left side is the store group, the list is the product slugs (the last part of the product's store URL).
+// Added a new plan in WHMCS? Put its slug in the right group here, then use that slug in the page file.
 const STORE_ITEMS = {
   'dedicated-server-egypt': ['egy128', 'egy256', 'egy512', 'egy-s128', 'egy-s256', 'egy-s512'],
   'dedicated-servers': ['ds0160-ox', 'ds0162-ox', 'ds0164-ox', 'ds0166-ox', 'ds0320-ox', 'ds0322-ox', 'ds0324-ox', 'ds0326-ox', 'ds0640-wx', 'ds0642-wx', 'ds0644-hx', 'ds1280-hx', 'ds1282-wx', 'ds1284-wx', 'ds1286-wx', 'ds2560-hx', 'ds5120-hx'],
@@ -11,18 +22,27 @@ const STORE_ITEMS = {
   'cloud-hosting-in-egypt': ['egc163', 'egc166', 'egc286', 'egc289', 'egc369', 'egc3612', 'egc4412', 'egc4425', 'egc5612', 'egc5625', 'egc-081', 'egc-042', 'egc-041'],
   'cloud-servers': ['csx31', 'csx41', 'csx51', 'csm31', 'csm41', 'csm51', 'csa31', 'csa41', 'cdm12', 'cdm22', 'cdm32', 'cdm42', 'cdm52', 'cdm62', 'csx26', 'csm33', 'csm43']
 };
+// Turns a product slug into its full order page link, e.g. 'egy-s128' -> .../store/dedicated-server-egypt/egy-s128
+// If the slug isn't in STORE_ITEMS it falls back to the group page so the button never leads nowhere.
 const storeUrl = (slug, group = '') => { const g = Object.keys(STORE_ITEMS).find(k => STORE_ITEMS[k].includes(slug)); return STORE + (g ? g + '/' + slug : group); };
+// The blue "Configure" button on plan cards. name is only for screen readers ("Configure: EGY S128").
 const cfgBtn = (slug, cls, name, group) => `<a class="btn ${cls}" href="${storeUrl(slug, group)}" aria-label="Configure: ${attr(name)}">Configure</a>`;
 /* Google reCAPTCHA v2 ("I'm not a robot"), the site's key from google.com/recaptcha/admin.
    Allowed domains: khaledzaki1919.github.io, 99cloudtech.com, trycloudflare.com, localhost.
    The dashboard (Settings → reCAPTCHA) can replace it: it saves recaptchaSiteKey in data/config.json and rebuilds. */
+// Reads the key saved from the dashboard first; if there isn't one, uses the default key at the end of this line.
 const RECAPTCHA_KEY = (() => { try { const k = JSON.parse(require('fs').readFileSync(require('path').join(process.env.DATA_DIR || require('path').join(__dirname, 'data'), 'config.json'), 'utf8')).recaptchaSiteKey; if (/^[\w-]{30,60}$/.test(k || '')) return k; } catch (e) {} return '6LfHgUwuAAAAAGjTdH1D-Uvh24TunX2o0TjR40o9'; })();
+// Support ticket and client login links (top menu + footer).
 const TICKET = 'https://my.99cloudtech.com/submitticket.php?step=2&deptid=2';
 const LOGIN = 'https://my.99cloudtech.com/index.php?rp=/login';
 
+// Small safety helpers: esc() for text that goes between tags, attr() for text inside an attribute.
+// Use them whenever you print something that came from outside (a post title, a form value...).
 const esc = s => String(s).replace(/&(?!#?\w+;)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const attr = s => String(s).replace(/&(?!#?\w+;)/g, '&amp;').replace(/"/g, '&quot;');
 
+// Icon set. Each entry is the inside of a 24x24 SVG. Use them anywhere with ico('name').
+// To add one: copy the <path> parts from any outline icon (Lucide/Feather style) and give it a name.
 /* ---------- icons (24px stroke) ---------- */
 const P = {
   bolt: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
@@ -86,15 +106,23 @@ const P = {
   chev: '<path d="m6 9 6 6 6-6"/>',
   crumb: '<path d="m9 6 6 6-6 6"/>'
 };
+// Prints an icon by name. Unknown names just give an empty icon, nothing breaks.
 const ico = (n, cls = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${cls ? ` class="${cls}"` : ''} aria-hidden="true">${P[n] || P.check}</svg>`;
+// Windows logo, used next to the Windows plans.
 const win = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>';
+// Color rotation for icon backgrounds, so cards in a row don't all look the same. Colors are in base.css.
 const TINTS = ['t-blue', 't-sky', 't-violet', 't-sun', 't-coral', 't-mint'];
 const tint = i => TINTS[i % TINTS.length];
+// Check mark and arrow used inside buttons and lists.
 const tickSvg = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3 3L15 6.5"/></svg>';
 const arrowSvg = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg>';
 
 /* ---------- navigation model (same structure as the original site) ---------- */
 // one entry per product family; the logo is the way home
+// THE MAIN MENU.
+// Each block is one menu item. Items with "items" open a dropdown, items with "href" are plain links.
+// Inside a dropdown each line is: [page slug, title, small grey description under the title].
+// isNew: 1 shows the little "New" pill. The Arabic for every title is in MENU_AR just below - add it there too.
 const MENU = [
   {label: 'Dedicated Servers', items: [
     ['dedicated-servers-in-egypt', 'Dedicated servers in Egypt', 'Intel Xeon bare metal, EGP or USD'],
@@ -120,7 +148,9 @@ const MENU = [
 
 /* ---------- languages ---------- */
 // slugs that have an Arabic version under /ar/ (others link to the English page)
+// Pages that have a hand-written Arabic version. The build fills this in by itself, leave it as is.
 const AR = new Set(['']);
+// Arabic for the menu and footer titles. Left = English exactly as written in MENU, right = Arabic.
 const MENU_AR = {
   'Home': 'الرئيسية', 'Dedicated Servers': 'السيرفرات المخصصة', 'VPS/VDS servers': 'سيرفرات VPS/VDS', 'Voice services': 'الخدمات الصوتية',
   'Egypt Servers': 'سيرفرات مصر', 'Data Center': 'مراكز البيانات', 'Blog': 'المدونة',
@@ -139,8 +169,11 @@ const MENU_AR = {
   'Colocation in Egypt': 'استضافة الأجهزة (Colocation) في مصر', 'Data Center Specifications': 'مواصفات مراكز البيانات',
   "Servers' hardware in Egypt": 'أجهزة السيرفرات في مصر', 'Data center locations': 'مواقع مراكز البيانات', 'Data Center Services': 'خدمات مراكز البيانات'
 };
+// Picks the Arabic title on Arabic pages, English otherwise.
 const tr = (c, en) => c.ar ? (MENU_AR[en] || en) : en;
 
+// Works out the relative paths for a page (how many ../ to get back to the root) and its language.
+// This is why the site works the same on the domain, on GitHub Pages or from a sub-folder.
 function ctx(slug, lang) {
   const ar = lang === 'ar';
   const depth = (ar ? 1 : 0) + (slug ? 1 : 0);
@@ -150,11 +183,14 @@ function ctx(slug, lang) {
     if (ar && AR.has(s)) return R + 'ar/' + (s ? s + '/' : '');
     return s === '' ? (R || './') : R + s + '/';
   };
+  // Link to the same page in the other language (used by the language switch).
   const alt = ar ? R + (slug ? slug + '/' : '') : (AR.has(slug) ? R + 'ar/' + (slug ? slug + '/' : '') : null);
   return {slug, R, L, ar, lang: ar ? 'ar' : 'en', alt};
 }
 
+// Page titles and descriptions for Google live in seo.js, not here.
 const SEO = require('./seo');
+// Everything inside <head>: title, description, share preview (Facebook/WhatsApp/X), icons, fonts, CSS.
 function head(page, c) {
   const m = SEO[page.slug] && SEO[page.slug][c.ar ? 'ar' : 'en'];
   if (m) page = {...page, title: m.title, desc: m.desc};
@@ -164,6 +200,7 @@ function head(page, c) {
   const ogAlt = img ? (c.hero && c.hero.alt) || page.title : '99CloudTech';
   const path = (page.slug ? page.slug + '/' : '');
   const url = SITE + '/' + (c.ar ? 'ar/' : '') + path;
+  // Tells Google which page is the English one and which is the Arabic one.
   const hre = AR.has(page.slug) ? `<link rel="alternate" hreflang="en" href="${SITE}/${path}">
 <link rel="alternate" hreflang="ar" href="${SITE}/ar/${path}">
 <link rel="alternate" hreflang="x-default" href="${SITE}/${path}">` : '';
@@ -212,6 +249,9 @@ ${page.jsonld ? `<script type="application/ld+json">${JSON.stringify(page.jsonld
 </head>`;
 }
 
+// The thin dark strip at the very top: the promo line, landline, WhatsApp and the language switch.
+// Phone numbers here are plain text in the HTML below - change them in both the English and Arabic parts.
+// Heads up: the landline here (+20 2 2602 6018) is not the same as the one in the footer (+202 24040-683). Pick one.
 function topbar(c) {
   return `<div class="topbar">
   <div class="wrap">
@@ -225,13 +265,17 @@ function topbar(c) {
 </div>`;
 }
 
+// The main header: logo, menu, Client login / Contact us buttons, dark mode toggle and the mobile menu.
+// The menu itself comes from MENU above, you don't need to edit anything in here to add a page.
 function navbar(c) {
   const cur = s => s === c.slug ? ' aria-current="page"' : '';
   const pill = m => m.isNew ? ` <span class="newp">${c.ar ? 'جديد' : 'New'}</span>` : '';
+  // Desktop menu (dropdowns)
   const desk = MENU.map((m, i) => "href" in m
     ? `<a href="${c.L(m.href)}"${cur(m.href) || (m.post && c.slug && c.isPost ? ' aria-current="page"' : '')}>${tr(c, m.label)}${pill(m)}</a>`
     : `<div class="dd${m.items.some(x => x[0] === c.slug) ? ' cur' : ''}"><button type="button" aria-expanded="false" aria-controls="dd${i}">${tr(c, m.label)}${pill(m)}${ico('chev')}</button>
         <div class="panel" id="dd${i}">${m.items.map(([s, t, d]) => `<a href="${c.L(s)}"${cur(s)}>${tr(c, t)}${d ? `<small>${tr(c, d)}</small>` : ''}</a>`).join('')}</div></div>`).join('\n      ');
+  // Mobile menu (the burger) - same items, shown as fold-out sections
   const mob = MENU.map(m => "href" in m
     ? `<a href="${c.L(m.href)}"${cur(m.href)}>${tr(c, m.label)}${pill(m)}</a>`
     : `<details${m.items.some(x => x[0] === c.slug) ? ' open' : ''}><summary>${tr(c, m.label)}${pill(m)}${ico('chev')}</summary>${m.items.map(([s, t]) => `<a href="${c.L(s)}"${cur(s)}>${tr(c, t)}</a>`).join('')}</details>`).join('\n    ');
@@ -258,8 +302,12 @@ function navbar(c) {
 </header>`;
 }
 
+// The footer. The English text is written right here in the HTML below (about text, links, phones, social links).
+// If you change a line here, change the matching Arabic line in footerAr() too, otherwise the Arabic footer
+// will quietly fall back to English for that line.
 function footer(c) {
   if (c.ar) return footerAr(c);
+  // Social icons (LinkedIn, Facebook, X). The profile links are in the .social block near the bottom.
   const soc = {
     in: '<path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.2c0-1.2 0-2.8-1.7-2.8s-2 1.3-2 2.7V21h-4z"/>',
     fb: '<path d="M14 8V6.2c0-.8.2-1.2 1.4-1.2H17V2h-2.7C11.2 2 10 3.6 10 6.3V8H8v3h2v11h4V11h2.7l.3-3z"/>',
@@ -302,6 +350,8 @@ function footer(c) {
 </footer>`;
 }
 
+// Arabic footer: takes the English footer and swaps each piece of text with its Arabic version.
+// Each pair is [exact English text, Arabic text]. The English side has to match the footer above letter for letter.
 function footerAr(c) {
   const en = footer({...c, ar: false});
   const T = [
@@ -324,6 +374,7 @@ function footerAr(c) {
   return T.reduce((h, [a, b]) => h.split(a).join(b), en);
 }
 
+// Wraps a page's content with the head, top bar, header and footer. Every page goes through here.
 function page(p, body) {
   const c = ctx(p.slug, p.lang); c.isPost = p.isPost;
   const b = typeof body === 'function' ? body(c) : body;
@@ -349,6 +400,9 @@ ${(p.scripts || []).map(n => `<script src="${c.R}assets/${n}.js?v=${V}"></script
 `;
 }
 
+// ------------------------------------------------------------------
+// Reusable sections. The page files (pages-a.js, pages-ai.js ...) are mostly calls to these.
+// ------------------------------------------------------------------
 /* ---------- components ---------- */
 /* article text: renumber its headings so it starts at h2 under the page's h1, with no skipped levels.
    A renumbered heading keeps its old size through the class lvN (N = the level it was written with). */
@@ -361,8 +415,12 @@ function levels(h) {
     return `<h${n}${/\sclass="/.test(a) ? a.replace(/\sclass="/, ` class="lv${l} `) : a + ` class="lv${l}"`}>`;
   });
 }
+// Breadcrumb line (Home > Page) above each page title.
 const crumbs = (c, trail) => `<nav class="crumbs rv" aria-label="${c.ar ? 'مسار التنقل' : 'Breadcrumb'}"><a href="${c.L('')}">${c.ar ? 'الرئيسية' : 'Home'}</a>${trail.map(([t, s]) => `${ico('crumb')}${s ? `<a href="${c.L(s)}">${t}</a>` : `<span aria-current="page">${t}</span>`}`).join('')}</nav>`;
 
+// Top banner of an inner page.
+// Options: h1, lede (the paragraph under it), ctas [[text, link], ...], img (file in static/img/site),
+// chips (small tags under the buttons), crumbs, eyebrow/badge, rotate (words that swap in the title).
 function phero(c, o) {
   if (o.img && !c.hero) c.hero = {img: o.img, alt: o.alt || ''};
   const rot = o.rotate ? ` <span class="rot">${o.rotate.map((w, i) => `<span${i ? '' : ' class="on"'}>${w}</span>`).join('')}</span>` : '';
@@ -383,15 +441,23 @@ function phero(c, o) {
 </section>`;
 }
 
+// Section heading: small label on top, the big title, then an optional paragraph.
+// Wrap a word in <span class="hl">...</span> to get the blue highlight.
 const shead = (eyebrow, h2, p, id) => `<div class="head rv">${eyebrow ? `<span class="eyebrow">${eyebrow}</span>` : ''}<h2${id ? ` id="${id}"` : ''}>${h2}</h2>${p ? `<p>${p}</p>` : ''}</div>`;
 
+// Grid of feature cards. Each item: {ic: 'icon name', h: 'title', p: 'text'}. ic: false hides the icon.
 const feats = (items, cls = '') => `<div class="fgrid ${cls}">${items.map((f, i) => `<article class="feat rv" style="--i:${i % 3}">${f.ic !== false ? `<div class="ic ${f.t || tint(i)}">${f.img ? `<img src="${f.img}" alt="">` : ico(f.ic || 'check')}</div>` : ''}${f.cat ? `<p class="cat">${f.cat}</p>` : ''}<h3>${f.href ? `<a href="${f.href}">${f.h}</a>` : f.h}</h3>${f.p ? `<p>${f.p}</p>` : ''}${f.href && f.more !== false ? `<a class="more" href="${f.href}" tabindex="-1" aria-hidden="true">${f.more || 'Learn more'}${f.more ? '' : `<span class="sr"> about ${String(f.h).replace(/<[^>]+>/g, '')}</span>`} ${ico('arrow')}</a>` : ''}</article>`).join('')}</div>`;
 
+// Same as feats() but each card has a photo on top.
 const photoCards = (c, items, cls = 'four') => `<div class="fgrid ${cls}">${items.map((f, i) => `<article class="feat photo rv" style="--i:${i % 4}"><img src="${c.R}img/site/${f.img}" alt="${attr(f.alt || '')}" loading="lazy" width="600" height="375"><h3>${f.href ? `<a href="${f.href}">${f.h}</a>` : f.h}</h3><p>${f.p}</p>${f.href ? `<a class="more" href="${f.href}" tabindex="-1" aria-hidden="true">Learn more<span class="sr"> about ${String(f.h).replace(/<[^>]+>/g, '')}</span> ${ico('arrow')}</a>` : ''}</article>`).join('')}</div>`;
 
+// Compact list with an icon on the side, used for short benefit lists.
 const mini = items => `<ul class="mini">${items.map((m, i) => `<li><span class="ic ${tint(i)}">${ico(m.ic)}</span><div><h3>${m.h}</h3><p>${m.p}</p></div></li>`).join('')}</ul>`;
 
+// The +/- icon on FAQ questions
 const faqIcon = '<i aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 2v12M2 8h12"/></svg></i>';
+// FAQ block. items is a list of [question, answer]. The first one starts open.
+// The answers also go into the page's structured data so Google can show them in results.
 const faq = (items, title = 'FAQ', h2 = 'Questions we hear <span class="hl">most</span>') => `<section class="sec" id="faq" aria-labelledby="h-faq">
   <div class="wrap">
     ${shead(title, h2, '', 'h-faq')}
@@ -399,6 +465,7 @@ const faq = (items, title = 'FAQ', h2 = 'Questions we hear <span class="hl">most
   </div>
 </section>`;
 
+// Full-width colored strip with a short message and a button (used for support / call-us bands).
 const band = o => `<section aria-label="${attr(o.label || 'Support')}"${o.id ? ` id="${o.id}"` : ''}>
   <div class="wrap">
     <div class="band rv">
@@ -408,6 +475,7 @@ const band = o => `<section aria-label="${attr(o.label || 'Support')}"${o.id ? `
   </div>
 </section>`;
 
+// The big "get started" box near the bottom of most pages.
 const cta = o => `<section aria-label="${attr(o.label || 'Get started')}" style="padding:0 0 104px">
   <div class="wrap">
     <div class="cta rv">
@@ -417,7 +485,12 @@ const cta = o => `<section aria-label="${attr(o.label || 'Get started')}" style=
   </div>
 </section>`;
 
+// Counts forms on the page so each field gets its own id (two forms on one page won't clash).
 let formN = 0;
+// The contact / quote form.
+// It sends to /api/forms (the Node server, or api/forms.php on the cPanel hosting). If neither is there,
+// site.js falls back to opening the visitor's email app. The "Interested in" list comes from o.options.
+// The reCAPTCHA box is added at the bottom automatically.
 function leadForm(c, o) {
   const n = ++formN, f = (id, label, opt = {}) => `<div class="field${opt.full ? ' full' : ''}"><label for="${id}${n}">${label}</label>${opt.area ? `<textarea id="${id}${n}" name="${opt.name || label}"${opt.rule ? ` data-rule="${opt.rule}"` : ''}></textarea>` : opt.select ? `<select id="${id}${n}" name="${opt.name || label}">${opt.select.map(x => `<option>${x}</option>`).join('')}</select>` : `<input id="${id}${n}" name="${opt.name || label}"${opt.type ? ` type="${opt.type}"` : ''}${opt.ac ? ` autocomplete="${opt.ac}"` : ''}${opt.type === 'tel' ? ' inputmode="tel"' : ''}${opt.rule ? ` data-rule="${opt.rule}" required` : ''}>`}<p class="err" id="e-${id}${n}"></p></div>`;
   const fields = o.kind === 'contact'
@@ -433,6 +506,7 @@ function leadForm(c, o) {
     </form>`;
 }
 
+// Contact block: a short intro + contact details on one side, the form on the other.
 function contactSection(c, o) {
   return `<section class="sec" id="${o.id || 'contact'}" aria-labelledby="h-${o.id || 'contact'}">
   <div class="wrap contact">
@@ -451,11 +525,14 @@ function contactSection(c, o) {
 }
 
 /* technical features (shared by dedicated + cloud pages) */
+// Windows licenses and Linux images shown in the "technical features" table on server pages.
+// These are shown as-is, so update them here when the offer changes.
 const WIN = [['Remote Desktop Service', '$ 10.00/Month'], ['Windows Server 2008 R2 Standard Edition', '$ 32.40/Month'], ['Windows Server 2012 R2 Standard Edition', '$ 32.40/Month'], ['Windows Server 2012 Standard Edition', '$ 32.40/Month'],
   ['Windows Server 2016/2019 Standard Edition – 8 Cores', '$ 32.40/Month'], ['Windows Server 2016/2019 Standard Edition – 10 Cores', '$ 39.10/Month'], ['Windows Server 2016/2019 Standard Edition – 12 Cores', '$ 46.20/Month'], ['Windows Server 2016/2019 Standard Edition – 14 Cores', '$ 54.10/Month'], ['Windows Server 2016/2019 Standard Edition – 16 Cores', '$ 62.10/Month'], ['Windows Server 2016/2019 Standard Edition – 18 Cores', '$ 70.00/Month'], ['Windows Server 2016/2019 Standard Edition – 24 Cores', '$ 93.10/Month'], ['Windows Server 2016/2019 Standard Edition – 32 Cores', '$ 123.2/Month'],
   ['Windows Server 2012 R2 Datacenter Edition', '$ 190.60/Month'], ['Windows Server 2012 Datacenter Edition', '$ 190.60/Month'], ['Windows Server 2016/2019 Datacenter Edition – 8 Cores', '$ 190.60/Month'], ['Windows Server 2016/2019 Datacenter Edition – 10 Cores', '$ 238.40/Month'], ['Windows Server 2016/2019 Datacenter Edition – 12 Cores', '$ 286.50/Month'], ['Windows Server 2016/2019 Datacenter Edition – 14 Cores', '$ 333.90/Month'], ['Windows Server 2016/2019 Datacenter Edition – 16 Cores', '$ 380.30/Month'], ['Windows Server 2016/2019 Datacenter Edition – 18 Cores', '$ 440.60/Month'], ['Windows Server 2016/2019 Datacenter Edition – 24 Cores', '$ 571.10/Month'], ['Windows Server 2016/2019 Datacenter Edition – 32 Cores', '$ 769.52/Month']];
 const LINUX = ['CentOS 7 64 bits', 'Debian 10 64 bits', 'Debian 11 64 bits', 'Rocky Linux 8 – 64 bits', 'Ubuntu 18.04 64 bits', 'Ubuntu 20.04 64 bits', 'Ubuntu 22.04 64 bits'];
 
+// The tabbed "Technical features" table (OS, panels, backup, network) on dedicated and cloud pages.
 function techFeatures(c, o) {
   const row = (a, b, cls = '') => `<tr><td>${a}</td><td${cls ? ` class="${cls}"` : ''}>${b}</td></tr>`;
   const grp = t => `<tr class="grp-row"><th class="grp" scope="rowgroup">${t}</th><td class="grp"></td></tr>`;
@@ -482,6 +559,7 @@ function techFeatures(c, o) {
 </section>`;
 }
 
+// Network speed section (port speeds list).
 function connectivity(speeds, extra = '') {
   return `<section class="sec" id="connectivity" aria-labelledby="h-conn" style="padding-top:0">
   <div class="wrap">
@@ -495,16 +573,19 @@ function connectivity(speeds, extra = '') {
 </section>`;
 }
 
+// Filter buttons above plan lists (by CPU, RAM, location...). The actual filtering happens in site.js.
 const filterBar = (o) => `<div class="filters rv" role="search" aria-label="${attr(o.label || 'Filter plans')}" data-for="${o.for}" data-noun="${o.noun || 'plans'}">
       ${o.groups.map((g, gi) => `<div class="fgroup"><span class="flabel" id="fl-${o.id}-${gi}">${g.label}</span><div class="toggle" role="group" aria-labelledby="fl-${o.id}-${gi}" data-key="${g.key}"${g.scope ? ' data-scope' : ''}>${g.opts.map(([v, t], i) => `<button type="button" aria-pressed="${(g.def || g.opts[0][0]) === v}" data-v="${v}">${t}</button>`).join('')}</div></div>`).join('\n      ')}
       <div class="fmeta"><p class="fcount" aria-live="polite"></p><button type="button" class="freset" hidden>Reset filters</button></div>
     </div>`;
 
+// Simple tabs. tabsBar() draws the buttons, tabPanel() wraps each tab's content. site.js does the switching.
 const tabsBar = (id, label, tabs, def = 0) => `<div class="tabs rv"><div class="toggle" role="tablist" aria-label="${attr(label)}">${tabs.map(([k, t], i) => `<button type="button" role="tab" id="t-${id}-${k}" aria-controls="p-${id}-${k}" aria-selected="${i === def}"${i === def ? '' : ' tabindex="-1"'}>${t}</button>`).join('')}</div></div>`;
 const tabPanel = (id, k, html, on) => `<div class="tabpanel" role="tabpanel" id="p-${id}-${k}" aria-labelledby="t-${id}-${k}"${on ? '' : ' hidden'}>${html}</div>`;
 
 /* the "more services" blocks reused on colocation, SIP and specs pages */
 /* every service page links to the rest of the family (titles shared with the menu, so they translate the same) */
+// "Other services" cards at the bottom of service pages. Each: [slug, title, icon, short text].
 const SERVICES = [
   ['dedicated-servers-in-egypt', 'server', 'Dedicated servers in Egypt', 'Intel Xeon bare metal, EGP or USD'],
   ['dedicated-servers-global', 'server', 'Dedicated Servers Global', 'USA, Germany, France, Finland'],
@@ -526,6 +607,8 @@ const otherServices = c => `<section class="sec" id="other-services" aria-labell
 </section>`;
 
 /* the AI pages link to each other (titles shared with the menu, so they translate the same) */
+// At the bottom of each AI page: links to the other AI pages. It reads them straight from the AI Agents menu,
+// so adding a page to that menu adds it here too.
 const aiSiblings = c => {
   const ai = MENU.find(m => m.label === 'AI Agents').items.filter(([s]) => s !== c.slug);
   return `<section class="sec" id="other-services" aria-labelledby="h-other">
@@ -537,6 +620,7 @@ const aiSiblings = c => {
 </section>`;
 };
 
+// Shorter service list reused on a few pages.
 const moreServices = (c, prefix = '') => [
   {img: '1000_F_37429195_Wut0NHd0sIOXeEO9O9lmMf4cqRQ1a46x.jpg', alt: '99Cloudtech dedicated servers', h: prefix === 'eg' ? 'Specifications of colocation in Egypt' : 'Colocation services', p: 'You can host your devices with us starting from 1u to as many racks as you need (according to available space and power capacity).', href: prefix === 'eg' ? c.L('data-center-specifications') : c.L('colocation-in-egypt')},
   {img: 'datacenter-4266405_1280_small-rxd4xnevssbhu57nq6iscwww4v4fqohqp78wqzo0su.jpg', alt: '', h: prefix === 'eg' ? 'Smart hands for colocation in Egypt' : 'Smart hands', p: "We provide all kinds of technical support needed. You don't need to send your own engineers to perform any Hardware or software tasks on the servers or racks, we can do it for you.", href: c.L('data-center-services')},
@@ -544,6 +628,7 @@ const moreServices = (c, prefix = '') => [
   {img: 'pexels-rodnae-productions-7563581.jpg', alt: '99cloudtech more services', h: 'and more...', p: 'Please follow the link to know more about all our services.', href: c.L('data-center-services')}
 ];
 
+// The "Why 99CloudTech" cards.
 const whyUs = () => feats([
   {ic: 'award', h: 'Deep experience', p: 'We are more than a data center. We are a hosting service provider who deals with B2C and B2B as well. We know what different clients need.'},
   {ic: 'layers', h: 'Various services', p: 'With our portfolio of services, we are helping clients starting from the planning phase and moving through implementation, support, termination, and finally the recycling phase.'},
@@ -551,6 +636,7 @@ const whyUs = () => feats([
   {ic: 'tag', h: 'Best Prices', p: 'We are providing competitve prices compared to our competitors due to mix of business and technical methods we follow.'}
 ], 'four');
 
+// "About us" block (used on a couple of pages).
 const aboutUs = c => `<section class="sec" aria-labelledby="h-about">
   <div class="wrap split">
     <div class="rv">
@@ -571,6 +657,7 @@ const aboutUs = c => `<section class="sec" aria-labelledby="h-about">
   </div>
 </section>`;
 
+// Colocation options box with a contact button.
 const selectBlock = (c, h3 = 'Select your best colocation options') => `<section aria-label="Contact us" style="padding:0 0 104px">
   <div class="wrap">
     <div class="cta rv">
@@ -580,4 +667,5 @@ const selectBlock = (c, h3 = 'Select your best colocation options') => `<section
   </div>
 </section>`;
 
+// Everything the page files are allowed to use from here. Add a name here if you make a new helper.
 module.exports = {levels, SEO, AR, ctx, SITE, STORE, storeUrl, cfgBtn, RECAPTCHA_KEY, TICKET, LOGIN, esc, attr, ico, win, tint, tickSvg, arrowSvg, page, phero, shead, feats, photoCards, mini, faq, band, cta, leadForm, contactSection, techFeatures, connectivity, filterBar, tabsBar, tabPanel, moreServices, otherServices, aiSiblings, whyUs, aboutUs, selectBlock, crumbs};

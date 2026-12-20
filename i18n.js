@@ -4,10 +4,20 @@
 //   module.exports = { text: { 'English text node': 'نص عربي', ... }, raw: [['<html snippet>', '<مقطع>'], ...] }
 // `text` matches whole text nodes and attribute values (whitespace-normalised);
 // `raw` replaces exact HTML snippets first (for sentences split by inline tags).
+// Quick example of a dictionary file (i18n/ar-50-my-page.js):
+//   module.exports = {
+//     text: { 'Order now': 'اطلب الآن' },               // a whole piece of text -> its Arabic
+//     raw:  [['Fast <b>and</b> safe', 'سريع <b>و</b>آمن']], // when the sentence has tags inside it
+//     rx:   [[/^(\d+) GB RAM$/, '$1 جيجا رام']],           // patterns, for numbers that change
+//     keep: [/^EGY S\d+$/],                               // English on purpose (product names), don't flag it
+//   };
+// Files are read in name order, so a later file (higher number) wins if two files translate the same text.
 const fs = require('fs'), path = require('path');
 const DIR = path.join(__dirname, 'i18n');
 
+// spaces and line breaks don't matter when matching text
 const norm = s => s.replace(/\s+/g, ' ').trim();
+// reads every i18n/ar-*.js file and merges them into one big dictionary
 function load() {
   const text = {}, raw = [], rx = [], keep = [];
   if (!fs.existsSync(DIR)) return {text, raw, rx, keep};
@@ -26,11 +36,13 @@ const look = k => {
   if (D.keep.some(re => re.test(k))) return k;
   return undefined;
 };
+// attributes that also get translated (image alt text, labels for screen readers, placeholders...)
 const ATTR = /(\s(?:alt|aria-label|placeholder|title|content|data-noun)=")([^"]*)(")/g;
 
 // leave scripts/styles alone
 const parts = html => html.split(/(<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>)/);
 
+// The actual swap: first the raw snippets, then every text between tags and the attributes above.
 function translate(html) {
   for (const [en, ar] of D.raw) html = html.split(en).join(ar);
   return parts(html).map((seg, i) => i % 2 ? seg : seg
@@ -44,7 +56,9 @@ function translate(html) {
 }
 
 // strings that still look English (ignores codes/acronyms/prices with no lowercase word)
+// Rough check for "this still looks English". Codes like RAM, NVMe or 40 Gbps are not counted.
 const english = s => !/[\u0600-\u06FF]/.test(s) && /[a-z]{3,}/.test(s.replace(/&[a-z]+;/g, ''));
+// lists the English text left on an Arabic page (that's what ends up in i18n/todo.json)
 function untranslated(html) {
   const out = new Set();
   parts(html).forEach((seg, i) => {

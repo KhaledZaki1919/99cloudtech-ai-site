@@ -9,6 +9,7 @@ const C = window.GH_CONFIG;
 const API = `https://api.github.com/repos/${C.owner}/${C.repo}`;
 const BASE = new URL('../', location.href).pathname;
 const RAW = `https://raw.githubusercontent.com/${C.owner}/${C.repo}/${C.branch}/data/uploads/`;
+// the GitHub key is kept in the browser under this name (only in this tab, or on this device if "remember me" was ticked)
 const KEY = 'gh-admin-token';
 const realFetch = window.fetch.bind(window);
 
@@ -42,6 +43,7 @@ const slugify = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[Ì
 const validSlug = s => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s) && s.length <= 80 && !RESERVED.has(s);
 
 /* ---------- GitHub REST ---------- */
+// one call to the GitHub API with the visitor key; GitHub errors are turned into readable messages
 async function gh(method, path, body) {
   let r;
   try {
@@ -98,6 +100,7 @@ async function listPosts() {
 }
 const summary = p => ({slug: p.slug, status: p.status, source: p.source, title: p.en && p.en.title, title_ar: p.ar && p.ar.title, cover: p.cover || '',
   created: p.created, updated: p.updated, published: p.published || null, url: p.status === 'published' ? `/${p.slug}/` : null, url_ar: p.status === 'published' && p.ar ? `/ar/${p.slug}/` : null});
+// create or update a post: saving it commits data/posts/<slug>.json to the repo, and the GitHub Action rebuilds the site
 async function upsert(existing, body) {
   const now = new Date().toISOString();
   const p = existing ? {...existing} : {status: 'draft', created: now, source: 'dashboard'};

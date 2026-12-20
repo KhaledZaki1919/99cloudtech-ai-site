@@ -1,17 +1,26 @@
 // AI agent hosting: servers ready for automation tools, AI agents and private models.
 // Section order follows the client's reference (an agent hosting landing page); wording, drawings and data are our own.
+// Edit this page by changing the lists below (USES, SPECS, TOOLS, PLANS, DEPLOY) - the layout reads from them.
+// The big template in aiBody at the end is the order of the sections; you rarely need to touch it.
 const L = require('./lib');
 const {ico, tickSvg, shead, feats, faq, contactSection, tabsBar, tabPanel, aiSiblings, crumbs, arrowSvg} = L;
 
+// page settings
 const ai = {slug: 'ai-agent-hosting', title: 'AI Agent Hosting: Run n8n, AI Agents and Private Models | 99CloudTech',
   desc: 'Host your AI agents, n8n automations and private AI models on dedicated-resource servers in Egypt and on 4 continents. Always on, full root access, installed for you, 24/7 support.'};
 
+// phone number used by the "call us" buttons on this page
 const TEL = 'tel:+201097339949';
+// "Request a call from Sales" button. It scrolls to the contact form at the bottom of the page.
 const sales = (name, cls) => `<a class="btn ${cls}" href="#contact" aria-label="Request a call from Sales: ${name}">Request a call from Sales</a>`;
+// makes the 1-2 letter badge for an app tile from its name (n8n -> N, Open WebUI -> OW)
 const mark = n => n.replace(/[^A-Za-z0-9 ]/g, ' ').split(/\s+|(?=[A-Z][a-z])/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+// a fake app window used for the drawings
 const win = (title, body) => `<div class="agentviz ah-mock" role="img" aria-label="${title}"><div class="av-bar"><span></span><span></span><span></span><b>${title}</b></div>${body}</div>`;
 
 /* ---------- drawings, in HTML so they follow the theme and the language ---------- */
+// The small illustrations next to each use case. They're plain HTML/CSS, not images,
+// so they switch to dark mode and Arabic by themselves.
 const DRAW = {
   chat: () => win('Support agent · WhatsApp', `<ul class="av-chat">
     <li class="in"><p>Do you deliver to Alexandria?</p></li>
@@ -28,6 +37,7 @@ const DRAW = {
   model: () => win('ollama · qwen2.5:14b', `<div class="ah-model"><p class="q">Summarize this contract in 5 points.</p><p class="a">1. The term is 24 months. 2. Payment is due within 30 days…</p><div class="av-stats"><div><b><bdi>38</bdi></b><small>tokens per second</small></div><div><b>0</b><small>bytes sent outside</small></div></div></div>`)
 };
 
+// Use cases (the alternating rows): [drawing name from DRAW, title, text, [tools shown as tags]]
 const USES = [
   ['chat', 'Lead and support agents', 'Agents that answer customers on WhatsApp and your website day and night, collect leads and hand hard cases to your team.', ['Dify', 'Flowise', 'n8n']],
   ['flow', 'Automate work across your tools', 'Connect email, sheets, your CRM and your store, and let workflows with AI steps do the copying and checking.', ['n8n', 'Activepieces', 'Node-RED']],
@@ -37,6 +47,7 @@ const USES = [
   ['model', 'Private open-source models', 'Run open AI models on your own server, so your questions, files and answers never leave it.', ['Ollama', 'Open WebUI', 'vLLM']]
 ];
 
+// "What's under the hood" cards: [icon, title, [[label, value], ...]]
 const SPECS = [
   ['cpu', 'Compute and memory', [['CPU', 'Dedicated vCPU, 4 to 8 cores'], ['Memory', '8 to 32 GB RAM'], ['Storage', '160 GB SSD and up']]],
   ['apps', 'Ready-to-use tools', [['Setup', 'Tools installed for you'], ['Runtimes', 'Node.js, Python, Docker'], ['Updates', 'Done for you on request']]],
@@ -44,6 +55,7 @@ const SPECS = [
   ['shield', 'Security and access', [['Access', 'Full root and SSH'], ['Protection', 'Firewall and DDoS protection'], ['Uptime', '99.9%']]]
 ];
 
+// Tabs for each tool: [drawing from DRAW, tab name, title, paragraph, [bullet points]]. Add a tool by copying one entry.
 const TOOLS = [
   ['code', 'Claude Code', 'Move your coding agent off your laptop', 'Run Claude Code on a server that stays on, next to your repositories, so long jobs keep going when you close your laptop.', ['Works on your repositories around the clock', 'Fixes bugs and writes tests for you', 'You review every change before it goes live']],
   ['flow', 'n8n', 'Workflows that never stop', 'Self-hosted n8n with no limits on workflows or executions. Webhooks stay online, and scheduled jobs run on time.', ['Always-on webhook addresses', 'Connects your apps, APIs and databases', 'Scheduled runs that retry on errors']],
@@ -51,12 +63,15 @@ const TOOLS = [
   ['model', 'Ollama + Open WebUI', 'Your own private ChatGPT', 'A chat page for your whole team, running open models on your server, with no per-user fees and no data sent out.', ['Llama, Qwen, Mistral and more', 'Upload files and ask questions', 'An API for your apps and n8n']]
 ];
 
+// The plan cards. n = name, ic = icon, s = one-liner, f = feature list.
+// There are no prices on purpose - each card has the "Request a call from Sales" button instead.
 const PLANS = [
   {n: 'Agent Starter', ic: 'zap', s: 'One automation tool or a few agents', f: ['4 vCPU Dedicated', '8 GB RAM', '160 GB SSD Storage', '3 TB Bandwidth', 'n8n or one agent installed for you']},
   {n: 'Agent Pro', ic: 'cpu', tag: 'Most popular', s: 'Several agents running side by side', f: ['8 vCPU Dedicated', '8 GB RAM', '160 GB SSD Storage', '3 TB Bandwidth', 'Up to 3 tools installed for you']},
   {n: 'Agent Business', ic: 'server', s: 'Agents plus small private AI models', f: ['8 vCPU Dedicated', '16 GB RAM', '160 GB SSD Storage', '3 TB Bandwidth', 'Ollama with a small model ready']}
 ];
 
+// "What to install" tabs: [tab id, tab name, [most requested apps], [more apps]] - each app is [name, what it does]
 const DEPLOY = [
   ['apps', 'Applications', [['Claude Code', 'Coding agent'], ['n8n', 'Workflow automation'], ['Ollama', 'Run open models'], ['Open WebUI', 'Chat with your models'], ['Dify', 'Build AI apps'], ['Flowise', 'Drag-and-drop AI flows']],
     [['Activepieces', 'No-code automations'], ['Node-RED', 'Flows for devices and APIs'], ['Langflow', 'Design agents visually'], ['CrewAI', 'Teams of agents'], ['vLLM', 'Fast model serving'], ['LocalAI', 'Local OpenAI-style API'], ['Qdrant', 'Vector search'], ['PostgreSQL', 'Database with pgvector'], ['Redis', 'Queues and cache'], ['MinIO', 'S3-style file storage'], ['Chatwoot', 'Customer inbox'], ['Odoo', 'ERP and store'], ['WordPress', 'Websites'], ['WooCommerce', 'Online store'], ['Docker', 'Containers'], ['Portainer', 'Manage containers']]],
@@ -64,8 +79,11 @@ const DEPLOY = [
   ['os', 'Plain OS', [['Ubuntu', 'Popular for AI tools'], ['AlmaLinux', 'Stable enterprise Linux']], [['Debian', 'Light and stable'], ['Rocky Linux', 'Enterprise Linux'], ['Windows Server', 'On request']]]
 ];
 
+// draws a list of app tiles
 const tiles = (list, gi = 0) => `<ul class="apptiles">${list.map(([n, d], i) => `<li><span class="mk ${L.tint(gi + i)}" aria-hidden="true">${mark(n)}</span><span><b>${n}</b><small>${d}</small></span></li>`).join('')}</ul>`;
 
+// The page, top to bottom: hero, use cases, specs, tools, plans, deploy, why us, checklist band,
+// other AI pages, FAQ, contact form.
 const aiBody = c => `<section class="phero" id="top">
   <div class="wrap">
     <div>

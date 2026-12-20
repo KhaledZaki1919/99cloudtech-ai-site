@@ -2,6 +2,7 @@
 'use strict';
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const {DATA} = require('./store');
+// messages are saved in data/leads/ (one file each), shown in the dashboard under Messages
 const DIR = path.join(DATA, 'leads');
 fs.mkdirSync(DIR, {recursive: true});
 
@@ -13,6 +14,8 @@ const validId = id => /^[0-9a-z]{8,40}$/.test(id);
    Dropped silently (the bot gets the same "ok" answer): hidden field filled, sent faster than a person can type,
    sent without the site script, no way to reach the person back, or an exact repeat.
    Kept but filed under "spam" (so a real customer is never lost): links, spam words, foreign scripts, HTML/BBCode. */
+// Words that mark a message as possible spam. It's still kept (under the spam filter in the dashboard), never lost.
+// Add or remove words as you see what kind of junk comes in.
 const SPAM_WORDS = /\b(seo|backlinks?|casino|viagra|cialis|porn|sex|escort|betting|forex|bitcoin|crypto ?currency|loan offer|payday|rank(ing)? your (site|website)|guest post|web ?traffic|make money|work from home)\b/i;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/;
 const recent = new Map(); // fingerprint -> time, for repeat detection
@@ -28,6 +31,8 @@ function spamReason(fields) {
 }
 
 /* turn a submitted form (URLSearchParams) into a stored message; returns null when dropped as spam */
+// Some checks drop a message silently (the bot still gets "thanks" so it doesn't try again):
+// the hidden trap field is filled, sent in under 2.5 seconds, no email/phone to reply to, or the exact same message twice.
 function fromForm(q, meta) {
   if (clean(q.get('_hp'), 200)) return null;                       // honeypot filled → bot
   const elapsed = +q.get('_e');
@@ -69,10 +74,12 @@ function parseBody(raw, type = '') {
   return q;
 }
 
+// all messages, newest first. Spam older than 30 days is cleaned up automatically.
 const list = () => fs.readdirSync(DIR).filter(f => f.endsWith('.json')).map(f => {
   try { return JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8')); } catch (e) { return null; }
 }).filter(Boolean).filter(m => !(m.status === 'spam' && Date.now() - new Date(m.created) > 30 * 86400e3 && (remove(m.id), true))).sort((a, b) => String(b.created).localeCompare(String(a.created)));
 const get = id => validId(id) && fs.existsSync(file(id)) ? JSON.parse(fs.readFileSync(file(id), 'utf8')) : null;
+// change a message's status (new / read / done / spam) or its private note
 function update(id, b) {
   const m = get(id); if (!m) return null;
   if (['new', 'read', 'done', 'spam'].includes(b.status)) m.status = b.status;

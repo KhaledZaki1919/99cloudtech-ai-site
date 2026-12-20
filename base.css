@@ -1,30 +1,44 @@
+/* base.css - the main look of the site. extra.css adds the newer sections, dark.css the dark mode, ar.css the Arabic font. */
+/* All the CSS files get squeezed during the build (comments and spaces removed), so notes here never reach visitors. */
+/* THE COLORS. Change a value here and it changes everywhere it's used. Dark mode overrides these in dark.css. */
 :root{
+  /* bg = page background, ink = main text, ink-2 / ink-3 = softer grey text */
   --bg:#F6F9FF;--white:#fff;--ink:#0E1A3A;--ink-2:#46557A;--ink-3:#5A6681;
+  /* brand blue (buttons, links, highlights). blue-ink is the darker one for text on light blue */
   --blue:#1A6BDE;--blue-ink:#155BC0;--blue-2:#3D8BFF;--blue-50:#EAF2FF;--blue-100:#D6E6FF;
+  /* accent colors used for icon backgrounds and tags (each has a light -50 version and a dark -ink version for text) */
   --sky:#16B8E8;--sky-50:#E3F7FD;
   --sun:#FFC23D;--sun-50:#FFF5DC;--sun-ink:#7A5200;
   --coral:#FF6F5B;--coral-50:#FFEDEA;--coral-ink:#A3301F;
   --mint:#1FBF85;--mint-50:#E1F8EF;--mint-ink:#0B6B48;
   --violet:#7A5CFF;--violet-50:#EFEBFF;--violet-ink:#4A2FC4;
+  /* line = borders, shadow = the soft card shadow */
   --line:#E1E8F5;--shadow:0 1px 2px rgba(14,26,58,.06),0 12px 32px -12px rgba(26,107,222,.22);
+  /* r = corner roundness of cards, ease = animation feel, pad = space on the left/right of the page */
   --r:20px;--ease:cubic-bezier(.2,.8,.2,1);--pad:clamp(18px,4vw,48px);
+  /* font for code / terminal looking text */
   --tech:'JetBrains Mono',ui-monospace,monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:84px;overflow-x:clip}
+/* main font and text size for the whole site */
 body{background:var(--bg);color:var(--ink);font:400 16.5px/1.6 'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
 a{color:inherit;text-decoration:none}
 img,svg{display:block}
 :where(img[data-wh]){height:auto} /* size attributes added by the build only reserve space; CSS decides the size */
 ul,ol{list-style:none}
 button,input,select{font:inherit;color:inherit}
+/* content width - everything sits inside .wrap */
 .wrap{max-width:1240px;margin:0 auto;padding-inline:var(--pad)}
+/* visually hidden but still read by screen readers */
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* the blue outline when you move around with the keyboard - please keep it */
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:8px}
 .skip{position:fixed;left:12px;top:-60px;z-index:300;background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;transition:top .3s}
 .skip:focus{top:12px}
 
 /* ---------- buttons ---------- */
+/* btn-primary = blue, btn-ghost = white with a border, btn-sun = yellow */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:50px;padding:0 24px;border-radius:999px;font-weight:700;letter-spacing:-.01em;border:2px solid transparent;transition:transform .25s var(--ease),box-shadow .25s var(--ease),background .25s,color .25s;cursor:pointer;white-space:nowrap}
 .btn svg{width:18px;height:18px;transition:transform .25s var(--ease)}
 .btn:hover svg{transform:translateX(3px)}
@@ -264,6 +278,7 @@ footer li a:hover{color:var(--sun)}
 html:not(.js) #loader{display:none}
 html.loading{overflow:hidden}
 
+/* Breakpoints: how the layout changes on tablets and phones. */
 /* ---------- responsive ---------- */
 @media (max-width:1100px){
   .links{display:none}
@@ -314,6 +329,7 @@ html.loading{overflow:hidden}
 }
 body{background:#EEF4FF}
 
+/* The soft moving color blobs in the background (the 5 <i> inside .bgfx). */
 /* living colour field behind everything */
 .bgfx{position:fixed;inset:0;z-index:-10;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,#F4F8FF 0%,#EAF1FF 100%)}
 .bgfx i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.75;animation:drift 22s ease-in-out infinite alternate}
@@ -508,6 +524,7 @@ html.lg-on .field input,html.lg-on .field select{background-color:rgba(255,255,2
 html.cur,html.cur *{cursor:none!important}
 
 
+/* These rules make the effects lighter so the site stays fast on phones and older laptops. */
 /* ---------- PERFORMANCE: calm background, cheap surfaces, smaller cursor ---------- */
 .bgfx i{animation:none!important}
 .float{animation:none}

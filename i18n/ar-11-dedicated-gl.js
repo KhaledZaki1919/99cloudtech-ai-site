@@ -1,3 +1,5 @@
+// Arabic for the Dedicated servers Global page (pages-a.js).
+// Format: see the note at the top of i18n.js. Left side = English exactly as it appears on the page, right side = Arabic.
 module.exports = {
   keep: [/^Intel Core .*$/, /^\d+ ?[xX] ?.*(RAID|SSD|HDD|NVMe|Xeon).*$/i],
   text: {

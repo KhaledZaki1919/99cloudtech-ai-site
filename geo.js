@@ -15,6 +15,7 @@ function robots() {
   return `# 99CloudTech: search engines and AI search / citation crawlers may read all public pages.\nUser-agent: *\n${rules}\n\n# AI search, answer and citation crawlers\n${AI_BOTS.map(b => 'User-agent: ' + b).join('\n')}\n${rules}\n\nSitemap: ${SITE}/sitemap.xml\n`;
 }
 
+// Company contact info written into llms.txt. Keep it the same as the footer.
 const CONTACT = {phone: '+20 109 733 9949', email: 'support@99cloudtech.com', address: '3 Makram Ebid, Nasr City, Cairo, Egypt',
   client: 'https://my.99cloudtech.com', ticket: 'https://my.99cloudtech.com/submitticket.php?step=2&deptid=2'};
 const link = (slug, note) => { const m = SEO[slug].en; return `- [${m.title.replace(/\s*\|\s*99CloudTech$/, '')}](${SITE}/${slug ? slug + '/' : ''}): ${note || m.desc}`; };
@@ -86,6 +87,7 @@ function markdown(html) {
     .join('\n').replace(/^(#+) +/gm, '$1 ').replace(/\n{3,}/g, '\n\n').replace(/^- *$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+// Pages whose full text goes into llms-full.txt. Add the slug of a new important page here.
 const FULL = ['', 'powerful-vds-in-egypt', 'dedicated-servers-in-egypt', 'dedicated-servers-global', 'cloud-hosting-in-egypt', 'cloud-hosting', 'vps-hosting',
   'colocation-in-egypt', 'sip-trunk-in-egypt', 'servers-hardware-in-egypt', 'data-center-services', 'data-center-locations', 'data-center-specifications', 'contact-us'];
 function llmsFull(built, posts) {

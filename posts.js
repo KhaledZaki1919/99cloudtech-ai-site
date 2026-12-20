@@ -2,8 +2,11 @@
 const fs = require('fs'), path = require('path');
 const L = require('./lib');
 const {ico, phero, shead, cta} = L;
+// reads an article body from the content/ folder
 const C = f => fs.readFileSync(path.join(__dirname, 'content', f), 'utf8');
 
+// The articles that came from the old site. Their text is in content/post-*.html (Arabic in content/ar/).
+// New articles don't go here - write them from the dashboard and they get added on top of this list automatically.
 const list = [
   {slug: 'how-to-set-up-secure-besiness-email-cloud-hosting', file: 'post-how-to-set-up-secure-besiness-email-cloud-hosting.html', title: 'How to Set Up a Professional Business Email on Cloud Hosting', desc: 'Learn how to set up a secure Business Email on Cloud Hosting with full mailbox control, SPF/DKIM protocols, and high delivery rates at 99 Cloud Tech', img: 'website-hosting-concept-with-cloud-768x511.jpg'},
   {slug: 'cloud-hosting-for-enterprises', file: 'post-cloud-hosting-for-enterprises.html', title: 'The Benefits of Cloud Hosting for Enterprises: Why Your Business Should Make the Switch', desc: 'Cloud hosting brings scalability, flexibility and cost-efficiency to enterprises of all sizes. Here is why your business should make the switch.', img: 'SDXL_09_image_combines_cloud_image_with_a_big_serv_smalljpg.jpg', alt: '99cloudtech enterprise cloud hosting'},
@@ -13,6 +16,7 @@ const list = [
 ];
 
 /* posts from the dashboard / API: data/posts/<slug>.json, only "published" ones go on the site */
+// where the dashboard keeps its posts
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 function loadData() {
   const dir = path.join(DATA, 'posts');
@@ -24,12 +28,15 @@ function loadData() {
 }
 /* posts can also arrive as files committed straight to the repo (the GitHub dashboard), so clean every body with the same allow-list as the server */
 const {sanitize, validSlug} = require('./server/store');
+// Every post goes through the same HTML cleaner the dashboard uses, so a bad paste can't break the page or sneak in a script.
 const clean = b => b && typeof b === 'object' ? {...b, title: String(b.title || ''), desc: String(b.desc || ''), alt: String(b.alt || ''), html: sanitize(b.html)} : null;
 const item = d => (d = {...d, en: clean(d.en), ar: clean(d.ar), cover: /^\/img\/blog\/[a-z0-9-]+\.(jpe?g|png|webp|gif)$/.test(d.cover || '') ? d.cover : ''}, {slug: d.slug, data: d, title: d.en.title, desc: d.en.desc || '', cover: d.cover || '', alt: d.en.alt || '', ar: d.ar && d.ar.title && d.ar.html ? d.ar : null});
 list.unshift(...loadData().map(item));
 
 // old URLs that the original site redirected
+// Old page address -> new page address. Add a line here if you rename a page so old links keep working.
 const ALIAS = {'dedicated-hosting': 'dedicated-servers-global', 'bare-metal-servers-in-egypt': 'dedicated-servers-in-egypt', 'buy-egypt-vps': 'powerful-vds-in-egypt'};
+// pages that article links are allowed to point to (links to anything else are left untouched)
 const PAGES = new Set(['dedicated-servers-in-egypt', 'dedicated-servers-global', 'powerful-vds-in-egypt', 'vps-hosting', 'sip-trunk-in-egypt', 'cloud-hosting-in-egypt', 'cloud-hosting', 'colocation-in-egypt', 'data-center-specifications', 'servers-hardware-in-egypt', 'data-center-locations', 'data-center-services', 'contact-us', 'blog', 'terms-of-service', ...list.map(p => p.slug)]);
 
 /* rewrite links to the old domain into relative links, images into our img folder */
@@ -56,8 +63,10 @@ function postBody(raw, title) {
   return h;
 }
 
+// One article card on the blog page (picture, title, date).
 const card = (c, p, i) => `<a class="post rv" style="--i:${i % 3}" href="${c.L(p.slug)}"${c.ar && p.data && !p.ar ? ' lang="en" dir="ltr"' : ''}>${p.cover || p.img ? `<img src="${p.cover ? c.R + p.cover.replace(/^\//, '') : c.R + 'img/site/' + p.img}" alt="${L.attr(c.ar && p.ar ? p.ar.alt || '' : p.alt || '')}" loading="lazy" width="768" height="432">` : `<span class="ph">${ico('blog')}</span>`}<span class="b"><span class="cat">Blog</span><h3>${c.ar && p.ar ? L.esc(p.ar.title) : p.data ? L.esc(p.title) : p.title}</h3><span class="more">Read More ${ico('arrow')}</span></span></a>`;
 
+// The blog page itself: a header and a grid of all the article cards.
 const blog = {slug: 'blog', title: 'Blog | 99CloudTech', desc: 'Articles from 99CloudTech about cloud hosting, VPS in Egypt, dedicated servers and business email.'};
 const blogBody = c => `${phero(c, {crumbs: [['Blog']], eyebrow: 'Category: Blog', badge: 'Blog', h1: 'The 99CloudTech <span class="hl">Blog</span>', lede: 'Guides about cloud hosting, VPS and dedicated servers, from our team in Cairo.'})}
 <section class="sec" aria-labelledby="h-articles" style="padding-top:8px">
@@ -65,8 +74,10 @@ const blogBody = c => `${phero(c, {crumbs: [['Blog']], eyebrow: 'Category: Blog'
 </section>
 ${cta({h: 'Need help choosing a server?', p: "Our experts can provide any information you're looking for and help you choose the perfect plan for your needs.", btns: [['Contact us', c.L('contact-us')], ['See VDS in Egypt', c.L('powerful-vds-in-egypt')]]})}`;
 
+// fixes picture paths inside dashboard posts so they work from any page depth
 const media = (h, c) => h.replace(/(src|href)="\/img\/blog\//g, `$1="${c.R}img/blog/`);
 const dynBody = (p, c) => { const v = c.ar && p.ar ? p.ar : p.data.en; return (p.cover ? `<img src="${c.R}${p.cover.replace(/^\//, '')}" alt="${L.attr(v.alt || '')}">\n` : '') + media(v.html, c); };
+// Builds one article page: header, the text, then a contact box at the end.
 const postPage = p => [{slug: p.slug, title: p.title + ' | 99CloudTech', desc: p.desc, isPost: true, ogType: 'article', image: p.cover || (p.img ? 'img/site/' + p.img : ''), noAr: !!(p.data && !p.ar), arMeta: p.ar ? {title: p.ar.title + ' | 99CloudTech', desc: p.ar.desc || ''} : null,
   jsonld: {'@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, image: p.cover ? 'https://99cloudtech.com/' + p.cover.replace(/^\//, '') : p.img ? 'https://99cloudtech.com/img/site/' + p.img : undefined, datePublished: p.data ? p.data.published : undefined, dateModified: p.data ? p.data.updated : undefined, publisher: {'@type': 'Organization', name: '99CloudTech'}, mainEntityOfPage: 'https://99cloudtech.com/' + p.slug + '/'}},
 c => {
@@ -88,6 +99,8 @@ ${L.levels(p.data ? localize(dynBody(p, c), c) : localize(c.ar && fs.existsSync(
 const posts = list.map(postPage);
 
 /* ---------- Terms of Service ---------- */
+// Terms of Service page. The text itself is in content/terms-of-service.html.
+// Heads up: that text still mentions Bluehost in places, it needs to be replaced with 99CloudTech's own terms.
 const terms = {slug: 'terms-of-service', title: 'Terms of Service | 99CloudTech', desc: 'The terms and conditions laid forth in these 99CludTech Terms of Service (the "Agreement") govern your use of 99CludTech Services. This Agreement describes I'};
 const termsBody = c => {
   let h = C('terms-of-service.html').replace(/<a href="#content">Skip to content<\/a>/, '');
@@ -113,6 +126,7 @@ ${L.levels(localize(h, c))}
 </section>`;
 };
 
+// used by the dashboard's "Preview" button
 function preview(d, lang) {
   const p = item(d), [pg, body] = postPage(p);
   if (lang === 'ar') { L.AR.add(p.slug); return require('./i18n').translate(L.page({...pg, lang: 'ar', ...(pg.arMeta || {})}, body)); }

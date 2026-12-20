@@ -1,3 +1,5 @@
+// Arabic for the SIP trunk page (pages-c.js).
+// Format: see the note at the top of i18n.js. Left side = English exactly as it appears on the page, right side = Arabic.
 module.exports = {
   raw: [['<h2 id="h-cases">Use <span class="hl">cases</span></h2>', '<h2 id="h-cases"><span class="hl">حالات</span> الاستخدام</h2>']],
   text: {

@@ -1,3 +1,5 @@
+// Arabic for the VPS Global page (pages-b.js).
+// Format: see the note at the top of i18n.js. Left side = English exactly as it appears on the page, right side = Arabic.
 module.exports = {
   rx: [
     [/^(\d+) vCPU Dedicated$/, '$1 vCPU مخصص'], [/^(\d+) GB SSD Storage$/, 'تخزين SSD بسعة $1 GB'], [/^(\d+) TB Bandwidth$/, 'نقل بيانات $1 TB'],

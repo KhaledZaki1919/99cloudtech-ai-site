@@ -1,3 +1,6 @@
+// How the Arabic pages work: the build takes each English page and swaps its text using these i18n files.
+// Changed or added English text? Run the build, open i18n/todo.json, and add the missing lines to the file for that page.
+// Files load in number order and later files win, so 4x files (AI pages) can override older ones.
 // shared UI, units and names that stay in English
 module.exports = {
   keep: [

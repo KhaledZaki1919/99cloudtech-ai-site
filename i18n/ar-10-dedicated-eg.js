@@ -1,3 +1,5 @@
+// Arabic for the Dedicated servers in Egypt page (pages-a.js).
+// Format: see the note at the top of i18n.js. Left side = English exactly as it appears on the page, right side = Arabic.
 module.exports = {raw: [['>Intel Xeon (Skylake-SP) of the Xeon Scalable family<', '>Intel Xeon (Skylake-SP) من عائلة Xeon Scalable<'], ['>Intel Xeon 4th generation (Broadwell-EP)<', '>Intel Xeon الجيل الرابع (Broadwell-EP)<']], text: {
   'Get Powerful Dedicated servers in Egypt | 99CloudTech': 'سيرفرات مخصصة قوية في مصر | 99CloudTech',
   "Whichever you decide, it's all yours with dedicated servers in Egypt. No sharing, no competition, and no restrictions.": 'أيًّا كان اختيارك، فالسيرفر ملكك بالكامل مع السيرفرات المخصصة في مصر. لا مشاركة ولا منافسة ولا قيود.',

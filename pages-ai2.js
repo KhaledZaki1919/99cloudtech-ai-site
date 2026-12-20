@@ -1,10 +1,13 @@
 // The other AI service pages (n8n hosting, AI chatbot, AI receptionist, private AI servers).
 // They share one layout with the AI agent hosting page: hero with a live-looking console, packages
 // (price on request), what you get, use cases, steps, specs, why us, more AI services, FAQ, support, contact.
+// Each page at the bottom is just a settings object (n8nP, botP, recP, gpuP) fed into the shared layout body().
+// To change wording, edit the object for that page - you don't need to touch the layout.
 const L = require('./lib');
 const {ico, tickSvg, shead, feats, mini, faq, band, contactSection, crumbs, arrowSvg, aiSiblings} = L;
 
 /* hero console: rows of events, or chat bubbles, plus three small numbers */
+// the little live-looking console in the hero (rows or chat bubbles + three numbers)
 const viz = v => `<div class="agentviz rv" style="--i:2" role="img" aria-label="${L.attr(v.label)}">
   <div class="av-bar"><span></span><span></span><span></span><b>${v.title}</b><em><i aria-hidden="true"></i>${v.status}</em></div>
   ${v.chat
@@ -13,6 +16,7 @@ const viz = v => `<div class="agentviz rv" style="--i:2" role="img" aria-label="
   <div class="av-stats">${v.stats.map(([b, s]) => `<div><b>${b}</b><small>${s}</small></div>`).join('')}</div>
 </div>`;
 
+// package cards (no prices - every card asks for a call from Sales)
 const plans = P => `<div class="plans four">
       ${P.plans.map((p, i) => `<article class="plan${p.tag ? ' pop' : ''} rv" style="--i:${i}">${p.tag ? `<span class="tagp">${p.tag}</span>` : ''}
         <div class="os"><span class="ic ${L.tint(i)}" aria-hidden="true">${ico(p.ic)}</span><div><h3>${p.n}</h3><small>${p.s}</small></div></div>
@@ -20,6 +24,8 @@ const plans = P => `<div class="plans four">
         <a class="btn ${p.tag ? 'btn-primary' : 'btn-ghost'}" href="#contact" aria-label="Request a call from Sales: ${p.n}">Request a call from Sales</a></article>`).join('\n      ')}
     </div>`;
 
+// The shared layout. Section order: hero, packages, what you get, use cases, steps, specs, why us,
+// other AI pages, FAQ, support band, contact form.
 const body = P => c => `<section class="phero" id="top">
   <div class="wrap">
     <div>
@@ -88,6 +94,9 @@ ${contactSection(c, {h: P.contactH, p: P.contactP, subject: P.crumb})}`;
 /* ======================= n8n HOSTING ======================= */
 const n8n = {slug: 'n8n-hosting', title: 'n8n Hosting in Egypt: Managed n8n With No Execution Limits | 99CloudTech',
   desc: 'Managed n8n hosting on your own server in Egypt or worldwide: installed, secured, updated and backed up for you. Unlimited workflows and executions, 24/7 support.'};
+// n8n hosting page content.
+// crumb/eyebrow = small labels, h1 = big title (<span class="hl"> = blue words), lede = paragraph under it,
+// chips = tags under the buttons, viz = the hero console, plans = packages, then the other sections in order.
 const n8nP = {
   crumb: 'n8n Hosting', eyebrow: 'Managed n8n hosting',
   h1: 'Your own <span class="hl">n8n server</span>, ready in a day',
@@ -133,6 +142,7 @@ const n8nP = {
 /* ======================= AI CHATBOT ======================= */
 const bot = {slug: 'ai-chatbot', title: 'AI Chatbot for WhatsApp and Websites in Arabic | 99CloudTech',
   desc: 'An AI chatbot that answers your customers on WhatsApp, Messenger and your website, in Arabic and English, 24/7. Trained on your business and hosted on your own server.'};
+// AI chatbot page content (same fields as n8nP)
 const botP = {
   crumb: 'AI Chatbot', eyebrow: 'AI chatbot',
   h1: 'An <span class="hl">AI chatbot</span> that answers your customers 24/7',
@@ -178,6 +188,7 @@ const botP = {
 /* ======================= AI RECEPTIONIST ======================= */
 const rec = {slug: 'ai-receptionist', title: 'AI Receptionist: AI That Answers Your Business Calls 24/7 | 99CloudTech',
   desc: 'An AI receptionist that answers your business calls in Arabic and English, 24/7, on Egyptian numbers: answers questions, books appointments and transfers calls to your team.'};
+// AI receptionist page content (same fields as n8nP)
 const recP = {
   crumb: 'AI Receptionist', eyebrow: 'AI receptionist',
   h1: 'Never miss a call with an <span class="hl">AI receptionist</span>',
@@ -223,6 +234,7 @@ const recP = {
 /* ======================= PRIVATE AI SERVERS ======================= */
 const gpu = {slug: 'private-ai-servers', title: 'Private AI Servers and GPU Servers in Egypt | 99CloudTech',
   desc: 'Run open AI models such as Llama, Qwen, Mistral and DeepSeek on your own servers in Egypt or worldwide. GPU and CPU servers, set up for you, with your data kept private.'};
+// Private AI / GPU servers page content (same fields as n8nP)
 const gpuP = {
   crumb: 'Private AI & GPU Servers', eyebrow: 'Private AI servers',
   h1: 'Run AI models on <span class="hl">your own servers</span>',

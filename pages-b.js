@@ -1,10 +1,13 @@
 // Cloud Egypt, Cloud Global, VPS Global
+// Same layout as pages-a.js: settings object + Body function per page, list at the bottom.
 const L = require('./lib');
 const {STORE, ico, tickSvg, phero, shead, feats, mini, faq, band, cta, contactSection, techFeatures, connectivity, filterBar, tabsBar, tabPanel, otherServices} = L;
 
 /* ======================= CLOUD EGYPT ======================= */
 const cloudEg = {slug: 'cloud-hosting-in-egypt', title: 'Get Powerful cloud hosting in Egypt | 99CloudTech',
   desc: 'The best Cloud hosting in Egypt. As a global hosting service provider, we apply the same high-standards of hosting in Egypt as anywhere else.'};
+// Cloud servers in Egypt - one plan per group of 8 values:
+// [name, USD price, EGP price, vCPU, RAM, disk, traffic, store product slug]
 const CEG = [
   ['EGC041', '19', '950', 4, '4GB', '40 GB SSD', '10 TB', 'egc-041'], ['EGC042', '38', '1,900', 4, '8GB', '80 GB SSD', '10 TB', 'egc-042'],
   ['EGC081', '77', '3,850', 8, '16GB', '128 GB SSD', '30 TB', 'egc-081'], ['EGC163', '127.9', '6,395', 16, '32GB', '256 GB SSD', '30 TB', 'egc163'],
@@ -14,7 +17,9 @@ const CEG = [
   ['EGC4425', '673.1', '33,655', 44, '256 GB', '512 GB SSD', '30 TB', 'egc4425'], ['EGC5612', '412.8', '20,640', 56, '128 GB', '1 TB SSD', '30 TB', 'egc5612'],
   ['EGC5625', '700', '35,000', 56, '256 GB', '1 TB SSD', '30 TB', 'egc5625']
 ];
+// puts each plan in a vCPU bucket for the filter buttons
 const vKey = v => v <= 8 ? 'v8' : v <= 22 ? 'v22' : v <= 36 ? 'v36' : 'v56';
+// Page order: hero, plans with filters, features, technical table, FAQ, contact form.
 const cloudEgBody = c => `${phero(c, {crumbs: [['Cloud Servers in Egypt']], eyebrow: 'Cloud Hosting in Egypt', badge: 'Egypt',
     h1: '99CloudTech Enterprise hosting provides', rotate: ['Cloud Hosting', 'Best Pricing', 'Advanced cPanel', 'Flexible Scaling', 'Quick Provisioning', 'Fast Connectivity'], h1tail: 'in Egypt',
     lede: '99CloudTech is a full-service provider of hosting services in Egypt and around the world. We provide different hosting solutions in addition to selling and leasing servers, switches, racks, cables, and accessories. We also provide services of installation, maintenance, upgrades, and more.',
@@ -99,25 +104,32 @@ ${contactSection(c, {h: 'Contact us', p: 'Our professionals can provide you with
 /* ======================= CLOUD GLOBAL ======================= */
 const cloudGl = {slug: 'cloud-hosting', title: 'Powerful SSD Cloud Hosting | 99CloudTech',
   desc: "A Cloud Hosting Server is a powerful and flexible hosting solution. Buy a Cloud Hosting Server today to boost your online project's performance in 2023."};
+// Logos for the price comparison table (us vs Hostinger, DigitalOcean, SiteGround...)
 const V = {us: ['logo_blue_small.png', '99CloudTech'], ho: ['Hostinger_Logo.png', 'Hostinger'], do: ['do-logo.svg', 'Digital ocean'], sg: ['site-ground-logo.png', 'SiteGround'], gc: ['gcp-logo.svg', 'Google Cloud'], aws: ['aws-logo.svg', 'Amazon AWS'], az: ['azure-logo.svg', 'Microsoft Azure']};
+// Comparison rows per vCPU size. Competitor prices change often - double check before showing this to customers.
 const CMP = {
   v1: [['us', '2 GB RAM – 20 GB NVMe Storage – 20 TB Bandwidth (<a href="' + STORE + 'cloud-servers/csx11">CSX11</a>)', '$6.67'], ['ho', 'No 1vCPU plan', '—'], ['do', '1 GB RAM – 20 GB SSD Storage – 1 TB bandwidth', '$6.00'], ['sg', 'No 1vCPU plan', '—'], ['gc', '1 GB RAM – 20 GB SSD Storage – No bandwidth', '$6.88<span class="sub">Include 1TB bandwidth: $91.00</span>'], ['aws', '1 GB RAM – 20 GB SSD Storage – No bandwidth', '$8.47<span class="sub">Include 1TB bandwidth: $98.00</span>'], ['az', '1 GB RAM – 20 GB SSD Storage- No bandwidth', '$7.50<span class="sub">Include 1TB bandwidth: $79.00</span>']],
   v2: [['us', '4 GB RAM – 90 GB NVMe Storage – 20 TB Bandwidth (<a href="' + STORE + 'cloud-servers/csx23">CSX23</a>)<br>4 GB RAM – 200 GB NVMe Storage – 20 TB Bandwidth (<a href="' + STORE + 'cloud-servers/csx26">CSX26</a>)', '$13.06<span class="sub">$20.76</span>'], ['ho', '3 GB RAM – 200 GB SSD Storage', '$24.99'], ['do', '4 GB RAM – 80 GB SSD Storage – 4 TB bandwidth', '$24.00'], ['sg', 'No 2vCPU plan', '—'], ['gc', '4 GB RAM – 80 GB SSD Storage – No bandwidth', '$27.00<span class="sub">Include 4TB bandwidth: $367.00</span>'], ['aws', '4 GB RAM – 80 GB SSD Storage – No bandwidth', '$30.00<span class="sub">Include 4TB bandwidth: $399.00</span>'], ['az', '4 GB RAM – 80 GB SSD Storage – No bandwidth', '$30.00<span class="sub">Include 4TB bandwidth: $342.00</span>']],
   v4: [['us', '8 GB RAM – 160 GB NVMe Storage – 20 TB Bandwidth (<a href="' + STORE + 'cloud-servers/csm31">CSM31</a>)<br>8 GB RAM – 250 GB NVMe Storage – 20 TB Bandwidth (<a href="' + STORE + 'cloud-servers/csm33">CSM33</a>)', '$34.27<span class="sub">$40.58</span>'], ['ho', '6 GB RAM – 250 GB SSD Storage', '$49.99'], ['do', '8 GB RAM – 160 GB SSD Storage – 5 TB bandwidth included', '$48.00'], ['sg', '8 GB RAM – 40 GB SSD Storage – 5 TB bandwidth included', '$100.00'], ['gc', '8 GB RAM – 160 GB SSD Storage – No bandwidth', '$55.00<span class="sub">Include 5TB bandwidth: $488.00</span>'], ['aws', '8 GB RAM – 160 GB SSD Storage – No bandwidth', '$60.00<span class="sub">Include 5TB bandwidth: $521.00</span>'], ['az', '8 GB RAM – 160 GB SSD Storage – No bandwidth', '$60.00<span class="sub">Include 5TB bandwidth: $452.00</span>']],
   v8: [['us', '16 GB RAM – 240 GB NVMe Storage – 20 TB Bandwidth (<a href="' + STORE + 'cloud-servers/csm41">CSM41</a>)<br>16 GB RAM – 320 GB NVMe Storage – 20 TB Bandwidth (<a href="' + STORE + 'cloud-servers/csm43">CSM43</a>)', '$54.98<span class="sub">$60.59</span>'], ['ho', '6 vCPU – 12 GB RAM – 300 SSD Storage', '$64.99'], ['do', '16 GB RAM – 320 GB SSD Storage – 6 TB bandwidth included', '$96.00'], ['sg', '12 GB RAM – 80 GB SSD Storage – 5 TB bandwidth included', '$200.00'], ['gc', '16 GB RAM – 320 GB SSD Storage – No bandwidth', '$110.00<span class="sub">Include 6TB bandwidth: $620.00</span>'], ['aws', '16 GB RAM – 320 GB SSD Storage – No bandwidth', '$121.00<span class="sub">Include 6TB bandwidth: $674.00</span>'], ['az', '16 GB RAM – 320 GB SSD Storage – No bandwidth', '$121.00<span class="sub">Include 6TB bandwidth: $593.00</span>']]
 };
+// Global cloud plans, one table each (CDM = dedicated AMD, CSX = shared Intel/AMD, CSA = Ampere ARM):
+// [name, price, CPU, RAM, disk, traffic, store product slug]
 const CDM = [['CDM12', '$33.80', '2 (AMD)', '8GB', '80GB', '20TB', 'cdm12'], ['CDM22', '$59.41', '4 (AMD)', '16GB', '160GB', '20TB', 'cdm22'], ['CDM32', '$118.96', '8 (AMD)', '32GB', '240GB', '20TB', 'cdm32'], ['CDM42', '$238.08', '16 (AMD)', '64GB', '360GB', '20TB', 'cdm42'], ['CDM52', '$459.30', '32 (AMD)', '128GB', '600GB', '20TB', 'cdm52'], ['CDM62', '$680.52', '48 (AMD)', '192GB', '960GB', '20TB', 'cdm62']];
 const CSX = [['CSX11', '$6.76', '1 (Intel)', '2GB', '20 GB', '20TB', 'csx11'], ['CSM11', '$7.77', '2 (AMD)', '2GB', '40 GB', '20TB', 'csm11-1'], ['CSX21', '$9.55', '2 (Intel)', '4GB', '40 GB', '20TB', 'csx21'], ['CSX23', '$13.06', '2 (Intel)', '4 GB', '90 GB', '20 TB', 'csx23'], ['CSX26', '$20.76', '2 (Intel)', '4 GB', '200 GB', '20 TB', 'csx26'], ['CSM21', '$13.47', '3 (AMD)', '4 GB', '80 GB', '20 TB', 'csm21'], ['CSX31', '$17.31', '2 (Intel)', '8 GB', '80 GB', '20 TB', 'csx31'], ['CSM31', '$34.27', '4 (AMD)', '8 GB', '160 GB', '20 TB', 'csm31'], ['CSM33', '$40.58', '4 (AMD)', '8 GB', '250 GB', '20 TB', 'csm33'], ['CSX41', '$41.06', '4 (Intel)', '16 GB', '160 GB', '20 TB', 'csx41'], ['CSM41', '$54.98', '8 (AMD)', '16 GB', '240 GB', '20 TB', 'csm41'], ['CSM43', '$60.59', '8 (AMD)', '16 GB', '320 GB', '20 TB', 'csm43'], ['CSX51', '$78.72', '8 (Intel)', '32 GB', '240 GB', '20 TB', 'csx51'], ['CSM51', '$117.99', '16 (AMD)', '32 GB', '360 GB', '20 TB', 'csm51']];
 const CSA = [['CSA11', '$6.78', '2 Ampere', '4GB', '40GB', '20TB', 'csa11'], ['CSA21', '$11.59', '4 Ampere', '8GB', '80GB', '20TB', 'csa21'], ['CSA31', '$22.30', '8 Ampere', '16GB', '160GB', '20TB', 'csa31'], ['CSA41', '$43.72', '16 Ampere', '32GB', '320GB', '20TB', 'csa41']];
+// draws one of the plan tables above
 const planTable = (rows, cpuLabel) => `<div class="tbl stack"><table>
   <thead><tr><th scope="col">Name</th><th scope="col">${cpuLabel}</th><th scope="col">RAM</th><th scope="col">Disk Space</th><th scope="col">Traffic</th><th scope="col"><span class="sr">Order</span></th></tr></thead>
   <tbody>${rows.map(r => `<tr><td class="name">${r[0]}</td><td class="num" data-l="${cpuLabel}">${r[2]}</td><td class="num" data-l="RAM">${r[3]}</td><td class="num" data-l="Disk Space">${r[4]}</td><td class="num" data-l="Traffic">${r[5]}</td><td class="act">${L.cfgBtn(r[6], 'btn-primary', r[0], 'cloud-servers')}</td></tr>`).join('')}</tbody></table></div>`;
+// Data center locations shown as tabs: [country, photo, photo description, paragraphs]
 const LOCS = {
   usa: ['USA', 'un-usa.jpg', '99cloudtech datacenter in usa', ['In Virginia and Oregon, 99CloudTech Cloud hosting services are hosted on our own servers in the data centre sites of third parties.', 'Our primary priority is data security. Because of this, we are the only ones with control over the utilization of our 99CloudTech Cloud Hosting services in the Virginia and Oregon data centres.', 'At both locations, we provide cloud servers and cloud features powered by AMD. The location in Virginia is situated in “Data Centre Alley,” one of the most heavily travelled regions in North America. Our proximity to both locations is optimal, given that the Oregon location is in a region known as the “Silicon Forest” and for its exceptional network infrastructure.']],
   de: ['Germany', 'un-germany.jpg', 'Germany', ['In Germany, 99CloudTech Cloud hosting services in Nuremberg and Falkenstein are hosted on servers in data centre farms operated by third-party company.', 'A video-monitored, high-security perimeter and access control systems ensure the utmost level of security for the entire data centre park.', 'All of the data centres comply with stringent European data protection regulations. The data centre parks in Nuremberg and Falkenstein are located in the centre of Europe, allowing for fast connections to Western, Central, Southern, and Eastern Europe for our customers.']],
   fi: ['Finland', 'un-helsinki.jpg', '99cloudtech Finland datacenter', ['99CloudTech Cloud Hosting services in Helsinki are hosted on servers in a data centre complex operated by a third party in Tuusula, Finland. Tuusula is just a 30-minute journey from central Helsinki.', 'A video-monitored, high-security perimeter and access control systems ensure the utmost level of security for the entire data centre park.', "All of the data centres comply with stringent European data protection regulations. The data centre park in Helsinki, which is located in northern Europe, is a wonderful addition to our customers' fast connections to Western, Central, Southern, and Eastern Europe."]],
   eg: ['Egypt', 'un-cairo.jpg', 'Egypt flag', ['99CloudTech Cloud products in Egypt run on servers in a 3rd-Party data centers. They are operated by more than 4 major players and they are spread across more than 6 data center locations in major cities in Egypt.', 'The data centers are based on ISO 22301: 2012, ISO 9001, ISO 20000, and ISO 27001, we can ensure the timely deliverance of quality, efficiency, the highest level of security, and business continuity.', 'EGLINK']]
 };
+// Page order: hero, popular plans, all plans in tabs, locations, comparison, features, FAQ, contact.
 const cloudGlBody = c => {
   const pop = [
     {h: 'Starter Website', s: 'Start small, Grow when needed', p: ['6', '76'], l: ['1 (INTEL) vCPU.', '2 GB RAM', '20 GB Disk Space', '20 TB traffic', '1 dedicated IP', 'Server admin Panel'], no: 'Backup and Snapshot', na: 1},
@@ -230,6 +242,8 @@ ${contactSection(c, {h: 'Have more questions about <span class="hl">Cloud Hostin
 /* ======================= VPS GLOBAL ======================= */
 const vps = {slug: 'vps-hosting', title: 'VPS Hosting Powerful SSD Virtual Servers | 99CloudTech',
   desc: "A Virtual Private Server (VPS) is a powerful and flexible hosting solution. Buy VPS hosting today to boost your online project's performance in 2023."};
+// Global VPS plans. n = name, s = short line, p = price, f = feature list, u = store product,
+// na: 1 = can't be ordered right now (shown last and greyed out).
 const VPS = [
   {n: 'VPS 4400 LX', s: 'Get started with your own virtual server', p: '9.99', f: ['Only 1 dedicated IP', '4 vCPU Dedicated', '4 GB RAM', '80 GB SSD Storage', '3 TB Bandwidth', 'Control panel'], na: 1, cpu: 4, ram: 4},
   {n: 'VPS 4440 LX', s: 'More storage means more room to play', p: '29.99', f: ['4 dedicated IPs', '4 vCPU Dedicated', '4 GB RAM', '80 GB SSD Storage', '3 TB Bandwidth', 'Control panel'], u: 'vps-4440', tag: 'Recommended', cpu: 4, ram: 4},
@@ -243,6 +257,7 @@ const VPS = [
 ];
 /* cheapest first; a plan that cannot be ordered goes last */
 const VPS_SORTED = [...VPS].sort((a, b) => (a.na ? 1 : 0) - (b.na ? 1 : 0) || a.p - b.p);
+// Page order: hero, plan cards, features, technical table, FAQ, contact form.
 const vpsBody = c => `${phero(c, {crumbs: [['VPS/VDS Servers Global']], eyebrow: 'VPS servers in 4 continents', badge: 'Global',
     h1: 'VPS Enterprise servers', rotate: ['Dedicated Resources', 'Best Pricing', 'Advanced cPanel', 'Flexible Scaling', 'Quick Provisioning', 'Fast Connectivity'], h1tail: 'in 4 continents',
     lede: '99CloudTech is a full-service provider of hosting services in North America, Europe, Asia and Africa. We provide different hosting solutions. In addition to services of installation, maintenance, upgrades, and more.',

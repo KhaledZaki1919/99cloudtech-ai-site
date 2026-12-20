@@ -7,6 +7,7 @@
 'use strict';
 const SITE = 'https://99cloudtech.com';
 
+// Service pages and what Google should call them. [service name, where it's offered: 'EG' = Egypt, 'world'].
 const SERVICES = {
   'powerful-vds-in-egypt': ['Virtual dedicated server (VDS) hosting', 'EG'],
   'dedicated-servers-in-egypt': ['Dedicated bare metal server hosting', 'EG'],
@@ -22,6 +23,7 @@ const SERVICES = {
 const ORG = {'@type': 'Organization', name: '99CloudTech', url: SITE + '/'};
 
 /* what the home page's Organization block adds, so AI answer engines know the company as an entity */
+// Company details shown to Google / AI tools: description, phone, opening hours. Update when they change.
 const ORG_MORE = {
   description: {
     en: '99CloudTech is a hosting provider based in Cairo, Egypt, operating since 2016. It offers dedicated (bare metal) servers, VPS and VDS servers, cloud hosting, colocation, SIP trunk voice services and data center hardware in Egypt and in data centers in Europe, North America and Asia, with payment in EGP or USD.',

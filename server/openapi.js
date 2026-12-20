@@ -13,6 +13,7 @@ const lang = (l) => ({
   required: l === 'en' ? ['title'] : []
 });
 
+// Lets tools like ChatGPT/Claude actions or Postman understand the API. Update it if you add an API endpoint.
 module.exports = req => {
   const proto = req.socket.encrypted || (process.env.TRUST_PROXY === '1' && req.headers['x-forwarded-proto'] === 'https') ? 'https' : 'http';
   const base = `${proto}://${req.headers.host}`;

@@ -1,3 +1,5 @@
+// Arabic for the Cloud hosting Global page (pages-b.js). spec() below rewrites plan spec lines like "8 GB RAM".
+// Format: see the note at the top of i18n.js. Left side = English exactly as it appears on the page, right side = Arabic.
 const spec = s => s
   .replace(/(\d+) vCPU – /, '$1 vCPU – ').replace(/(\d+) GB RAM/g, 'ذاكرة $1 GB')
   .replace(/(\d+) GB NVMe Storage/g, 'تخزين NVMe بسعة $1 GB').replace(/(\d+)( GB)? SSD Storage/g, 'تخزين SSD بسعة $1 GB')

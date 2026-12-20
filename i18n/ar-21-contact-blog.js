@@ -1,3 +1,5 @@
+// Arabic for the Contact page and the blog page.
+// Format: see the note at the top of i18n.js. Left side = English exactly as it appears on the page, right side = Arabic.
 module.exports = {
   raw: [['Get In <span class="hl">Touch</span>', '<span class="hl">تواصل</span> معنا'], ['The 99CloudTech <span class="hl">Blog</span>', '<span class="hl">مدونة</span> 99CloudTech']],
   text: {

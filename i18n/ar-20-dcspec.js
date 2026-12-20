@@ -1,3 +1,5 @@
+// Arabic for the Data center specifications page (pages-c.js).
+// Format: see the note at the top of i18n.js. Left side = English exactly as it appears on the page, right side = Arabic.
 module.exports = {
   keep: [/^Metal-as-a-Service$/],
   text: {

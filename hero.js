@@ -1,11 +1,15 @@
 /* ================= HERO: vector server with an X-ray lens ================= */
 {
+  // The drawn server in the page hero. Move the mouse over it and a round "x-ray" lens shows the inside.
+  // Everything is drawn in SVG by the functions below, no image files. Purely decorative - safe to leave alone.
   const $ = s => document.querySelector(s);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // positions of the 8 drive bays and 6 fans across the front
   const BAYS = Array.from({length: 8}, (_, i) => 240 + i * 68.5);
   const FANS = Array.from({length: 6}, (_, i) => 240 + 45 + i * 90);
   
   /* ---------- exterior: lid on ---------- */
+  // the outside of the server (lid closed)
   function extArt(){
     let s = `<rect x="200" y="262" width="1220" height="560" rx="14" fill="#0b1220" opacity=".16" filter="url(#soft)"/>
     <rect x="150" y="214" width="44" height="44" rx="6" fill="#cfd3d8" stroke="#b3b8be"/>
@@ -46,6 +50,7 @@
   }
   
   /* ---------- interior: lid off ---------- */
+  // small label sticker used on parts inside
   const tag = (x, y, t, w) => `<rect x="${x}" y="${y}" width="${w || t.length*6.4 + 12}" height="16" rx="2" fill="#070a0d" opacity=".88"/><text x="${x+6}" y="${y+11.5}" class="lb">${t}</text>`;
   function dimm(x, y, w){
     let s = `<rect x="${x-7}" y="${y-1}" width="4" height="11" fill="#d8dde3"/><rect x="${x+w+3}" y="${y-1}" width="4" height="11" fill="#d8dde3"/>
@@ -66,6 +71,7 @@
     <path d="${d}" stroke="#fff" stroke-opacity=".18" stroke-width="${w}" stroke-dasharray="1.5 3" fill="none"/>
     <path d="${d}" stroke="#fff" stroke-opacity=".28" stroke-width="1.4" fill="none" transform="translate(0 ${-w*.25})"/></g>`;
   }
+  // the inside (lid open): drives, fans, board, RAM, PSUs, cables
   function intArt(){
     let s = `<rect x="180" y="230" width="1240" height="560" rx="10" fill="#171b21" stroke="#3b434d" stroke-width="1.5"/>
     <rect x="188" y="238" width="1224" height="544" rx="6" fill="#11151a"/>`;
@@ -155,6 +161,7 @@
   $('#hext').innerHTML = extArt();
   $('#hintArt').innerHTML = intArt();
 
+  // the lens: soft circles that follow the mouse, with a short trail
   const svg = $('#subject'), fit = $('#hfit'), blobG = $('#hblobs'), heroEl = $('#top');
   const POOL = 46, circles = [];
   for (let i = 0; i < POOL; i++) { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); c.setAttribute('r', 0); blobG.appendChild(c); circles.push(c); }
@@ -180,6 +187,7 @@
     return {on, x: r.left + r.width * (.28 + .5 * u), y: r.top + r.height * (.5 + .22 * Math.sin(u * Math.PI * 2))};
   }
   let start = null;
+  // animation loop - only runs while the hero is on screen, to save battery
   function frame(ms){
     if (!visible) { running = false; return; }
     const t = ms * .001; if (start === null) start = t;
@@ -224,11 +232,13 @@
 
 /* ================= LIGHTNING behind the hero ================= */
 {
+  // Soft lightning flashes behind the hero. Turned off when the visitor prefers less motion.
   const hero = document.getElementById('top'), cv = document.getElementById('boltCv'), ctx = cv.getContext('2d');
   const stage = document.getElementById('stage');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let drawn = 1, W = 0, H = 0, dpr = 1, main = [], branches = [], flash = 1, next = 0, visible = true, running = false;
 
+  // makes one jagged bolt shape between two points
   function bolt(x0, y0, x1, y1, disp, levels){
     let pts = [{x: x0, y: y0}, {x: x1, y: y1}];
     for (let l = 0; l < levels; l++) {

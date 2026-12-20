@@ -1,3 +1,5 @@
+// Arabic for the Servers hardware page (pages-c.js).
+// Format: see the note at the top of i18n.js. Left side = English exactly as it appears on the page, right side = Arabic.
 module.exports = {
   keep: [/^(Owen Saunders|Vodafone|Aruba Networks|Orange Business)$/],
   text: {

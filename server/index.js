@@ -7,6 +7,9 @@ const store = require('./store');
 const openapi = require('./openapi');
 const leads = require('./leads');
 
+// Settings come from environment variables, so nothing here needs editing:
+//   PORT (default 8080), HOST (use 127.0.0.1 behind a tunnel or proxy), OUT_DIR (built site), DATA_DIR (posts, messages, config)
+//   TRUST_PROXY=1 only when a proxy like Cloudflare sits in front - then the visitor's real IP is read from its headers.
 const SRC = path.join(__dirname, '..');
 const OUT = process.env.OUT_DIR ? path.resolve(process.env.OUT_DIR) : path.join(SRC, '..', '99cloudtech');
 const PORT = +process.env.PORT || 8080, HOST = process.env.HOST || '0.0.0.0';
@@ -17,8 +20,10 @@ const ADMIN_DIR = path.join(__dirname, 'admin');
 /* ---------- "I'm not a robot": ask Google whether the form's reCAPTCHA answer is real ----------
    The secret comes from data/config.json ("recaptchaSecret") or RECAPTCHA_SECRET. Without one, Google's public
    test secret is used, which matches the test key the site ships with. */
+// Google's public test secret (always says yes). Not used for real checks, kept only for local testing.
 const TEST_SECRET = '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe';
 let warnedSecret = false;
+// Returns true if the visitor really ticked the box. The real secret comes from Settings -> reCAPTCHA in the dashboard.
 async function robotCheck(token, from) {
   if (!token || token.length > 4000) return false;
   const secret = readConfig().recaptchaSecret || process.env.RECAPTCHA_SECRET;
@@ -30,8 +35,11 @@ async function robotCheck(token, from) {
 }
 
 /* ---------- config: admin password + API keys ---------- */
+// data/config.json holds the dashboard password (hashed, never stored as plain text), API keys and the reCAPTCHA keys.
+// It's written to a temp file first and then swapped in, so a crash can't leave it half-written.
 const readConfig = () => { try { return JSON.parse(fs.readFileSync(CONFIG, 'utf8')); } catch (e) { return {keys: []}; } };
 const writeConfig = c => { fs.writeFileSync(CONFIG + '.tmp', JSON.stringify(c, null, 1), {mode: 0o600}); fs.renameSync(CONFIG + '.tmp', CONFIG); };
+// password hashing (scrypt) and a compare that takes the same time whether it matches or not
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 64).toString('hex');
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
@@ -42,6 +50,7 @@ if (!readConfig().pwHash) console.warn('! No admin password yet. Run: node serve
    Repeated failures raise an ALERT line in the server log and a warning in the dashboard. */
 const SECLOG = path.join(store.DATA, 'security.log');
 const events = []; // recent events in memory, for the dashboard warning
+// write one line to data/security.log. Never put passwords or form contents in here.
 function secLog(type, req, detail = '') {
   const e = {t: new Date().toISOString(), type, ip: req ? ip(req) : '', path: req ? String(req.url || '').split('?')[0].slice(0, 120) : '', detail: String(detail).slice(0, 160)};
   events.push(e); if (events.length > 500) events.shift();
@@ -52,22 +61,28 @@ function secLog(type, req, detail = '') {
   const recent = events.filter(x => x.type === type && Date.now() - Date.parse(x.t) < 3600e3).length;
   if (recent === 5 || recent === 20 || recent === 100) console.warn(`ALERT security: ${recent} "${type}" events in the last hour (latest from ${e.ip})`);
 }
+// numbers for the warning the dashboard shows after login (failed logins in the last 24h etc.)
 const alerts = () => { const since = Date.now() - 24 * 3600e3, r = events.filter(x => Date.parse(x.t) > since); return {failedLogins: r.filter(x => x.type === 'login-failed').length, lockouts: r.filter(x => x.type === 'login-locked').length, refused: r.filter(x => x.type === 'forbidden' || x.type === 'api-bad-key').length}; };
 
 /* ---------- sessions & rate limits (in memory) ---------- */
+// Logged-in sessions live in memory for 12 hours. Restarting the server logs everyone out - that's expected.
 const sessions = new Map(); const SESSION_MS = 12 * 3600e3;
 const drafts = new Map(); // unsaved previews: token -> {post, exp}
 const hits = new Map();
+// Rate limiting: returns true once someone went over max tries in the time window. Used for login, forms and the API.
 function limited(key, max, windowMs) {
   const now = Date.now(), h = (hits.get(key) || []).filter(t => now - t < windowMs);
   h.push(now); hits.set(key, h); return h.length > max;
 }
 const over = (key, max, windowMs) => (hits.get(key) || []).filter(t => Date.now() - t < windowMs).length >= max; // read only
 setInterval(() => { const now = Date.now(); for (const [k, s] of sessions) if (s.exp < now) sessions.delete(k); for (const [k, h] of hits) if (!h.some(t => now - t < 3600e3)) hits.delete(k); for (const [k, d] of drafts) if (d.exp < now) drafts.delete(k); }, 600e3).unref();
+// the visitor's IP address (from the proxy header when TRUST_PROXY=1)
 const ip = req => (TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress || '';
+// true only when the request came from our own pages - blocks other sites from posting on someone's behalf
 const sameOrigin = req => { const o = req.headers.origin || req.headers.referer; if (!o) return false; try { return new URL(o).host === req.headers.host; } catch (e) { return false; } };
 const cookies = req => Object.fromEntries(String(req.headers.cookie || '').split(';').map(s => s.trim().split('=')).filter(x => x[0]).map(([k, ...v]) => [k, decodeURIComponent(v.join('='))]));
 const isHttps = req => req.socket.encrypted || (TRUST_PROXY && req.headers['x-forwarded-proto'] === 'https');
+// is this request from a logged-in admin? (checks the sid cookie)
 function session(req) {
   const t = cookies(req).sid, s = t && sessions.get(t);
   if (!s || s.exp < Date.now()) return null;
@@ -75,9 +90,12 @@ function session(req) {
 }
 
 /* ---------- responses ---------- */
+// Security headers sent with every page. CSP below lists the only outside sites the pages may load from
+// (Google Fonts and Google reCAPTCHA). Added a new outside script or embed? It has to be allowed here too.
 const SEC = {'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()', 'Cross-Origin-Opener-Policy': 'same-origin',
   'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://www.google.com https://recaptcha.google.com; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' mailto:"};
+// a stricter version for the dashboard pages
 const ADMIN_CSP = "default-src 'self'; script-src 'self' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src https://www.google.com https://recaptcha.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
 const keep = (res, h) => { for (const k of Object.keys(h)) if (res.hasHeader(k)) delete h[k]; return h; };
 function send(res, code, body, type = 'text/plain; charset=utf-8', extra = {}) {
@@ -86,6 +104,7 @@ function send(res, code, body, type = 'text/plain; charset=utf-8', extra = {}) {
 }
 const json = (res, code, obj, extra) => send(res, code, JSON.stringify(obj, null, 1), 'application/json; charset=utf-8', {'Cache-Control': 'no-store', ...extra});
 const fail = (res, code, msg) => json(res, code, {error: msg});
+// reads the request body, with a size cap so nobody can send us a huge file
 function readBody(req, max = 12 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
     const chunks = []; let n = 0;
@@ -100,6 +119,8 @@ async function readJson(req, max) {
 
 /* ---------- rebuild the static site after a change ---------- */
 let building = null, again = false;
+// Runs build.js again after a post is published / removed or a setting changes.
+// If a second change comes in while a build is running, it builds once more at the end.
 function rebuild() {
   if (building) { again = true; return building; }
   building = new Promise(resolve => {
@@ -113,6 +134,7 @@ const dropPages = slug => { for (const d of [path.join(OUT, slug), path.join(OUT
 const copyUpload = f => { const dst = path.join(OUT, 'img', 'blog', f); fs.mkdirSync(path.dirname(dst), {recursive: true}); fs.copyFileSync(path.join(store.UPLOADS, f), dst); };
 
 /* ---------- image download for the API (https only, public addresses only) ---------- */
+// When the API is asked to fetch a picture from a link, make sure the link isn't pointing back into our own network.
 function privateIp(a) {
   if (net.isIPv4(a)) { const [x, y] = a.split('.').map(Number); return x === 10 || x === 127 || x === 0 || (x === 169 && y === 254) || (x === 172 && y >= 16 && y <= 31) || (x === 192 && y === 168) || (x === 100 && y >= 64 && y <= 127) || (x === 198 && (y === 18 || y === 19)) || (x === 192 && y === 0) || x >= 224; }
   const l = a.toLowerCase(); return l === '::1' || l === '::' || l.startsWith('fc') || l.startsWith('fd') || l.startsWith('fe80') || l.startsWith('::ffff:');
@@ -143,6 +165,7 @@ function fetchImage(u) {
 }
 
 /* ---------- API key auth ---------- */
+// API keys: the client sends "Authorization: Bearer nct_...". We only store a hash of each key, never the key itself.
 function apiKey(req) {
   const m = String(req.headers.authorization || '').match(/^Bearer\s+(\S+)$/i);
   const k = m ? m[1] : req.headers['x-api-key'];
@@ -160,6 +183,7 @@ const summary = p => ({slug: p.slug, status: p.status, source: p.source, title: 
 const MIME = {'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.xml': 'application/xml', '.txt': 'text/plain; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff': 'font/woff', '.woff2': 'font/woff2'};
 function inside(root, p) { const r = path.relative(root, p); return r === '' || (!r.startsWith('..') && !path.isAbsolute(r)); }
+// Sends a file from the built site, with caching headers. Refuses anything outside the site folder.
 function serveFile(req, res, root, rel, cache) {
   if (/\0|\\/.test(rel) || /(^|\/)\./.test(rel)) return false; // no NUL, no backslashes, no dotfiles or ".." segments
   let p = path.resolve(root, '.' + path.posix.normalize('/' + rel));
@@ -183,6 +207,8 @@ function serveFile(req, res, root, rel, cache) {
 }
 
 /* ---------- routes ---------- */
+// Everything under /admin/api/ (the dashboard). Only reached after the login check in the main handler below.
+// posts = blog articles, upload = pictures, leads = form messages, keys = API keys, recaptcha / password = settings.
 async function adminApi(req, res, parts, s) {
   const [, , , what, slug, action] = parts; // /admin/api/<what>/<slug>/<action>
   const M = req.method;
@@ -265,6 +291,7 @@ async function adminApi(req, res, parts, s) {
   return fail(res, 404, 'unknown admin endpoint');
 }
 
+// The public blog API under /api/v1/ (needs an API key). The full description is at /api/v1/openapi.json.
 async function publicApi(req, res, parts) {
   const [, , , what, slug] = parts; // /api/v1/<what>/<slug>
   const M = req.method;
@@ -301,6 +328,7 @@ async function publicApi(req, res, parts) {
   return fail(res, 404, 'unknown endpoint — see /api/v1/openapi.json');
 }
 
+// Main request handler. Order: dashboard (/admin), forms (/api/forms), API (/api/v1), then the site files, then 404.
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
@@ -386,5 +414,6 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// drop very slow or stuck connections
 server.requestTimeout = 30000; server.headersTimeout = 15000; server.keepAliveTimeout = 5000; server.maxHeadersCount = 60;
 rebuild().then(() => server.listen(PORT, HOST, () => console.log(`99CloudTech site on http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}  ·  dashboard /admin/  ·  API /api/v1/openapi.json`)));

@@ -1,3 +1,5 @@
+// Arabic for the VPS / VDS in Egypt page (pages-a.js).
+// Format: see the note at the top of i18n.js. Left side = English exactly as it appears on the page, right side = Arabic.
 module.exports = {text: {
   'Buy Egypt VDS | Powerful SSD VDS in Egypt | 99CloudTech': 'اشترِ سيرفر VDS في مصر | سيرفرات VDS قوية بأقراص SSD | 99CloudTech',
   "Buy Egypt VDS. 99cloudtech provides powerful and flexible VDS hosting solution if you want to get near to 100M potential users for your websites, Apps and games. Buy Egypt VDS hosting from 99Cloudtech today to boost your online project's performance in 2024.": 'اشترِ سيرفر VDS في مصر. تقدم 99CloudTech استضافة VDS قوية ومرنة لتقترب من 100 مليون مستخدم محتمل لمواقعك وتطبيقاتك وألعابك. اشترِ استضافة VDS في مصر من 99CloudTech اليوم وارفع أداء مشروعك على الإنترنت.',

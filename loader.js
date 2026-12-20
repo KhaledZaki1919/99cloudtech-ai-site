@@ -1,6 +1,9 @@
 /* ================= LOADER: name written by hand ================= */
 {
+  // The intro on the home page: the company name gets "written" letter by letter, then fades out.
+  // The build tweaks two lines of this file so the intro only plays once per visit (see build.js).
   const L = document.getElementById('loader'), root = document.documentElement;
+  // when the intro ends, tell site.js to show the hero text
   const done = () => { if (window.__heroIn) window.__heroIn(); };
   if (!root.classList.contains('js')) { L.remove(); done(); }
   else {

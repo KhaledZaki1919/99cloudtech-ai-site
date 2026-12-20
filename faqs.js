@@ -3,6 +3,7 @@
 // The Arabic pages pick up the translations automatically (see i18n/ar-30-faqs.js); the Arabic home page uses `ar` directly.
 // Every fact here comes from the site's own pages; check it there before changing it.
 module.exports = {
+  // Each FAQ is 4 lines: [English question, English answer, Arabic question, Arabic answer]. Keep both languages in sync.
   home: [
     ['What does 99CloudTech do?',
       '99CloudTech is a hosting company based in Cairo, Egypt, serving startups and SMEs since 2016. It provides dedicated servers, VPS and VDS servers, cloud hosting, colocation, SIP trunk voice services and data center hardware, both in Egypt and in data centers abroad, including the USA, Germany, France, Finland and Singapore.',

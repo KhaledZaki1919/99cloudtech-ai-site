@@ -1,3 +1,5 @@
+// Arabic for the Colocation page (pages-c.js).
+// Format: see the note at the top of i18n.js. Left side = English exactly as it appears on the page, right side = Arabic.
 module.exports = {text: {
   'Certified Colocation in Egypt: 6 data centers | 99CloudTech': 'استضافة أجهزة (Colocation) معتمدة في مصر: 6 مراكز بيانات | 99CloudTech',
   '99Cloudtech provides colocation in Egypt data centers. We have POPs in more than 6 data centers in Egypt with wide range of features and prices that suite each and every application and budget.': 'تقدم 99CloudTech خدمة استضافة الأجهزة (Colocation) في مراكز بيانات مصر. لدينا نقاط تواجد في أكثر من 6 مراكز بيانات في مصر، بمجموعة واسعة من المزايا والأسعار تناسب كل تطبيق وكل ميزانية.',

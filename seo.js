@@ -3,6 +3,9 @@
 // English: titles 50–60 characters ending in "| 99CloudTech", descriptions 150–160 characters.
 // Arabic: titles 45–62, descriptions 120–160 (Google cuts by pixel width, and Arabic letters are narrower).
 // `node build.js` warns about any entry outside those ranges.
+// One block per page, named by the page slug ('' is the home page).
+// Editing tip: keep the "| 99CloudTech" at the end of titles, and keep descriptions a full sentence or two.
+// A new page without an entry here just uses the title/description written in its own page file.
 module.exports = {
   '': {
     en: {title: 'Servers & Cloud Hosting in Egypt and Worldwide | 99CloudTech',

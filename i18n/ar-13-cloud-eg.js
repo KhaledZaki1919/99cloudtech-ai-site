@@ -1,3 +1,5 @@
+// Arabic for the Cloud hosting in Egypt page (pages-b.js).
+// Format: see the note at the top of i18n.js. Left side = English exactly as it appears on the page, right side = Arabic.
 module.exports = {
   raw: [['</a>, <a href="#call"', '</a>، أو <a href="#call"'], ['</a>, <a href="#contact"', '</a>، أو <a href="#contact"']],
   text: {

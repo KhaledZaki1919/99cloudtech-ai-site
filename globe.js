@@ -1,11 +1,15 @@
 /* ================= HOME: network globe — real POP locations linked to Cairo ================= */
 {
+  // The spinning globe on the home page with lines from Cairo to every data center. You can drag it.
   const cv = document.getElementById('globe');
   if (cv) {
     const ctx = cv.getContext('2d'), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const D = Math.PI / 180;
     // [name, lat, lon, label?]
+    // Cairo - where all the lines start from
     const HUB = [30.04, 31.24];
+    // Our locations: [name, latitude, longitude, label]. last value: 1 = line from Cairo + name tag, 2 = line only, nothing = just a dot.
+    // Removed or added a data center? Update it here and in REGIONS in pages-c.js.
     const PTS = [
       ['Cairo', 30.04, 31.24, 1], ['Giza', 30.01, 31.21], ['New Cairo', 30.03, 31.47], ['El Shorouk', 30.12, 31.6],
       ['Nuremberg', 49.45, 11.08, 2], ['Falkenstein', 50.48, 12.37], ['Paris', 48.86, 2.35, 1], ['Helsinki', 60.17, 24.94, 1],
@@ -13,15 +17,18 @@
       ['Missouri', 38.57, -92.17, 2], ['Quebec', 46.81, -71.21, 2], ['Singapore', 1.35, 103.82, 1]
     ];
     const AR = document.documentElement.lang === 'ar';
+    // Arabic names for the labels on the globe
     const NAME_AR = {'Cairo · HQ': 'القاهرة · المقر', Paris: 'باريس', Helsinki: 'هلسنكي', Virginia: 'فيرجينيا', Oregon: 'أوريغون', Singapore: 'سنغافورة'};
     const label = n => AR ? (NAME_AR[n] || n) : n;
     const FONT = AR ? '700 13px Dubai,"Plus Jakarta Sans",system-ui,sans-serif' : '600 11.5px "Plus Jakarta Sans",system-ui,sans-serif';
+    // only labelled places get a line from Cairo
     const ARCS = PTS.filter(p => p[3] && p[0] !== 'Cairo');
     // evenly spread surface dots (Fibonacci sphere) for texture
     const N = 1100, SURF = [];
     for (let i = 0; i < N; i++) { const y = 1 - (i + .5) / N * 2, r = Math.sqrt(1 - y * y), th = i * 2.399963; SURF.push([Math.asin(y) / D, Math.atan2(Math.sin(th) * r, Math.cos(th) * r) / D]); }
 
     let W = 0, H = 0, R = 0, cx = 0, cy = 0, dpr = 1;
+    // starting angle (Egypt facing you), tilt, and spin speed
     let rot = -HUB[1] - 8, tilt = 22, vel = .05, drag = null, visible = true, last = 0;
     /* "x-ray" lens: the real Earth (NASA Blue Marble) shows through a circle that follows the pointer */
     const LR = 92;                       // lens radius in CSS px

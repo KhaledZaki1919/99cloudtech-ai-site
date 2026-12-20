@@ -6,6 +6,7 @@
 const fs = require('fs'), path = require('path');
 const SRC = path.join(__dirname, '..'), ADMIN = path.join(SRC, 'server', 'admin');
 const OUT = path.resolve(process.argv[2] || '_site'), D = path.join(OUT, 'admin');
+// which repo the dashboard saves to - on GitHub Actions this is filled in automatically
 const [owner, repo] = (process.env.GITHUB_REPOSITORY || 'KhaledZaki1919/99cloudtech-site').split('/');
 const branch = process.env.GITHUB_REF_NAME || 'main';
 
@@ -15,6 +16,7 @@ const storeSrc = fs.readFileSync(path.join(SRC, 'server', 'store.js'), 'utf8');
 const a = storeSrc.indexOf('/* ---------- HTML allow-list sanitizer'), z = storeSrc.indexOf('/* ---------- minimal Markdown');
 if (a < 0 || z < a) throw new Error('make.js: sanitizer block not found in server/store.js');
 
+// swaps a piece of text and stops with an error if it is not there, so a change in server/admin can never silently break this copy
 const must = (s, from, to) => { if (!s.includes(from)) throw new Error('make.js: text not found: ' + from); return s.split(from).join(to); };
 fs.mkdirSync(D, {recursive: true});
 

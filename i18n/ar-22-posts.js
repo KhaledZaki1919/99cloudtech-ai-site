@@ -1,3 +1,5 @@
+// Arabic titles / summaries of the old articles (their full Arabic text is in content/ar/).
+// Format: see the note at the top of i18n.js. Left side = English exactly as it appears on the page, right side = Arabic.
 module.exports = {
   keep: [/^(SPF \(Sender Policy Framework\):|DKIM \(DomainKeys Identified Mail\):|DMARC \(Domain-based Message Authentication, Reporting, and Conformance\):|99 Cloud Tech|ClamAV|Nextcloud|WordPress|Git – Getting a Git Repository)$/],
   raw: [['More <span class="hl">articles</span>', 'مقالات <span class="hl">أخرى</span>']],

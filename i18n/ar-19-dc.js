@@ -1,3 +1,5 @@
+// Arabic for the data center pages: locations and services (pages-c.js).
+// Format: see the note at the top of i18n.js. Left side = English exactly as it appears on the page, right side = Arabic.
 module.exports = {
   rx: [[/^(\d+) locations$/, '$1 مواقع'], [/^99cloudtech datacenter in (\w+)$/, (m, c) => 'مركز بيانات 99CloudTech في ' + ({Germany:'ألمانيا',France:'فرنسا',Finland:'فنلندا',Holland:'هولندا',Polland:'بولندا',USA:'أمريكا',Canada:'كندا',Egypt:'مصر',Singapore:'سنغافورة'}[c] || c)]],
   text: {

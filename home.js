@@ -1,9 +1,12 @@
 // HOME — brand page: who we are, what we do, how we work, where we are
+// English home page. The Arabic home page is written separately in home-ar.js,
+// so if you change something here remember to do the same there.
 const fs = require('fs'), path = require('path');
 const L = require('./lib');
 const {ico, tickSvg, arrowSvg, shead, TICKET} = L;
 const posts = require('./posts');
 
+// page settings: title/description, the intro animation, and the company info for Google
 const home = {
   slug: '', scripts: ['loader', 'globe'],
   title: 'Powerful Servers in 6 countries around the world | 99CloudTech',
@@ -14,7 +17,9 @@ const home = {
     sameAs: ['https://www.linkedin.com/company/99cloudtech', 'https://www.facebook.com/99cloudtech/', 'https://twitter.com/99cloudtech/']}
 };
 
+// Lists used by the page below, then the page itself (one big template, top to bottom).
 const body = c => {
+  // service cards: k = title, ic = icon, p = text, plus the page they link to
   const SVC = [
     {k: 'Dedicated servers', ic: 'server', p: 'Intel Xeon bare metal in Egypt, and powerful dedicated servers in the USA, Germany, France and Finland. Intel – AMD – ARM.', links: [['In Egypt', 'dedicated-servers-in-egypt'], ['Global', 'dedicated-servers-global']], big: 1},
     {k: 'Cloud hosting', ic: 'cloud', p: 'High-availability cloud in Egypt, and cloud servers in Germany, Finland and the USA with 30+ apps ready for installation.', links: [['Egypt cloud', 'cloud-hosting-in-egypt'], ['Global cloud', 'cloud-hosting']]},
@@ -23,6 +28,7 @@ const body = c => {
     {k: 'SIP Trunk (VoIP)', ic: 'phone', p: 'Egyptian DID numbers and scalable call sessions for your PBX, hosted inside Egypt.', links: [['SIP Trunk Egypt', 'sip-trunk-in-egypt']]},
     {k: "Servers' hardware", ic: 'box', p: 'Buy or lease original HPE and Dell servers, network devices and 42U racks, delivered within 3 business days.', links: [['Servers hardware', 'servers-hardware-in-egypt']]}
   ];
+  // "How we work" steps: [title, icon, text]
   const STEPS = [
     ['Planning', 'sliders', "Our experts help you choose the perfect plan for your needs, whether it's one high performance site or a fleet of them."],
     ['Implementation', 'truck', 'We deploy your configuration and can deliver your requested number of servers within only 3 business days.'],
@@ -30,6 +36,7 @@ const body = c => {
     ['Termination', 'power', 'When servers go out of service, we decommission the old hardware for you.'],
     ['Recycling', 'recycle', 'Environmentaly friendly recycling, with full confidence that all data-bearing devices were properly sanitized.']
   ];
+  // partner names in the scrolling strip
   const PARTNERS = ['HPE', 'Dell', 'Arista', 'Aruba Networks', 'Vodafone', 'Orange', 'TE Data', 'Etisalat', 'Noor', 'Raya Data Center', 'VMware', 'Proxmox', 'OpenStack', 'cPanel', 'Plesk'];
   return `<section class="hero home" id="top">
   <div class="wrap">

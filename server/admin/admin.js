@@ -1,7 +1,10 @@
 /* 99CloudTech blog dashboard (no framework). Talks to /admin/api/*. */
 (() => {
 'use strict';
+// The whole dashboard is this one file + index.html + admin.css. Every screen is a function below that
+// fills #app: posts(), editor(), leadsView(), keys(), settings(). The URL hash (#posts, #leads...) picks which one.
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// always use esc() when putting text from a post or a message into the page
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const app = $('#app');
 /* GitHub Pages mode (gh.js): the site lives under a sub-path and images show from the repo until the next deploy */
@@ -9,6 +12,7 @@ const GH = window.GH || null, BASE = GH ? GH.base : '/', SHOW = GH ? GH.show : x
 const fmtDate = d => d ? new Date(d).toLocaleString('ar-EG', {dateStyle: 'medium', timeStyle: 'short'}) : '—';
 
 /* ---------- API ---------- */
+// every call to the server goes through here (adds the X-Admin header the server checks for)
 async function api(method, url, body, raw) {
   const opt = {method, headers: {'X-Admin': '1'}, credentials: 'same-origin'};
   if (raw) { opt.body = raw.body; opt.headers['X-Filename'] = encodeURIComponent(raw.name || 'image'); opt.headers['Content-Type'] = 'application/octet-stream'; }
@@ -21,6 +25,7 @@ async function api(method, url, body, raw) {
   return data;
 }
 /* server messages are English; show Arabic for the common ones */
+// Server error messages and their Arabic version. If the server gets a new error message, add its Arabic here.
 const MSG = {
   'wrong password': 'كلمة المرور غير صحيحة.', 'too many attempts — wait 15 minutes': 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى.',
   'en.title is required': 'العنوان الإنجليزي مطلوب.', 'the English title and text are required before publishing': 'لازم يكون فيه عنوان ونص بالإنجليزي قبل النشر.',
@@ -33,6 +38,7 @@ const tr = m => !m ? m : MSG[m] || (/^slug "(.+)" already exists$/.test(m) ? 'ا
 /* ---------- toast + confirm ---------- */
 let tt;
 function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.classList.toggle('bad', !!bad); t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), bad ? 6000 : 3500); }
+// a yes/no dialog (used before deleting things)
 function ask(title, text, yes, danger = true) {
   const d = $('#confirm'); $('#cTitle').textContent = title; $('#cText').textContent = text;
   const y = $('#cYes'); y.textContent = yes; y.className = 'btn ' + (danger ? 'danger' : 'primary');
@@ -48,6 +54,7 @@ function prompt2(title, label, value = '', dir = 'ltr') {
 }
 
 /* ---------- auth ---------- */
+// login screen vs. the dashboard
 function showLogin() { $('#shell').hidden = true; $('#login').hidden = false; setTimeout(() => $('#pw').focus(), 50); }
 function showApp(me) {
   $('#login').hidden = true; $('#shell').hidden = false; route(); refreshCount();
@@ -55,6 +62,7 @@ function showApp(me) {
   if (a && (a.failedLogins >= 5 || a.lockouts)) toast(`تنبيه أمان: ${a.failedLogins} محاولة دخول غلط${a.lockouts ? ` و${a.lockouts} مرة اتقفل فيها الدخول` : ''} في آخر 24 ساعة. لو مش إنت، غيّر كلمة المرور.`, true);
 }
 let countTimer;
+// checks for new form messages every minute and updates the little red badge
 async function refreshCount() { clearInterval(countTimer); countTimer = setInterval(refreshCount, 60000); try { const {unread} = await api('GET', '/admin/api/leads/count'); const b = $('#nBadge'); b.hidden = !unread; b.textContent = unread; b.setAttribute('aria-label', unread + ' رسالة جديدة'); } catch (e) {} }
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -70,6 +78,7 @@ $('#logout').addEventListener('click', async () => { if (!(await leaveOk())) ret
 
 /* ---------- router ---------- */
 let dirty = false, leaving = false;
+// warns before leaving the editor with unsaved changes
 async function leaveOk() { return !dirty || ask('في تعديلات مش محفوظة', 'لو خرجت دلوقتي التعديلات دي هتضيع.', 'اخرج بدون حفظ'); }
 let lastHash = location.hash;
 window.addEventListener('hashchange', async () => {
@@ -78,6 +87,7 @@ window.addEventListener('hashchange', async () => {
   dirty = false; route();
 });
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+// picks the screen from the address hash
 function route() {
   lastHash = location.hash;
   const h = location.hash.replace(/^#\/?/, '');
@@ -91,6 +101,7 @@ function route() {
 
 /* ---------- posts list ---------- */
 let filter = 'all';
+// Posts screen: list of articles with filters (all / published / drafts) and a search
 async function posts() {
   const {posts: list, legacy} = await api('GET', '/admin/api/posts');
   const n = {all: list.length, draft: list.filter(p => p.status === 'draft').length, published: list.filter(p => p.status === 'published').length};
@@ -127,6 +138,7 @@ async function posts() {
 }
 
 /* ---------- editor ---------- */
+// Tags the editor keeps when you paste text from Word or a website. The server cleans everything again anyway.
 const ALLOWED = new Set(['P', 'H2', 'H3', 'H4', 'STRONG', 'B', 'EM', 'I', 'U', 'BR', 'HR', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'A', 'IMG', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD', 'CODE', 'PRE', 'FIGURE', 'FIGCAPTION']);
 function cleanHtml(html) {
   const doc = new DOMParser().parseFromString(`<div>${html}</div>`, 'text/html'), root = doc.body.firstChild;
@@ -144,9 +156,11 @@ function cleanHtml(html) {
   return root.innerHTML.replace(/<p>(\s|&nbsp;|<br>)*<\/p>/g, '').trim();
 }
 const LANGS = [['en', 'English', 'ltr'], ['ar', 'العربية', 'rtl']];
+// the editor toolbar buttons: [command, Arabic label, tag]
 const TOOLS = [['p', 'فقرة', 'P'], ['h2', 'عنوان رئيسي', 'H2'], ['h3', 'عنوان فرعي', 'H3'], '|', ['bold', 'عريض', '<b>B</b>'], ['italic', 'مائل', '<i>I</i>'], '|',
   ['ul', 'قائمة نقطية', '•≡'], ['ol', 'قائمة مرقمة', '1≡'], ['quote', 'اقتباس', '❝'], '|', ['link', 'رابط', '🔗'], ['img', 'صورة', '🖼'], ['clear', 'إزالة التنسيق', '⌫'], '|', ['src', 'كود HTML', '&lt;/&gt;']];
 
+// The article editor: English + Arabic tabs, cover picture, toolbar, preview, save, publish.
 async function editor(slug) {
   const p = slug ? await api('GET', '/admin/api/posts/' + encodeURIComponent(slug)) : {status: 'draft', en: null, ar: null, cover: ''};
   let cur = p, slugTouched = !!slug, active = 'en';
@@ -330,7 +344,9 @@ async function editor(slug) {
 }
 
 /* ---------- messages from the site forms ---------- */
+// Arabic names for the form fields, used when showing a message
 const FIELD_AR = {'Country/State': 'الدولة', 'Interested in': 'مهتم بـ', 'Service Type': 'الخدمة'};
+// fields shown at the top of a message (name, email, phone...); everything else goes below
 const MAIN = ['Your Name', 'First Name', 'Last Name', 'Your email', 'Email address', 'Phone Number', 'Service Type', 'Interested in', 'Message', 'Description'];
 const pick = (m, ...keys) => { for (const k of keys) { const f = m.fields.find(([n]) => n === k); if (f) return f[1]; } return ''; };
 const leadInfo = m => {
@@ -357,6 +373,7 @@ const ICON = {
   back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
 let lfilter = 'open', lsel = null;
+// Messages screen: messages from the site forms. Mark as read / done / spam, add a note, reply by email or WhatsApp.
 async function leadsView() {
   let {leads: all} = await api('GET', '/admin/api/leads');
   const inF = (m, f) => f === 'spam' ? m.status === 'spam' : m.status !== 'spam' && (f === 'all' || (f === 'open' ? m.status !== 'done' : m.status === 'done'));
@@ -455,6 +472,7 @@ async function leadsView() {
 }
 
 /* ---------- API keys ---------- */
+// API keys screen: make a key for a tool that posts articles. The full key is shown only once, so copy it then.
 async function keys() {
   const {keys: list} = await api('GET', '/admin/api/keys');
   app.innerHTML = `
@@ -490,6 +508,7 @@ async function keys() {
 async function copy(t) { try { await navigator.clipboard.writeText(t); toast('اتنسخ.'); } catch (e) { toast('مقدرتش أنسخ. حدّد النص وانسخه بإيدك.', true); } }
 
 /* ---------- settings ---------- */
+// Settings screen: change the dashboard password and the reCAPTCHA keys.
 async function settings() {
   app.innerHTML = `
     <div class="head"><h1>الإعدادات</h1></div>
@@ -546,5 +565,6 @@ async function settings() {
 }
 
 /* ---------- start ---------- */
+// on load: already logged in? go to the dashboard, otherwise show the login form
 api('GET', '/admin/api/me').then(showApp).catch(showLogin);
 })();

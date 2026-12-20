@@ -9,24 +9,30 @@ const POSTS = path.join(DATA, 'posts'), UPLOADS = path.join(DATA, 'uploads');
 fs.mkdirSync(POSTS, {recursive: true}); fs.mkdirSync(UPLOADS, {recursive: true});
 
 /* slugs already used by the site (pages, folders, legacy posts) */
+// Post addresses that are already taken by real pages. Made a new page? Add its slug here so a post can't take it.
 const RESERVED = new Set(['', 'ar', 'admin', 'api', 'assets', 'img', 'fonts', 'blog', 'contact-us', 'terms-of-service', '404',
   'dedicated-servers-in-egypt', 'dedicated-servers-global', 'powerful-vds-in-egypt', 'vps-hosting', 'sip-trunk-in-egypt', 'cloud-hosting-in-egypt',
   'cloud-hosting', 'colocation-in-egypt', 'data-center-specifications', 'servers-hardware-in-egypt', 'data-center-locations', 'data-center-services',
   'dedicated-hosting', 'bare-metal-servers-in-egypt', 'buy-egypt-vps', 'how-to-set-up-secure-besiness-email-cloud-hosting', 'cloud-hosting-for-enterprises',
   'how-to-choose-the-right-egypt-vps', 'host-your-website-using-dedicated-servers', 'what-is-a-dedicated-server', 'sitemap.xml', 'robots.txt']);
 
+// turns a title into an address: "My First Post!" -> my-first-post
 const slugify = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '')
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80).replace(/-+$/, '');
 const validSlug = s => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s) && s.length <= 80 && !RESERVED.has(s);
 const file = slug => path.join(POSTS, slug + '.json');
 
 /* ---------- HTML allow-list sanitizer ---------- */
+// HTML tags (and their attributes) allowed inside a post. Anything not listed is removed.
+// Think twice before adding to this - it's what stops a pasted post from running scripts on the site.
 const TAGS = {p: [], h2: ['id'], h3: ['id'], h4: ['id'], strong: [], b: [], em: [], i: [], u: [], s: [], br: [], hr: [], ul: [], ol: [], li: [],
   blockquote: [], code: [], pre: [], a: ['href', 'title'], img: ['src', 'alt', 'width', 'height'], figure: [], figcaption: [],
   table: [], thead: [], tbody: [], tr: [], th: ['colspan', 'rowspan'], td: ['colspan', 'rowspan'], span: ['dir', 'lang'], sub: [], sup: []};
 const VOID = new Set(['br', 'hr', 'img']);
+// these tags are removed together with everything inside them
 const DROP = /<(script|style|iframe|object|embed|noscript|template|svg|math|textarea|select|button|form)\b[\s\S]*?<\/\1\s*>/gi;
 const escAttr = v => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+// only http(s), mailto, tel and our own /img/blog/ pictures are allowed as links / image sources
 const safeUrl = (u, img) => {
   u = u.trim().replace(/[\u0000-\u001f\s]+/g, '');
   if (/^(https?:)?\/\//i.test(u)) return /^\/\//.test(u) ? 'https:' + u : u;
@@ -34,6 +40,7 @@ const safeUrl = (u, img) => {
   if (!img && /^mailto:|^tel:/i.test(u)) return u;
   return '';
 };
+// cleans a post's HTML using the lists above
 function sanitize(html) {
   let h = String(html || '').replace(/<!--[\s\S]*?-->/g, '').replace(DROP, '');
   h = h.replace(/<\/?(script|style|iframe|object|embed|noscript|template|svg|math)\b[^>]*>/gi, '');
@@ -73,6 +80,7 @@ function inline(s) {
     .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, (m, a, b) => `<strong>${a || b}</strong>`)
     .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
 }
+// small Markdown converter, for tools that send posts in Markdown instead of HTML
 function markdown(md) {
   const lines = String(md || '').replace(/\r\n?/g, '\n').split('\n'), out = [];
   let para = [], list = null, quote = [], code = null;
@@ -100,6 +108,7 @@ function markdown(md) {
 /* ---------- posts ---------- */
 const str = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').trim().slice(0, max);
 /* one language block from user/AI input: {title, desc, alt, html | markdown} */
+// one language of a post (title, description, image alt text, body) - cleaned and trimmed to safe lengths
 function langBlock(x) {
   if (!x || typeof x !== 'object') return null;
   const html = x.markdown != null && x.html == null ? markdown(str(x.markdown, 400000)) : str(x.html, 600000);
@@ -111,6 +120,7 @@ const list = () => fs.readdirSync(POSTS).filter(f => f.endsWith('.json')).map(f 
   try { return JSON.parse(fs.readFileSync(path.join(POSTS, f), 'utf8')); } catch (e) { return null; }
 }).filter(Boolean).sort((a, b) => String(b.updated).localeCompare(String(a.updated)));
 const get = slug => validSlug(slug) && fs.existsSync(file(slug)) ? JSON.parse(fs.readFileSync(file(slug), 'utf8')) : null;
+// saves a post to data/posts/<slug>.json
 function save(p) {
   const tmp = file(p.slug) + '.' + crypto.randomBytes(4).toString('hex') + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(p, null, 1)); fs.renameSync(tmp, file(p.slug));
@@ -172,4 +182,5 @@ function saveImage(buf, name) {
   return {file: fn, path: '/img/blog/' + fn};
 }
 
+// what the server and the build use from here
 module.exports = {RESERVED, DATA, POSTS, UPLOADS, list, get, save, remove, upsert, draftCopy, slugify, validSlug, sanitize, markdown, saveImage, MAX_IMG};

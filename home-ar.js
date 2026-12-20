@@ -1,9 +1,11 @@
 // HOME (Arabic) — /ar/ — same structure as home.js, RTL, Dubai font
+// Arabic home page, written by hand (not auto-translated). Keep it in step with home.js.
 const fs = require('fs'), path = require('path');
 const L = require('./lib');
 const {ico, tickSvg, arrowSvg, shead} = L;
 const posts = require('./posts');
 
+// page settings
 const home = {
   slug: '', lang: 'ar', scripts: ['loader', 'globe'],
   title: 'سيرفرات قوية في 6 دول حول العالم | 99CloudTech',
@@ -16,9 +18,12 @@ const home = {
     sameAs: ['https://www.linkedin.com/company/99cloudtech', 'https://www.facebook.com/99cloudtech/', 'https://twitter.com/99cloudtech/']}
 };
 
+// a list line with a blue check mark
 const check = t => `<li><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="10" fill="#E3EEFF"/><path d="m6 10.5 2.6 2.5L14 7.5" fill="none" stroke="#1A6BDE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${t}</li>`;
 
+// Same lists as home.js but in Arabic, then the page itself.
 const body = c => {
+  // service cards
   const SVC = [
     {k: 'السيرفرات المخصصة', ic: 'server', p: 'سيرفرات Bare Metal بمعالجات Intel Xeon داخل مصر، وسيرفرات مخصصة قوية في أمريكا وألمانيا وفرنسا وفنلندا. Intel – AMD – ARM.', links: [['داخل مصر', 'dedicated-servers-in-egypt'], ['حول العالم', 'dedicated-servers-global']], big: 1},
     {k: 'الاستضافة السحابية', ic: 'cloud', p: 'سحابة عالية الإتاحة داخل مصر، وسيرفرات سحابية في ألمانيا وفنلندا وأمريكا مع أكثر من 30 تطبيقًا جاهزًا للتثبيت.', links: [['سحابة مصر', 'cloud-hosting-in-egypt'], ['السحابة العالمية', 'cloud-hosting']]},
@@ -27,6 +32,7 @@ const body = c => {
     {k: 'SIP Trunk (VoIP)', ic: 'phone', p: 'أرقام DID مصرية وجلسات مكالمات قابلة للتوسع لسنترال PBX الخاص بك، مستضافة داخل مصر.', links: [['SIP Trunk مصر', 'sip-trunk-in-egypt']]},
     {k: 'أجهزة السيرفرات', ic: 'box', p: 'شراء أو تأجير سيرفرات HPE وDell أصلية وأجهزة شبكات وكبائن 42U، مع التسليم خلال 3 أيام عمل.', links: [['أجهزة السيرفرات', 'servers-hardware-in-egypt']]}
   ];
+  // "How we work" steps
   const STEPS = [
     ['التخطيط', 'sliders', 'يساعدك خبراؤنا على اختيار الباقة المثالية لاحتياجاتك، سواء كان موقعًا واحدًا عالي الأداء أو مجموعة كاملة من المواقع.'],
     ['التنفيذ', 'truck', 'نجهّز الإعدادات المطلوبة ونسلّمك عدد السيرفرات الذي تحتاجه خلال 3 أيام عمل فقط.'],
@@ -34,6 +40,7 @@ const body = c => {
     ['الإيقاف', 'power', 'عندما تخرج السيرفرات من الخدمة، نتولى نحن إيقاف الأجهزة القديمة وتفكيكها.'],
     ['إعادة التدوير', 'recycle', 'إعادة تدوير صديقة للبيئة، مع ثقة كاملة بأن كل الأجهزة الحاملة للبيانات تم مسحها بالطريقة الصحيحة.']
   ];
+  // partner names in the scrolling strip
   const PARTNERS = ['HPE', 'Dell', 'Arista', 'Aruba Networks', 'Vodafone', 'Orange', 'TE Data', 'Etisalat', 'Noor', 'Raya Data Center', 'VMware', 'Proxmox', 'OpenStack', 'cPanel', 'Plesk'];
   return `<section class="hero home" id="top">
   <div class="wrap">

@@ -1,16 +1,25 @@
 // Home, VDS Egypt, Dedicated Egypt, Dedicated Global
+// How every page file works:
+//   - a settings object: slug (the page address), title + desc (fallback if seo.js has nothing), scripts to load
+//   - a Body function that returns the page HTML, mostly built from the helpers in lib.js
+//   - module.exports at the bottom lists the [settings, Body] pairs that get built
+// The Arabic copy is made automatically from the English text, so after changing a sentence here,
+// run the build and check i18n/todo.json for anything that needs a new Arabic line.
 const fs = require('fs'), path = require('path');
 const L = require('./lib');
 const {STORE, ico, win, tickSvg, arrowSvg, phero, shead, feats, mini, faq, band, cta, contactSection, techFeatures, connectivity, filterBar, otherServices} = L;
+// folder of this file (used to read loader.html)
 const SRC = __dirname;
 
 /* ======================= HOME ======================= */
+// Old English home page. Not built anymore (home.js is the live one) - kept only for reference.
 const home = {
   slug: '', title: 'Powerful Servers in 6 countries around the world | 99CloudTech',
   desc: '99Cloudtech is providing powerful dedicated servers in 5 countries around the world, USA, Germany, France, Finland and Egypt. Ask for our free trials.',
   loader: fs.readFileSync(path.join(SRC, 'loader.html'), 'utf8').replace('VDS servers · Egypt', 'Servers in 6 countries'),
   jsonld: {'@context': 'https://schema.org', '@type': 'Organization', name: '99CloudTech', url: 'https://99cloudtech.com/', logo: 'https://99cloudtech.com/img/logo.png', email: 'support@99cloudtech.com', telephone: '+20 109 733 9949', sameAs: ['https://www.linkedin.com/company/99cloudtech', 'https://www.facebook.com/99cloudtech/', 'https://twitter.com/99cloudtech/']}
 };
+// the six countries line reused in a few places
 const LOC6 = 'Egypt – USA – Germany – France – Finland – Singapore.';
 const homeBody = c => {
   const svc = [
@@ -108,8 +117,11 @@ ${cta({h: 'Not sure which server <span style="color:var(--blue)">fits your proje
 };
 
 /* ======================= VDS EGYPT ======================= */
+// VPS / VDS in Egypt page. scripts: ['server'] loads the animated server drawing in the hero.
 const vds = {slug: 'powerful-vds-in-egypt', scripts: ['server'], title: 'Buy Egypt VDS | Powerful SSD VDS in Egypt | 99CloudTech',
   desc: "Buy Egypt VDS. 99cloudtech provides powerful and flexible VDS hosting solution if you want to get near to 100M potential users for your websites, Apps and games. Buy Egypt VDS hosting from 99Cloudtech today to boost your online project's performance in 2024."};
+// The four plan cards. os/type drive the filter buttons, slug is the product in the store (see STORE_ITEMS in lib.js),
+// pop: 1 marks the "most popular" card, img is the logo shown on the card.
 const vdsBody = c => {
   const plans = [
     {os: 'linux', type: 'vps', h: 'Shared vCPU ( Linux )', sub: 'Linux virtual private server (VPS)', img: 'Linux_distro_logos_and_Tux.svg.png', slug: 'vps-eg-linux-1'},
@@ -197,6 +209,9 @@ ${contactSection(c, {h: 'Have more questions about buying <span class="hl">VDS s
 /* ======================= DEDICATED EGYPT ======================= */
 const dedEg = {slug: 'dedicated-servers-in-egypt', title: 'Get Powerful Dedicated servers in Egypt | 99CloudTech',
   desc: "Whichever you decide, it's all yours with dedicated servers in Egypt. No sharing, no competition, and no restrictions."};
+// Dedicated servers in Egypt - one line per server.
+// n = name, cpu, v = vCPU count, ram, egp/usd = prices (not shown on the site right now), u = store group/product.
+// To add a server: copy a line, change the values, and make sure its product slug is in STORE_ITEMS.
 const DED_EG = [
   {fam: 'sky', n: 'EGY S128', cpu: '2 X Intel Xeon Processor 6138 Skylake', v: 80, ram: '128 GB', egp: '34,950', usd: '699', u: 'dedicated-server-egypt/egy-s128'},
   {fam: 'sky', n: 'EGY S256', cpu: '2 X Intel Xeon Processor 6138 Skylake', v: 80, ram: '256 GB', egp: '36,950', usd: '739', u: 'dedicated-server-egypt/egy-s256'},
@@ -205,6 +220,7 @@ const DED_EG = [
   {fam: 'bdw', n: 'EGY B256', cpu: 'Dual Intel Xeon Processor E5-2680 V4', v: 56, ram: '256 GB', egp: '24,450', usd: '489', u: 'egypt-dedicated-server/egy256', pop: 1},
   {fam: 'bdw', n: 'EGY B512', cpu: 'Dual Intel Xeon Processor E5-2680 V4', v: 56, ram: '512 GB', egp: '26,950', usd: '539', u: 'egypt-dedicated-server/egy512'}
 ];
+// "What's included" cards, shared by both dedicated server pages
 const dedFeatures = (c, what) => feats([
   {ic: 'wrench', h: 'Software Support', p: 'As per your request, we can install and configure any kind of software starting from OS to specialized enterprise SW.'},
   {ic: 'truck', h: 'Fast Delivery', p: 'We can deliver your requested number of servers within only 3 business days. You only need to provide the configuration and we deploy it for you.'},
@@ -216,6 +232,7 @@ const dedFeatures = (c, what) => feats([
   {ic: 'backup', h: 'Backup Servers', p: 'All dedicated servers in Egypt are backed up by other standby servers to be able to quickly replace any faulty server for critical applications.'},
   {ic: 'disk', h: 'Storage Upgrades', p: 'You may request to update / replace storage disks in any of your dedicated servers in Egypt, and we shall buy and install them for you.'}
 ]);
+// Page order: hero, plan cards, features, technical table, connectivity, FAQ, contact form.
 const dedEgBody = c => `${phero(c, {crumbs: [['Dedicated servers in Egypt']], eyebrow: 'Dedicated servers in Egypt', badge: 'Egypt',
     h1: '99CloudTech provides Dedicated Bare Metal servers in Egypt with', rotate: ['INTEL XEON', 'Best Pricing', 'Flexible Specs', 'Quick Provisioning', 'Fast Connectivity'],
     lede: "99CloudTech rents dedicated bare metal servers in Egypt with Intel Xeon processors, flexible specs and fast local connectivity. Each server is yours alone, with no sharing and no restrictions, provisioned quickly and paid in EGP or USD. Our team in Cairo supports you 24/7, with smart hands in the data center.", ctas: [['Plans', '#plans-gen10'], ['Contact us', '#contact']],
@@ -273,6 +290,8 @@ ${contactSection(c, {h: 'Contact us', p: 'Our professionals can provide you with
 /* ======================= DEDICATED GLOBAL ======================= */
 const dedGl = {slug: 'dedicated-servers-global', title: 'Powerful Dedicated servers with SSD | 99CloudTech',
   desc: 'A website hosting environment that offers the maximum level of resource allocation, privacy, and control is called dedicated hosting. Users of dedicated'};
+// Dedicated servers worldwide - one row per server:
+// [name, RAM, CPU, disks, port speed, price, price, store product slug]
 const DG = [
   ['DS0160 OX', '16 GB DDR3', 'Intel Core i5-750 – 2.67GHz / 3.20GHz Turbo – 4 Cores / 4 threads', '1 x 2 TB HDD SATA', '100 Mbps', '32.7', '32.7', 'ds0160-ox'],
   ['DS0162 OX', '16 GB DDR3', 'Intel Core i7-4790K – 4.00GHz / 4.40GHz Turbo – 4 Cores / 8 threads', '1 x 240 GB SSD SATA', '100 Mbps', '51.3', '51.3', 'ds0162-ox'],
@@ -292,8 +311,10 @@ const DG = [
   ['DS2560 HX', '256 GB DDR4', 'Intel Xeon E5-1650v3 – 3.50GHz / 3.80GHz Turbo – 6 Cores / 12 threads', '2 x 480 GB Datacenter SSD<br>2 x 4.0 TB Enterprise HDD', '1 Gbps', '243.0', '10', 'ds2560-hx'],
   ['DS5120 HX', '512 GB DDR4', 'AMD EPYC 7401P – 2.00GHz / 3.00GHz Turbo – 24 Cores / 48 threads', '2 x 960 GB Datacenter SSD', '1 Gbps', '299.8', '10', 'ds5120-hx']
 ];
+// these two put each server in a RAM / disk bucket for the filter buttons
 const ramKey = r => { const g = parseInt(r); return g <= 16 ? 'r16' : g <= 32 ? 'r32' : g <= 64 ? 'r64' : g <= 128 ? 'r128' : 'r256'; };
 const diskKey = d => /SSD/i.test(d) && /HDD/i.test(d) ? 'ssd hdd' : /SSD/i.test(d) ? 'ssd' : 'hdd';
+// Page order: hero, filters + server table, features, technical table, FAQ, contact form.
 const dedGlBody = c => `${phero(c, {crumbs: [['Dedicated Servers Global']], eyebrow: 'Dedicated servers', badge: 'Global',
     h1: 'Dedicated Servers.', rotate: ['Powerful Specs.', 'Less Cost.', 'Multiple IPs.'],
     lede: 'Unable to decide? Let us assist you in selecting the ideal hosting package. (Call us - Chat with us - Submit a ticket)',
@@ -354,4 +375,5 @@ ${band({h: '24/7 support for dedicated hosting', p: 'Let us help you choose the 
 
 ${contactSection(c, {h: 'Do you still have concerns about <span class="hl">dedicated hosting?</span>', p: 'Our professionals can provide you any information you want and assist you in selecting the ideal plan for your requirements.', subject: 'Dedicated servers global'})}`;
 
+// pages this file builds (the old home isn't in the list on purpose)
 module.exports = [[vds, vdsBody], [dedEg, dedEgBody], [dedGl, dedGlBody]];

@@ -1,7 +1,15 @@
 {
+// site.js - everything that moves or reacts on the pages: menu, dropdowns, animations, filters, tabs,
+// forms, dark mode. It runs on every page.
+// Note: lines that are only a comment get removed when the site is built, so feel free to write notes here.
+// 
+// $('.x') = first match, $$('.x') = all matches (as a normal array)
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// true when the visitor asked their device for less motion - we skip animations then
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// are we on an Arabic page?
 const AR = document.documentElement.lang === 'ar';
+// Text this script writes into the page (button labels, form messages). Arabic first, English below.
 const T = AR ? {
   open: 'فتح القائمة', close: 'إغلاق القائمة',
   all: (n, noun) => `عرض جميع ${noun} (${n})`, some: (n, t) => `عرض ${n} من أصل ${t}`,
@@ -22,11 +30,14 @@ const T = AR ? {
 
 /* ---------- nav ---------- */
 const nav = $('#nav');
+// header gets a solid background once you scroll a bit
 const onScroll = () => nav.classList.toggle('solid', scrollY > 10);
 addEventListener('scroll', onScroll, {passive: true}); requestAnimationFrame(onScroll);
+// mobile menu open / close
 const burger = $('#burger'), mnav = $('#mnav');
 const setMenu = o => { burger.setAttribute('aria-expanded', o); burger.setAttribute('aria-label', o ? T.close : T.open); mnav.classList.toggle('open', o); };
 burger.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
+// close the mobile menu after tapping a link
 $$('#mnav a').forEach(a => a.addEventListener('click', () => setMenu(false)));
 
 /* dropdowns: click/Enter toggles, hover opens on fine pointers, Esc and outside click close */
@@ -46,6 +57,7 @@ dds.forEach(d => {
 document.addEventListener('click', e => { if (!e.target.closest('.dd')) closeAll(); });
 
 /* ---------- reveal + count-up ---------- */
+// numbers with data-count="500" count up from 0 when they come into view
 const countUp = el => {
   const end = +el.dataset.count, t0 = performance.now(), D = 1500;
   if (reduce) { el.textContent = end.toLocaleString('en-US'); return; }
@@ -54,12 +66,14 @@ const countUp = el => {
 };
 /* content already on screen when the page opens is shown at once (no animation delays the first paint);
    content further down slides in as it scrolls into view */
+// sections with class "rv" fade/slide in when they scroll into view
 const seen = new WeakSet();
 const io = new IntersectionObserver(es => es.forEach(e => {
   const first = !seen.has(e.target); seen.add(e.target);
   if (!e.isIntersecting) return;
   e.target.classList.add('in'); if (first) e.target.classList.add('now'); e.target.querySelectorAll('[data-count]').forEach(countUp); io.unobserve(e.target);
 }), {rootMargin: '0px 0px -6% 0px'});
+// the intro animation calls this when it's done so the hero text appears right after
 window.__heroIn = () => requestAnimationFrame(() => $$('.hero .rv,.phero .rv').forEach(el => el.classList.add('in')));
 $$('.rv').forEach(el => { if (!el.closest('.hero,.phero')) io.observe(el); });
 if (!$('#loader')) $$('.hero .rv,.phero .rv').forEach(el => el.classList.add('in', 'now'));
@@ -67,6 +81,7 @@ const cio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersectin
 $$('[data-count]').forEach(el => { if (!el.closest('.rv')) cio.observe(el); });
 
 /* ---------- floating cards parallax (home hero) ---------- */
+// the floating cards in the home hero follow the mouse a little
 const floats = $$('.float');
 if (floats.length && !reduce) addEventListener('pointermove', e => {
   const nx = e.clientX / innerWidth - .5, ny = e.clientY / innerHeight - .5;
@@ -74,6 +89,7 @@ if (floats.length && !reduce) addEventListener('pointermove', e => {
 }, {passive: true});
 
 /* ---------- rotating words in page heroes ---------- */
+// words in a title that swap every few seconds
 $$('.rot').forEach(r => {
   const w = $$('span', r); if (w.length < 2 || reduce) return;
   let i = 0;
@@ -87,6 +103,8 @@ $$('.rot').forEach(r => {
 /* ---------- filters (cards or table rows) ----------
    <div class="filters" data-for="#list" data-noun="plans"> .toggle[data-key] > button[data-v]
    items: [data-key-name="value value2"] inside #list, marked with [data-item] */
+// Filter buttons above plan lists. Each plan has data-cpu="..." etc. and is hidden when it doesn't match.
+// The count ("12 plans") and the reset button update as you click.
 $$('.filters[data-for]').forEach(box => {
   const list = $(box.dataset.for), items = $$('[data-item]', list), groups = $$('.toggle[data-key]', box);
   const count = $('.fcount', box), reset = $('.freset', box), noun = box.dataset.noun || 'plans';
@@ -113,6 +131,7 @@ $$('.filters[data-for]').forEach(box => {
 });
 
 /* ---------- tabs ---------- */
+// tabs: click or arrow keys to switch, works with screen readers too
 $$('[role="tablist"]').forEach(tl => {
   const tabs = $$('[role="tab"]', tl);
   const select = (t, focus) => {
@@ -132,6 +151,8 @@ $$('[role="tablist"]').forEach(tl => {
 });
 
 /* ---------- "I'm not a robot" (Google reCAPTCHA v2): loaded when a form comes near the screen ---------- */
+// The reCAPTCHA script from Google is heavy, so we only load it when a form is close to the screen
+// (or when someone clicks into a field). Each box remembers its own widget id in capId.
 const caps = $$('.g-recaptcha');
 const capId = new Map();
 const theme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
@@ -144,8 +165,11 @@ if (caps.length) {
 }
 
 /* ---------- forms: validate, then send by e-mail (or to data-endpoint if set) ---------- */
+// Contact / quote forms: check each field, make sure the reCAPTCHA box is ticked, then send.
+// If the server isn't there (e.g. GitHub Pages) it opens the visitor's email app with the message filled in instead.
 $$('form.lead').forEach(form => {
   const status = $('.status', form), send = $('button[type="submit"]', form), label = send.firstChild.textContent;
+  // what counts as a valid name / email / phone
   const rules = {
     req: v => v.trim() ? '' : T.req,
     email: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) ? '' : T.email,
@@ -193,9 +217,11 @@ $$('form.lead').forEach(form => {
 });
 
 /* plan buttons that point at the form preselect its "interest" list */
+// a "Contact sales" button on a plan card fills in that plan in the form's "Interested in" list
 $$('[data-plan]').forEach(a => a.addEventListener('click', () => { const s = $('form.lead select[name="Interested in"]'); if (s) s.value = a.dataset.plan; }));
 
 /* ---------- legal page: highlight the section in view ---------- */
+// terms page: the side menu highlights the section you're reading
 const toc = $$('.legal .toc a');
 if (toc.length) {
   const map = new Map(toc.map(a => [document.getElementById(a.hash.slice(1)), a]));
@@ -206,12 +232,14 @@ if (toc.length) {
 
 /* ---------- liquid glass: specular light follows the pointer ---------- */
 {
+  // the soft light spot on glass cards that follows the mouse (desktop only)
   const sel = '.badge,.float,.stat,.plan,.feat,.step,.faq details,.cta,.ccard,form,.nav .wrap';
   document.querySelectorAll(sel).forEach(el => { el.classList.add('glassy'); el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(); el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px'); }, {passive: true}); });
 }
 
 /* ---------- circle cursor ---------- */
 {
+  // the round cursor that trails the mouse (desktop only)
   const cur = document.querySelector('.cursor');
   if (cur && matchMedia('(hover: hover) and (pointer: fine)').matches) {
     document.documentElement.classList.add('cur');
@@ -235,6 +263,7 @@ if (toc.length) {
    Displacement-map technique adapted from nikdelvin/liquid-glass
    (MIT License, Copyright (c) 2025 Nikita Stadnik). */
 {
+  // only turn the effect on in browsers that support it, and not if the visitor asked for less transparency
   const t = document.createElement('div'); t.style.cssText = 'backdrop-filter:url(#t)';
   const ok = /url\(/.test(t.style.backdropFilter) && !matchMedia('(prefers-reduced-transparency: reduce)').matches;
   if (ok) {
@@ -273,6 +302,7 @@ if (toc.length) {
 
 /* ---------- light / dark theme switch ---------- */
 (() => {
+  // Dark / light switch. The choice is saved in the browser so it sticks on the next visit.
   const root = document.documentElement, btns = [...document.querySelectorAll('.theme-t, .mtheme')], sys = matchMedia('(prefers-color-scheme: dark)');
   const show = () => btns.forEach(b => b.setAttribute('aria-pressed', String(root.dataset.theme === 'dark')));
   const set = (t, save) => {
@@ -288,6 +318,8 @@ if (toc.length) {
 
 /* ---------- device cache (sw.js at the site root, next to assets/) ---------- */
 (() => {
+  // Registers sw.js, which keeps a copy of the site's files on the device so repeat visits load faster.
+  // It always checks the network first, so new changes show up right away.
   const me = document.currentScript;
   if (!('serviceWorker' in navigator) || !me || !(location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) return;
   const url = new URL('../sw.js', me.src);
