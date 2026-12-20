@@ -18,9 +18,11 @@ const ADMIN_DIR = path.join(__dirname, 'admin');
    The secret comes from data/config.json ("recaptchaSecret") or RECAPTCHA_SECRET. Without one, Google's public
    test secret is used, which matches the test key the site ships with. */
 const TEST_SECRET = '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe';
+let warnedSecret = false;
 async function robotCheck(token, from) {
   if (!token || token.length > 4000) return false;
-  const secret = readConfig().recaptchaSecret || process.env.RECAPTCHA_SECRET || TEST_SECRET;
+  const secret = readConfig().recaptchaSecret || process.env.RECAPTCHA_SECRET;
+  if (!secret) { if (!warnedSecret) { warnedSecret = true; console.warn('! recaptchaSecret is not set in data/config.json: the "I\'m not a robot" answer is only checked in the browser'); } return true; }
   try {
     const r = await fetch('https://www.google.com/recaptcha/api/siteverify', {method: 'POST', body: new URLSearchParams({secret, response: token, remoteip: from}), signal: AbortSignal.timeout(8000)});
     return (await r.json()).success === true;
@@ -35,6 +37,23 @@ const sha = s => crypto.createHash('sha256').update(s).digest('hex');
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 if (!readConfig().pwHash) console.warn('! No admin password yet. Run: node server/setup.js --password "<strong password>"');
 
+/* ---------- security log: failed logins, lockouts, refused requests, server errors ----------
+   One line per event in DATA_DIR/security.log (no passwords, keys or form contents), kept to the last 2000 lines.
+   Repeated failures raise an ALERT line in the server log and a warning in the dashboard. */
+const SECLOG = path.join(store.DATA, 'security.log');
+const events = []; // recent events in memory, for the dashboard warning
+function secLog(type, req, detail = '') {
+  const e = {t: new Date().toISOString(), type, ip: req ? ip(req) : '', path: req ? String(req.url || '').split('?')[0].slice(0, 120) : '', detail: String(detail).slice(0, 160)};
+  events.push(e); if (events.length > 500) events.shift();
+  try {
+    fs.appendFileSync(SECLOG, JSON.stringify(e) + '\n', {mode: 0o600});
+    if (Math.random() < 0.02) { const lines = fs.readFileSync(SECLOG, 'utf8').trim().split('\n'); if (lines.length > 2000) fs.writeFileSync(SECLOG, lines.slice(-2000).join('\n') + '\n'); }
+  } catch (x) {}
+  const recent = events.filter(x => x.type === type && Date.now() - Date.parse(x.t) < 3600e3).length;
+  if (recent === 5 || recent === 20 || recent === 100) console.warn(`ALERT security: ${recent} "${type}" events in the last hour (latest from ${e.ip})`);
+}
+const alerts = () => { const since = Date.now() - 24 * 3600e3, r = events.filter(x => Date.parse(x.t) > since); return {failedLogins: r.filter(x => x.type === 'login-failed').length, lockouts: r.filter(x => x.type === 'login-locked').length, refused: r.filter(x => x.type === 'forbidden' || x.type === 'api-bad-key').length}; };
+
 /* ---------- sessions & rate limits (in memory) ---------- */
 const sessions = new Map(); const SESSION_MS = 12 * 3600e3;
 const drafts = new Map(); // unsaved previews: token -> {post, exp}
@@ -43,6 +62,7 @@ function limited(key, max, windowMs) {
   const now = Date.now(), h = (hits.get(key) || []).filter(t => now - t < windowMs);
   h.push(now); hits.set(key, h); return h.length > max;
 }
+const over = (key, max, windowMs) => (hits.get(key) || []).filter(t => Date.now() - t < windowMs).length >= max; // read only
 setInterval(() => { const now = Date.now(); for (const [k, s] of sessions) if (s.exp < now) sessions.delete(k); for (const [k, h] of hits) if (!h.some(t => now - t < 3600e3)) hits.delete(k); for (const [k, d] of drafts) if (d.exp < now) drafts.delete(k); }, 600e3).unref();
 const ip = req => (TRUST_PROXY && String(req.headers['x-forwarded-for'] || '').split(',').pop().trim()) || req.socket.remoteAddress || '';
 const sameOrigin = req => { const o = req.headers.origin || req.headers.referer; if (!o) return false; try { return new URL(o).host === req.headers.host; } catch (e) { return false; } };
@@ -57,7 +77,7 @@ function session(req) {
 /* ---------- responses ---------- */
 const SEC = {'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN',
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()', 'Cross-Origin-Opener-Policy': 'same-origin',
-  'Content-Security-Policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' mailto:"};
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://www.google.com https://recaptcha.google.com; connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' mailto:"};
 const ADMIN_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'";
 const keep = (res, h) => { for (const k of Object.keys(h)) if (res.hasHeader(k)) delete h[k]; return h; };
 function send(res, code, body, type = 'text/plain; charset=utf-8', extra = {}) {
@@ -199,6 +219,7 @@ async function adminApi(req, res, parts, s) {
   if (what === 'leads' && slug && M === 'DELETE') { leads.remove(slug); return json(res, 200, {deleted: slug}); }
   if (what === 'keys' && M === 'GET') return json(res, 200, {keys: (readConfig().keys || []).map(({hash, ...k}) => k)});
   if (what === 'keys' && M === 'POST') {
+    secLog('api-key-created', req);
     const b = await readJson(req), c = readConfig(), raw = 'nct_' + crypto.randomBytes(24).toString('base64url');
     const k = {id: crypto.randomBytes(6).toString('hex'), name: String(b.name || 'API').slice(0, 60), prefix: raw.slice(0, 8), hash: sha(raw), created: new Date().toISOString(), lastUsed: null};
     c.keys = [...(c.keys || []), k]; writeConfig(c);
@@ -208,9 +229,12 @@ async function adminApi(req, res, parts, s) {
   if (what === 'password' && M === 'POST') {
     const b = await readJson(req), c = readConfig();
     if (!same(hashPw(String(b.current || ''), c.pwSalt), c.pwHash)) return fail(res, 400, 'current password is wrong');
-    if (String(b.next || '').length < 10) return fail(res, 400, 'the new password must be at least 10 characters');
+    const nx = String(b.next || '');
+    if (nx.length < 12 || nx.length > 200) return fail(res, 400, 'the new password must be at least 12 characters');
+    if (/^(.)\1+$/.test(nx) || new Set(nx).size < 6 || /^(password|qwerty|123456|admin|99cloudtech)/i.test(nx)) return fail(res, 400, 'this password is too easy to guess');
     c.pwSalt = crypto.randomBytes(16).toString('hex'); c.pwHash = hashPw(String(b.next), c.pwSalt); writeConfig(c);
     for (const [t, x] of sessions) if (x !== s) sessions.delete(t);
+    secLog('password-changed', req);
     return json(res, 200, {ok: true});
   }
   return fail(res, 404, 'unknown admin endpoint');
@@ -220,8 +244,9 @@ async function publicApi(req, res, parts) {
   const [, , , what, slug] = parts; // /api/v1/<what>/<slug>
   const M = req.method;
   if (what === 'openapi.json' && M === 'GET') return json(res, 200, openapi(req));
+  if (over('apibad:' + ip(req), 20, 10 * 60e3)) return fail(res, 429, 'too many requests with a wrong API key, try again later');
   const key = apiKey(req);
-  if (!key) return fail(res, 401, 'missing or invalid API key (send header  Authorization: Bearer <key>)');
+  if (!key) { limited('apibad:' + ip(req), 20, 10 * 60e3); secLog('api-bad-key', req); return fail(res, 401, 'missing or invalid API key (send header  Authorization: Bearer <key>)'); }
   if (limited('key:' + key.id, 60, 60e3)) return fail(res, 429, 'too many requests, slow down (60 per minute)');
   if (what === 'posts' && !slug && M === 'GET') return json(res, 200, {posts: store.list().map(summary)});
   if (what === 'posts' && !slug && M === 'POST') {
@@ -265,21 +290,21 @@ const server = http.createServer(async (req, res) => {
       if (!pathname.startsWith('/admin/preview/')) res.setHeader('Content-Security-Policy', ADMIN_CSP);
       res.setHeader('X-Frame-Options', 'DENY');
       if (pathname === '/admin/api/login' && req.method === 'POST') {
-        if (limited('login:' + ip(req), 8, 15 * 60e3) || limited('login:all', 60, 15 * 60e3)) return fail(res, 429, 'too many attempts — wait 15 minutes');
-        if (!sameOrigin(req)) return fail(res, 403, 'forbidden');
+        if (limited('login:' + ip(req), 8, 15 * 60e3) || limited('login:all', 60, 15 * 60e3)) { secLog('login-locked', req); return fail(res, 429, 'too many attempts — wait 15 minutes'); }
+        if (!sameOrigin(req)) { secLog('forbidden', req, 'login from another site'); return fail(res, 403, 'forbidden'); }
         const b = await readJson(req, 4096), c = readConfig();
         if (!c.pwHash) return fail(res, 503, 'no admin password set — run: node server/setup.js --password "..."');
-        if (!same(hashPw(String(b.password || '').slice(0, 200), c.pwSalt), c.pwHash)) { await new Promise(r => setTimeout(r, 600)); return fail(res, 401, 'wrong password'); }
-        const t = crypto.randomBytes(32).toString('base64url'); sessions.set(t, {exp: Date.now() + SESSION_MS});
+        if (!same(hashPw(String(b.password || '').slice(0, 200), c.pwSalt), c.pwHash)) { secLog('login-failed', req); await new Promise(r => setTimeout(r, 600)); return fail(res, 401, 'wrong password'); }
+        const t = crypto.randomBytes(32).toString('base64url'); sessions.set(t, {exp: Date.now() + SESSION_MS}); secLog('login-ok', req);
         return json(res, 200, {ok: true}, {'Set-Cookie': `sid=${t}; Path=/admin; HttpOnly; SameSite=Strict; Max-Age=${SESSION_MS / 1000}${isHttps(req) ? '; Secure' : ''}`});
       }
       if (pathname.startsWith('/admin/api/') || pathname.startsWith('/admin/preview/')) {
         const s = session(req);
         if (!s) return fail(res, 401, 'login required');
         // state-changing requests must come from the dashboard script (custom header = no cross-site forms)
-        if (req.method !== 'GET' && (req.headers['x-admin'] !== '1' || !sameOrigin(req))) return fail(res, 403, 'forbidden');
+        if (req.method !== 'GET' && (req.headers['x-admin'] !== '1' || !sameOrigin(req))) { secLog('forbidden', req, 'admin change without dashboard header'); return fail(res, 403, 'forbidden'); }
         if (pathname === '/admin/api/logout') { sessions.delete(cookies(req).sid); return json(res, 200, {ok: true}, {'Set-Cookie': 'sid=; Path=/admin; Max-Age=0'}); }
-        if (pathname === '/admin/api/me') return json(res, 200, {ok: true});
+        if (pathname === '/admin/api/me') return json(res, 200, {ok: true, alerts: alerts()});
         if (pathname === '/admin/api/preview' && req.method === 'POST') {
           const b = await readJson(req), r = store.draftCopy(b.slug && store.get(b.slug), b);
           if (r.error) return fail(res, 400, r.error);
@@ -332,7 +357,7 @@ const server = http.createServer(async (req, res) => {
     return send(res, 404, fs.existsSync(nf) ? fs.readFileSync(nf) : 'Not found', 'text/html; charset=utf-8');
   } catch (e) {
     if (!res.headersSent) fail(res, e.code >= 400 && e.code < 500 ? e.code : 500, e.code >= 400 && e.code < 500 ? e.message : 'server error');
-    if (!(e.code >= 400 && e.code < 500)) console.error(e);
+    if (!(e.code >= 400 && e.code < 500)) { console.error(e); secLog('server-error', req, e.message); }
   }
 });
 

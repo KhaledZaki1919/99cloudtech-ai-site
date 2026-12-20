@@ -31,6 +31,11 @@ fs.writeFileSync(path.join(D, 'admin.js'), must(fs.readFileSync(path.join(ADMIN,
 
 /* the page: GitHub sign-in instead of the password, no server-only sections, paths under the site's sub-folder */
 let h = fs.readFileSync(path.join(ADMIN, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+/* GitHub Pages cannot send headers, so the security policy goes in a meta tag: scripts only from this folder,
+   network only to the GitHub API, so a stolen-token script has nowhere to load from or send to */
+h = must(h, '<meta charset="utf-8">', `<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://raw.githubusercontent.com; font-src 'self'; connect-src https://api.github.com; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="no-referrer">`);
 h = must(h, '"/img/', '"../img/');
 h = must(h, 'href="/" target="_blank"', 'href="../" target="_blank"');
 h = must(h, '<p class="muted">سجّل الدخول لإدارة مقالات الموقع.</p>', '<p class="muted">سجّل الدخول بمفتاح GitHub عشان تكتب وتنشر مقالات الموقع.</p>');

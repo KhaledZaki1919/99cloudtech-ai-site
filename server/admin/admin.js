@@ -24,7 +24,7 @@ async function api(method, url, body, raw) {
 const MSG = {
   'wrong password': 'كلمة المرور غير صحيحة.', 'too many attempts — wait 15 minutes': 'محاولات كثيرة. انتظر 15 دقيقة ثم حاول مرة أخرى.',
   'en.title is required': 'العنوان الإنجليزي مطلوب.', 'the English title and text are required before publishing': 'لازم يكون فيه عنوان ونص بالإنجليزي قبل النشر.',
-  'current password is wrong': 'كلمة المرور الحالية غير صحيحة.', 'the new password must be at least 10 characters': 'كلمة المرور الجديدة لازم تكون 10 حروف على الأقل.',
+  'current password is wrong': 'كلمة المرور الحالية غير صحيحة.', 'the new password must be at least 12 characters': 'كلمة المرور الجديدة لازم تكون 12 حرف على الأقل.', 'this password is too easy to guess': 'كلمة المرور دي سهل تتخمّن. استخدم جملة طويلة أو حروف وأرقام ورموز مختلفة.',
   'only JPG, PNG, WEBP or GIF images are accepted': 'الصور المقبولة: JPG أو PNG أو WEBP أو GIF فقط.', 'image is larger than 8 MB': 'حجم الصورة أكبر من 8 ميجابايت.',
   'post not found': 'المقال غير موجود.'
 };
@@ -49,7 +49,11 @@ function prompt2(title, label, value = '', dir = 'ltr') {
 
 /* ---------- auth ---------- */
 function showLogin() { $('#shell').hidden = true; $('#login').hidden = false; setTimeout(() => $('#pw').focus(), 50); }
-function showApp() { $('#login').hidden = true; $('#shell').hidden = false; route(); refreshCount(); }
+function showApp(me) {
+  $('#login').hidden = true; $('#shell').hidden = false; route(); refreshCount();
+  const a = me && me.alerts;
+  if (a && (a.failedLogins >= 5 || a.lockouts)) toast(`تنبيه أمان: ${a.failedLogins} محاولة دخول غلط${a.lockouts ? ` و${a.lockouts} مرة اتقفل فيها الدخول` : ''} في آخر 24 ساعة. لو مش إنت، غيّر كلمة المرور.`, true);
+}
 let countTimer;
 async function refreshCount() { clearInterval(countTimer); countTimer = setInterval(refreshCount, 60000); try { const {unread} = await api('GET', '/admin/api/leads/count'); const b = $('#nBadge'); b.hidden = !unread; b.textContent = unread; b.setAttribute('aria-label', unread + ' رسالة جديدة'); } catch (e) {} }
 $('#loginForm').addEventListener('submit', async e => {
@@ -492,7 +496,7 @@ async function settings() {
     <section class="card" style="max-width:520px"><h2 style="font-size:19px;margin-bottom:14px">تغيير كلمة المرور</h2>
       <form id="pf" novalidate>
         <div class="field"><label for="p0">كلمة المرور الحالية</label><input type="password" id="p0" autocomplete="current-password"></div>
-        <div class="field"><label for="p1">كلمة المرور الجديدة</label><input type="password" id="p1" autocomplete="new-password" aria-describedby="p1h"><span class="hint" id="p1h">10 حروف على الأقل.</span></div>
+        <div class="field"><label for="p1">كلمة المرور الجديدة</label><input type="password" id="p1" autocomplete="new-password" aria-describedby="p1h"><span class="hint" id="p1h">12 حرف على الأقل، ويُفضّل جملة طويلة.</span></div>
         <p class="err" id="pe" role="alert"></p>
         <button class="btn primary" type="submit">حفظ</button>
       </form></section>`;
