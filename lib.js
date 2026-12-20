@@ -206,8 +206,8 @@ ${(f => `<link rel="preload" as="style" href="${f}">
 <link rel="stylesheet" href="${c.R}assets/site.css?v=${V}">${c.ar ? `
 <link rel="stylesheet" href="${c.R}assets/ar.css?v=${V}">` : ''}
 ${page.loader ? `<script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('js','loading')</script>` : `<script>document.documentElement.classList.add('js')</script>`}
-${page.jsonld ? `<script type="application/ld+json">${JSON.stringify(page.jsonld)}</script>` : ''}${!page.slug ? `
-<script type="application/ld+json">${JSON.stringify({'@context': 'https://schema.org', '@type': 'WebSite', name: '99CloudTech', url: SITE + '/' + (c.ar ? 'ar/' : ''), inLanguage: c.lang})}</script>` : ''}
+${page.jsonld ? `<script type="application/ld+json">${JSON.stringify(page.jsonld).replace(/</g, '\\u003c')}</script>` : ''}${!page.slug ? `
+<script type="application/ld+json">${JSON.stringify({'@context': 'https://schema.org', '@type': 'WebSite', name: '99CloudTech', url: SITE + '/' + (c.ar ? 'ar/' : ''), inLanguage: c.lang}).replace(/</g, '\\u003c')}</script>` : ''}
 </head>`;
 }
 

@@ -3,6 +3,7 @@ node_modules/
 data/config.json
 data/config.json.bak
 data/leads/
+data/security.log
 data/**/*.tmp
 # old images the site no longer uses
 unused-img/
