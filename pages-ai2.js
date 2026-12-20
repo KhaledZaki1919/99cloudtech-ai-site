@@ -17,7 +17,7 @@ const plans = P => `<div class="plans four">
       ${P.plans.map((p, i) => `<article class="plan${p.tag ? ' pop' : ''} rv" style="--i:${i}">${p.tag ? `<span class="tagp">${p.tag}</span>` : ''}
         <div class="os"><span class="ic ${L.tint(i)}" aria-hidden="true">${ico(p.ic)}</span><div><h3>${p.n}</h3><small>${p.s}</small></div></div>
         <ul>${p.f.map(t => `<li>${tickSvg}${t}</li>`).join('')}</ul>
-        <a class="btn ${p.tag ? 'btn-primary' : 'btn-ghost'}" href="#contact" aria-label="Request a quote for ${p.n}">Request a quote</a></article>`).join('\n      ')}
+        <a class="btn ${p.tag ? 'btn-primary' : 'btn-ghost'}" href="#contact" aria-label="Request a call from Sales: ${p.n}">Request a call from Sales</a></article>`).join('\n      ')}
     </div>`;
 
 const body = P => c => `<section class="phero" id="top">
@@ -38,7 +38,7 @@ const body = P => c => `<section class="phero" id="top">
   <div class="wrap">
     ${shead('Packages', P.plansH, P.plansP, 'h-plans')}
     ${plans(P)}
-    <p class="note rv"><span>Prices depend on your setup. <a href="#contact" style="color:var(--blue);text-decoration:underline">Request a quote</a> and we will reply within one business day.</span></p>
+    <p class="note rv"><span>Prices depend on your setup. <a href="#contact" style="color:var(--blue);text-decoration:underline">Request a call from Sales</a> and we will call you within one business day.</span></p>
   </div>
 </section>
 

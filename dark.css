@@ -112,3 +112,8 @@ html[data-theme="dark"] .av-flow li{background:rgba(255,255,255,.04);border-colo
 html[data-theme="dark"] .av-bar>span{background:rgba(255,255,255,.15)}
 html[data-theme="dark"] .av-bar em{color:#3DDC97}
 html[data-theme="dark"] .av-chat .in p{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.08)}
+
+/* AI agent hosting page */
+html[data-theme="dark"] .ah-tags li{background:rgba(90,150,255,.16);color:#A9C8FF}
+html[data-theme="dark"] .ah-tiles li,html[data-theme="dark"] .ah-model .a{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.1)}
+html[data-theme="dark"] .ah-term{background:#060C1A}
