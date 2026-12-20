@@ -42,6 +42,11 @@
 /* below the full-menu width the bar keeps only the logo, the name and the menu button;
    contact, client login and the theme switch live inside the menu */
 @media (max-width:1199px){.nav-cta .btn,.nav-cta .theme-t{display:none!important}}
+/* "I'm not a robot" box */
+.lead .captcha{grid-column:1/-1;min-height:78px;margin-top:4px}
+.lead .captcha .err{margin:6px 0 0;font-size:13px;color:#C2261B;min-height:0}
+.lead .captcha.bad .g-recaptcha{outline:2px solid #C2261B;outline-offset:2px;border-radius:4px;width:max-content}
+@media (max-width:400px){.lead .captcha .g-recaptcha{transform:scale(.86);transform-origin:0 0}html[dir="rtl"] .lead .captcha .g-recaptcha{transform-origin:100% 0}}
 .mtheme{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:14px var(--pad);border:0;background:none;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-align:start}
 .mtheme svg{width:20px;height:20px;flex:none}
 .mtheme .sun{display:none}

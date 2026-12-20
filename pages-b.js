@@ -31,7 +31,7 @@ const cloudEgBody = c => `${phero(c, {crumbs: [['Cloud Servers in Egypt']], eyeb
     <div class="tbl stack rv" id="cegtable">
       <table>
         <thead><tr><th scope="col">Name</th><th scope="col">vCPU (Intel®)</th><th scope="col">RAM (DDR4)</th><th scope="col">Disk Space</th><th scope="col">Traffic (Per month)</th><th scope="col"><span class="sr">Order</span></th></tr></thead>
-        <tbody>${CEG.map(r => `<tr data-item data-v="${vKey(r[3])}"><td class="name">${r[0]}</td><td class="num" data-l="vCPU (Intel®)">${r[3]}</td><td class="num" data-l="RAM (DDR4)">${r[4]}</td><td class="num" data-l="Disk Space">${r[5]}</td><td class="num" data-l="Traffic (Per month)">${r[6]}</td><td class="act"><a class="btn btn-primary" href="#contact">Request a quote</a></td></tr>`).join('')}</tbody>
+        <tbody>${CEG.map(r => `<tr data-item data-v="${vKey(r[3])}"><td class="name">${r[0]}</td><td class="num" data-l="vCPU (Intel®)">${r[3]}</td><td class="num" data-l="RAM (DDR4)">${r[4]}</td><td class="num" data-l="Disk Space">${r[5]}</td><td class="num" data-l="Traffic (Per month)">${r[6]}</td><td class="act">${L.cfgBtn(r[7], 'btn-primary', r[0], 'cloud-hosting-in-egypt')}</td></tr>`).join('')}</tbody>
       </table>
     </div>
   </div>
@@ -111,7 +111,7 @@ const CSX = [['CSX11', '$6.76', '1 (Intel)', '2GB', '20 GB', '20TB', 'csx11'], [
 const CSA = [['CSA11', '$6.78', '2 Ampere', '4GB', '40GB', '20TB', 'csa11'], ['CSA21', '$11.59', '4 Ampere', '8GB', '80GB', '20TB', 'csa21'], ['CSA31', '$22.30', '8 Ampere', '16GB', '160GB', '20TB', 'csa31'], ['CSA41', '$43.72', '16 Ampere', '32GB', '320GB', '20TB', 'csa41']];
 const planTable = (rows, cpuLabel) => `<div class="tbl stack"><table>
   <thead><tr><th scope="col">Name</th><th scope="col">${cpuLabel}</th><th scope="col">RAM</th><th scope="col">Disk Space</th><th scope="col">Traffic</th><th scope="col"><span class="sr">Order</span></th></tr></thead>
-  <tbody>${rows.map(r => `<tr><td class="name">${r[0]}</td><td class="num" data-l="${cpuLabel}">${r[2]}</td><td class="num" data-l="RAM">${r[3]}</td><td class="num" data-l="Disk Space">${r[4]}</td><td class="num" data-l="Traffic">${r[5]}</td><td class="act"><a class="btn btn-primary" href="#contact">Request a quote</a></td></tr>`).join('')}</tbody></table></div>`;
+  <tbody>${rows.map(r => `<tr><td class="name">${r[0]}</td><td class="num" data-l="${cpuLabel}">${r[2]}</td><td class="num" data-l="RAM">${r[3]}</td><td class="num" data-l="Disk Space">${r[4]}</td><td class="num" data-l="Traffic">${r[5]}</td><td class="act">${L.cfgBtn(r[6], 'btn-primary', r[0], 'cloud-servers')}</td></tr>`).join('')}</tbody></table></div>`;
 const LOCS = {
   usa: ['USA', 'un-usa.jpg', '99cloudtech datacenter in usa', ['In Virginia and Oregon, 99CloudTech Cloud hosting services are hosted on our own servers in the data centre sites of third parties.', 'Our primary priority is data security. Because of this, we are the only ones with control over the utilization of our 99CloudTech Cloud Hosting services in the Virginia and Oregon data centres.', 'At both locations, we provide cloud servers and cloud features powered by AMD. The location in Virginia is situated in “Data Centre Alley,” one of the most heavily travelled regions in North America. Our proximity to both locations is optimal, given that the Oregon location is in a region known as the “Silicon Forest” and for its exceptional network infrastructure.']],
   de: ['Germany', 'un-germany.jpg', 'Germany', ['In Germany, 99CloudTech Cloud hosting services in Nuremberg and Falkenstein are hosted on servers in data centre farms operated by third-party company.', 'A video-monitored, high-security perimeter and access control systems ensure the utmost level of security for the entire data centre park.', 'All of the data centres comply with stringent European data protection regulations. The data centre parks in Nuremberg and Falkenstein are located in the centre of Europe, allowing for fast connections to Western, Central, Southern, and Eastern Europe for our customers.']],
@@ -136,7 +136,7 @@ const cloudGlBody = c => {
       ${pop.map((p, i) => `<article class="plan${p.pop ? ' pop' : ''} rv" style="--i:${i}">${p.pop ? '<span class="tagp">Popular</span>' : ''}
         <div class="os"><span class="ic ${L.tint(i)}" aria-hidden="true">${ico('cloud')}</span><div><p class="kind">${p.s}</p><h3>${p.h}</h3></div></div>
         <ul>${p.l.map(t => `<li>${tickSvg}${t}</li>`).join('')}${p.no ? `<li style="color:var(--ink-3)">${ico('plus')}<s>${p.no}</s></li>` : ''}</ul>
-        ${p.na ? '<span class="na">Not-Available</span>' : `<a class="btn ${p.pop ? 'btn-primary' : 'btn-ghost'}" href="#contact">Request a quote</a>`}</article>`).join('\n      ')}
+        ${p.na ? '<span class="na">Not-Available</span>' : L.cfgBtn(p.u, p.pop ? 'btn-primary' : 'btn-ghost', p.h, 'cloud-servers')}</article>`).join('\n      ')}
     </div>
     <p class="linkline rv"><a href="#all-plans">Check all Plans ${ico('arrow')}</a></p>
   </div>
@@ -256,7 +256,7 @@ const vpsBody = c => `${phero(c, {crumbs: [['VPS/VDS Servers Global']], eyebrow:
       ${VPS_SORTED.map((p, i) => `<article class="plan${p.tag ? ' pop' : ''} rv" style="--i:${i % 4}" data-item data-cpu="c${p.cpu}" data-ram="m${p.ram}">${p.tag ? `<span class="tagp">${p.tag}</span>` : ''}
         <div class="os"><span class="ic ${L.tint(i)}" aria-hidden="true">${ico('layers')}</span><div><h3>${p.n}</h3></div></div>
         <ul>${p.f.map(t => `<li>${tickSvg}${t}</li>`).join('')}</ul>
-        ${p.na ? '<span class="na">Not-Available</span>' : `<a class="btn ${p.tag ? 'btn-primary' : 'btn-ghost'}" href="#contact">Request a quote</a>`}</article>`).join('\n      ')}
+        ${p.na ? '<span class="na">Not-Available</span>' : L.cfgBtn(p.u, p.tag ? 'btn-primary' : 'btn-ghost', p.n, 'vps-hosting')}</article>`).join('\n      ')}
     </div>
     <p class="note rv">If you need different specifications, we can do that. <a href="${c.L('contact-us')}" style="color:var(--blue);text-decoration:underline">Please contact us</a>.</p>
     <p class="linkline rv"><a href="${c.L('cloud-hosting')}">Click here to check our Cloud Hosting Plans as well... ${ico('arrow')}</a></p>

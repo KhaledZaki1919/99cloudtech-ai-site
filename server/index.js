@@ -14,6 +14,19 @@ const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 const CONFIG = path.join(store.DATA, 'config.json');
 const ADMIN_DIR = path.join(__dirname, 'admin');
 
+/* ---------- "I'm not a robot": ask Google whether the form's reCAPTCHA answer is real ----------
+   The secret comes from data/config.json ("recaptchaSecret") or RECAPTCHA_SECRET. Without one, Google's public
+   test secret is used, which matches the test key the site ships with. */
+const TEST_SECRET = '6LeIxAcTAAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe';
+async function robotCheck(token, from) {
+  if (!token || token.length > 4000) return false;
+  const secret = readConfig().recaptchaSecret || process.env.RECAPTCHA_SECRET || TEST_SECRET;
+  try {
+    const r = await fetch('https://www.google.com/recaptcha/api/siteverify', {method: 'POST', body: new URLSearchParams({secret, response: token, remoteip: from}), signal: AbortSignal.timeout(8000)});
+    return (await r.json()).success === true;
+  } catch (e) { console.error('recaptcha check failed:', e.message, e.cause && (e.cause.code || e.cause.message)); return false; }
+}
+
 /* ---------- config: admin password + API keys ---------- */
 const readConfig = () => { try { return JSON.parse(fs.readFileSync(CONFIG, 'utf8')); } catch (e) { return {keys: []}; } };
 const writeConfig = c => { fs.writeFileSync(CONFIG + '.tmp', JSON.stringify(c, null, 1), {mode: 0o600}); fs.renameSync(CONFIG + '.tmp', CONFIG); };
@@ -296,8 +309,10 @@ const server = http.createServer(async (req, res) => {
       if (!sameOrigin(req)) return fail(res, 403, 'forbidden');
       if (limited('form:' + ip(req), 5, 10 * 60e3)) return fail(res, 429, 'too many messages, try again later');
       if (limited('form:all', 200, 24 * 3600e3)) return fail(res, 429, 'too many messages today, please call or e-mail us');
-      const raw = await readBody(req, 32 * 1024);
-      leads.fromForm(leads.parseBody(raw, req.headers['content-type']), {ip: ip(req), ua: req.headers['user-agent']});
+      const raw = await readBody(req, 32 * 1024), q = leads.parseBody(raw, req.headers['content-type']);
+      if (!(await robotCheck(q.get('g-recaptcha-response'), ip(req)))) return fail(res, 400, 'please confirm you are not a robot');
+      q.delete('g-recaptcha-response');
+      leads.fromForm(q, {ip: ip(req), ua: req.headers['user-agent']});
       return json(res, 200, {ok: true}); // bots get the same answer as people, so they learn nothing
     }
 

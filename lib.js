@@ -2,6 +2,20 @@ const V = require('crypto').createHash('sha1').update(['base.css', 'extra.css', 
 // Shared layout + components for the 99CloudTech static site.
 const SITE = 'https://99cloudtech.com';
 const STORE = 'https://my.99cloudtech.com/index.php?rp=/store/';
+/* products in the client area store (my.99cloudtech.com), by store group: "Configure" opens each one's order page */
+const STORE_ITEMS = {
+  'dedicated-server-egypt': ['egy128', 'egy256', 'egy512', 'egy-s128', 'egy-s256', 'egy-s512'],
+  'dedicated-servers': ['ds0160-ox', 'ds0162-ox', 'ds0164-ox', 'ds0166-ox', 'ds0320-ox', 'ds0322-ox', 'ds0324-ox', 'ds0326-ox', 'ds0640-wx', 'ds0642-wx', 'ds0644-hx', 'ds1280-hx', 'ds1282-wx', 'ds1284-wx', 'ds1286-wx', 'ds2560-hx', 'ds5120-hx'],
+  'vps-hosting-egypt': ['vds-eg-linux', 'vds-eg-windows', 'vps-eg-linux-1', 'vps-eg-windows-1'],
+  'vps-hosting': ['vps-4440', 'vps-4800', 'vps-4840', 'vps-4880', 'vps-8080', 'vps-8160', 'vps-8320', 'vps-8162'],
+  'cloud-hosting-in-egypt': ['egc163', 'egc166', 'egc286', 'egc289', 'egc369', 'egc3612', 'egc4412', 'egc4425', 'egc5612', 'egc5625', 'egc-081', 'egc-042', 'egc-041'],
+  'cloud-servers': ['csx31', 'csx41', 'csx51', 'csm31', 'csm41', 'csm51', 'csa31', 'csa41', 'cdm12', 'cdm22', 'cdm32', 'cdm42', 'cdm52', 'cdm62', 'csx26', 'csm33', 'csm43']
+};
+const storeUrl = (slug, group = '') => { const g = Object.keys(STORE_ITEMS).find(k => STORE_ITEMS[k].includes(slug)); return STORE + (g ? g + '/' + slug : group); };
+const cfgBtn = (slug, cls, name, group) => `<a class="btn ${cls}" href="${storeUrl(slug, group)}" aria-label="Configure: ${attr(name)}">Configure</a>`;
+/* Google reCAPTCHA v2 ("I'm not a robot"). Replace with the site's own key from google.com/recaptcha/admin;
+   this one is Google's public test key: it always passes and shows a "testing purposes only" notice. */
+const RECAPTCHA_KEY = '6LeIxAcTAAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI';
 const TICKET = 'https://my.99cloudtech.com/submitticket.php?step=2&deptid=2';
 const LOGIN = 'https://my.99cloudtech.com/index.php?rp=/login';
 
@@ -87,9 +101,6 @@ const MENU = [
   {label: 'VPS/VDS servers', items: [
     ['powerful-vds-in-egypt', 'VPS/VDS Servers in Egypt', 'Shared or dedicated vCPU'],
     ['vps-hosting', 'VPS/VDS Servers Global', 'Servers in 4 continents']]},
-  {label: 'Cloud Servers', items: [
-    ['cloud-hosting-in-egypt', 'Cloud Servers in Egypt', 'High availability, paid in EGP'],
-    ['cloud-hosting', 'Cloud Servers Global', 'Germany, Finland and the USA']]},
   {label: 'Data Center', items: [
     ['colocation-in-egypt', 'Colocation in Egypt', 'From 1U to full racks'],
     ['data-center-services', 'Data Center Services', 'Smart hands, hardware, recycling'],
@@ -405,6 +416,7 @@ function leadForm(c, o) {
       <div class="hp" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden"><label>Leave this empty <input name="_hp" tabindex="-1" autocomplete="off"></label></div>
       <h3>${o.formTitle || 'Send us a message'}</h3>
       ${fields}
+      <div class="captcha"><div class="g-recaptcha" data-sitekey="${RECAPTCHA_KEY}" id="cap${n}"></div><p class="err" id="cap${n}-err" role="alert"></p></div>
       <div class="formfoot"><p>${o.consent || 'By submitting your information you provide written consent to 99CloudTech and its family of brands contacting you.'}</p><button class="btn btn-primary" type="submit">${o.submit || 'Submit'} ${arrowSvg}</button></div>
       <p class="status" role="status" aria-live="polite"></p>
     </form>`;
@@ -544,4 +556,4 @@ const selectBlock = (c, h3 = 'Select your best colocation options') => `<section
   </div>
 </section>`;
 
-module.exports = {levels, SEO, AR, ctx, SITE, STORE, TICKET, LOGIN, esc, attr, ico, win, tint, tickSvg, arrowSvg, page, phero, shead, feats, photoCards, mini, faq, band, cta, leadForm, contactSection, techFeatures, connectivity, filterBar, tabsBar, tabPanel, moreServices, otherServices, whyUs, aboutUs, selectBlock, crumbs};
+module.exports = {levels, SEO, AR, ctx, SITE, STORE, storeUrl, cfgBtn, RECAPTCHA_KEY, TICKET, LOGIN, esc, attr, ico, win, tint, tickSvg, arrowSvg, page, phero, shead, feats, photoCards, mini, faq, band, cta, leadForm, contactSection, techFeatures, connectivity, filterBar, tabsBar, tabPanel, moreServices, otherServices, whyUs, aboutUs, selectBlock, crumbs};

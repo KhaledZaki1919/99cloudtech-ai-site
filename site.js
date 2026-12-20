@@ -8,14 +8,16 @@ const T = AR ? {
   req: 'هذا الحقل مطلوب.', email: 'اكتب بريدًا إلكترونيًا صحيحًا مثل name@company.com.', phone: 'اكتب رقم هاتف من 8 أرقام على الأقل.',
   sending: 'جارٍ الإرسال… ', thanks: 'شكرًا لك. سيتواصل معك فريقنا في أقرب وقت ممكن.',
   fail: 'تعذّر الإرسال. اتصل بنا على ‎+20 (109) 733-9949‎ أو راسلنا على support@99cloudtech.com.',
-  mail: 'يتم الآن فتح تطبيق البريد برسالتك. اضغط إرسال هناك وسنتواصل معك في أقرب وقت ممكن.'
+  mail: 'يتم الآن فتح تطبيق البريد برسالتك. اضغط إرسال هناك وسنتواصل معك في أقرب وقت ممكن.',
+  robot: 'من فضلك أكّد أنك لست روبوتًا.', capLoad: 'تعذّر تحميل التحقق. حدّث الصفحة أو اتصل بنا على ‎+20 (109) 733-9949‎.'
 } : {
   open: 'Open menu', close: 'Close menu',
   all: (n, noun) => `Showing all ${n} ${noun}`, some: (n, t, noun) => `Showing ${n} of ${t} ${noun}`,
   req: 'This field is required.', email: 'Enter an email like name@company.com.', phone: 'Enter a phone number with at least 8 digits.',
   sending: 'Sending… ', thanks: 'Thank you. Our team will contact you as soon as possible.',
   fail: 'We could not send this. Please call +20 (109) 733-9949 or e-mail support@99cloudtech.com.',
-  mail: 'Your e-mail app is opening with your request. Press send there and we will contact you as soon as possible.'
+  mail: 'Your e-mail app is opening with your request. Press send there and we will contact you as soon as possible.',
+  robot: 'Please confirm that you are not a robot.', capLoad: 'The check could not load. Refresh the page or call +20 (109) 733-9949.'
 };
 
 /* ---------- nav ---------- */
@@ -129,6 +131,18 @@ $$('[role="tablist"]').forEach(tl => {
   });
 });
 
+/* ---------- "I'm not a robot" (Google reCAPTCHA v2): loaded when a form comes near the screen ---------- */
+const caps = $$('.g-recaptcha');
+const capId = new Map();
+const theme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+window.__capReady = () => caps.forEach(el => { if (!capId.has(el)) capId.set(el, grecaptcha.render(el, {sitekey: el.dataset.sitekey, theme: theme(), callback: () => { const e = $('#' + el.id + '-err'); if (e) e.textContent = ''; el.parentNode.classList.remove('bad'); }})); });
+if (caps.length) {
+  let asked = false;
+  const load = () => { if (asked) return; asked = true; const s = document.createElement('script'); s.src = 'https://www.google.com/recaptcha/api.js?onload=__capReady&render=explicit&hl=' + (AR ? 'ar' : 'en'); s.async = true; document.head.append(s); };
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); load(); } }, {rootMargin: '600px'});
+  caps.forEach(el => { io.observe(el); el.closest('form').addEventListener('focusin', load, {once: true}); });
+}
+
 /* ---------- forms: validate, then send by e-mail (or to data-endpoint if set) ---------- */
 $$('form.lead').forEach(form => {
   const status = $('.status', form), send = $('button[type="submit"]', form), label = send.firstChild.textContent;
@@ -150,9 +164,15 @@ $$('form.lead').forEach(form => {
     e.preventDefault();
     const bad = fields.filter(el => !check(el));
     if (bad.length) { status.className = 'status'; status.textContent = ''; bad[0].focus(); return; }
-    const data = [...new FormData(form)].filter(([, v]) => String(v).trim());
+    const cap = $('.g-recaptcha', form);
+    if (cap) {
+      const err = $('#' + cap.id + '-err');
+      const id = capId.get(cap), ok = id !== undefined && window.grecaptcha && grecaptcha.getResponse(id);
+      if (!ok) { err.textContent = id === undefined ? T.capLoad : T.robot; cap.parentNode.classList.add('bad'); status.className = 'status'; status.textContent = ''; return; }
+    }
+    const data = [...new FormData(form)].filter(([k, v]) => String(v).trim() && k !== 'g-recaptcha-response');
     send.disabled = true; send.firstChild.textContent = T.sending;
-    const done = (ok, msg) => { send.disabled = false; send.firstChild.textContent = label; status.className = 'status' + (ok ? ' ok' : ''); status.textContent = msg; if (ok) form.reset(); };
+    const done = (ok, msg) => { send.disabled = false; send.firstChild.textContent = label; status.className = 'status' + (ok ? ' ok' : ''); status.textContent = msg; if (ok) form.reset(); if (cap && window.grecaptcha) grecaptcha.reset(capId.get(cap)); };
     const mailto = () => {
       const subject = (form.dataset.subject || 'Website enquiry') + ' — ' + location.pathname.replace(/\//g, ' ').trim();
       const body = data.filter(([k]) => k !== '_hp').map(([k, v]) => `${k}: ${v}`).join('\n');

@@ -43,7 +43,7 @@ const body = c => {
       </div>
     </div>
     <div class="gstage rv" style="--i:2">
-      <canvas id="globe" data-tex="${c.R}img/earth.jpg" role="img" aria-label="Globe showing 99CloudTech locations in Egypt, Germany, France, Finland, Holland, Poland, the USA, Canada and Singapore, all connected to our headquarters in Cairo. Hover to reveal a satellite view of the Earth; drag to rotate."></canvas>
+      <canvas id="globe" data-tex="${c.R}img/earth.jpg" role="img" aria-label="Globe showing 99CloudTech locations in Egypt, Germany, France, Finland, Holland, the USA, Canada and Singapore, all connected to our headquarters in Cairo. Hover to reveal a satellite view of the Earth; drag to rotate."></canvas>
       <div class="float g1" data-depth="20"><span class="ic t-blue" aria-hidden="true">${ico('pin')}</span><span><b>10+ locations</b>POPs &amp; data centers</span></div>
       <div class="float g2" data-depth="30"><span class="ic t-sun" aria-hidden="true">${ico('home')}</span><span><b>Cairo HQ</b>Nasr City office</span></div>
       <p class="hint"><span class="dot" aria-hidden="true"></span>Hover to see the real Earth · drag to rotate</p>
@@ -103,7 +103,7 @@ const body = c => {
   <div class="wrap">
     ${shead('Where we are', 'POPs and data centers in more than <span class="hl">10 geographical locations</span>', 'We provide wide range of services in various geographical locations to meet all your current and future needs.', 'h-fp')}
     <div class="regions">
-      ${[['Europe', 'Germany · France · Finland · Holland · Poland', '5', 'globe'], ['North America', 'Virginia · Oregon · Missouri · Quebec', '4', 'pin'], ['MENA', 'Cairo · New Cairo · Giza · El Shorouk', '4', 'home'], ['Asia', 'Singapore', '1', 'cloud']].map(([r, l, n, ic], i) => `<a class="rgn rv" style="--i:${i}" href="${c.L('data-center-locations')}"><span class="ic ${L.tint(i)}">${ico(ic)}</span><b>${r}</b><span>${l}</span><em>${n} location${n > 1 ? 's' : ''}</em></a>`).join('')}
+      ${[['Europe', 'Germany · France · Finland · Holland', '4', 'globe'], ['North America', 'Virginia · Oregon · Missouri · Quebec', '4', 'pin'], ['MENA', 'Cairo · New Cairo · Giza · El Shorouk', '4', 'home'], ['Asia', 'Singapore', '1', 'cloud']].map(([r, l, n, ic], i) => `<a class="rgn rv" style="--i:${i}" href="${c.L('data-center-locations')}"><span class="ic ${L.tint(i)}">${ico(ic)}</span><b>${r}</b><span>${l}</span><em>${n} location${n > 1 ? 's' : ''}</em></a>`).join('')}
     </div>
     <p class="linkline rv"><a href="${c.L('data-center-specifications')}">Our data center specifications ${ico('arrow')}</a></p>
   </div>

@@ -9,7 +9,7 @@
     const PTS = [
       ['Cairo', 30.04, 31.24, 1], ['Giza', 30.01, 31.21], ['New Cairo', 30.03, 31.47], ['El Shorouk', 30.12, 31.6],
       ['Nuremberg', 49.45, 11.08, 2], ['Falkenstein', 50.48, 12.37], ['Paris', 48.86, 2.35, 1], ['Helsinki', 60.17, 24.94, 1],
-      ['Amsterdam', 52.37, 4.9, 2], ['Warsaw', 52.23, 21.01, 2], ['Virginia', 39.04, -77.49, 1], ['Oregon', 45.52, -122.99, 1],
+      ['Amsterdam', 52.37, 4.9, 2], ['Virginia', 39.04, -77.49, 1], ['Oregon', 45.52, -122.99, 1],
       ['Missouri', 38.57, -92.17, 2], ['Quebec', 46.81, -71.21, 2], ['Singapore', 1.35, 103.82, 1]
     ];
     const AR = document.documentElement.lang === 'ar';
