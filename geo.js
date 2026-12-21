@@ -16,7 +16,7 @@ function robots() {
 }
 
 // Company contact info written into llms.txt. Keep it the same as the footer.
-const CONTACT = {phone: '+20 109 733 9949', email: 'support@99cloudtech.com', address: '3 Makram Ebid, Nasr City, Cairo, Egypt',
+const CONTACT = {phone: '+20 (109) 733-9949', email: 'support@99cloudtech.com', address: '3 Makram Ebid, Nasr City, Cairo, Egypt',
   client: 'https://my.99cloudtech.com', ticket: 'https://my.99cloudtech.com/submitticket.php?step=2&deptid=2'};
 const link = (slug, note) => { const m = SEO[slug].en; return `- [${m.title.replace(/\s*\|\s*99CloudTech$/, '')}](${SITE}/${slug ? slug + '/' : ''}): ${note || m.desc}`; };
 

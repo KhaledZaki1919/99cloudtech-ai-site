@@ -34,7 +34,8 @@ const MSG = {
   'en.title is required': 'العنوان الإنجليزي مطلوب.', 'the English title and text are required before publishing': 'لازم يكون فيه عنوان ونص بالإنجليزي قبل النشر.',
   'current password is wrong': 'كلمة المرور الحالية غير صحيحة.', 'the new password must be at least 12 characters': 'كلمة المرور الجديدة لازم تكون 12 حرف على الأقل.', 'tick the "I am not a robot" box first': 'علّم على مربع "I\'m not a robot" الأول عشان نتأكد من المفتاح.', 'Google did not accept the secret key with this site key: make sure both are from the same reCAPTCHA entry': 'جوجل مقبلش المفتاح السري مع مفتاح الموقع ده. اتأكد إن الاتنين من نفس المفتاح في صفحة reCAPTCHA.', 'the site key does not look right': 'مفتاح الموقع (Site key) شكله مش صح.', 'the secret key does not look right': 'المفتاح السري (Secret key) شكله مش صح.', 'Google says this secret key is wrong': 'جوجل بيقول إن المفتاح السري ده غلط. انسخه تاني من صفحة reCAPTCHA.', 'could not reach Google to check the key, try again': 'مقدرتش أوصل لجوجل عشان أتأكد من المفتاح. جرّب تاني.', 'the site key and the secret key are the same: copy the secret key from Google': 'حطيت نفس المفتاح في الخانتين. المفتاح السري مختلف، انسخه من جوجل.', 'this password is too easy to guess': 'كلمة المرور دي سهل تتخمّن. استخدم جملة طويلة أو حروف وأرقام ورموز مختلفة.',
   'only JPG, PNG, WEBP or GIF images are accepted': 'الصور المقبولة: JPG أو PNG أو WEBP أو GIF فقط.', 'image is larger than 8 MB': 'حجم الصورة أكبر من 8 ميجابايت.',
-  'post not found': 'المقال غير موجود.', 'wrong setup code': 'كود الإعداد غلط.', 'message not found': 'الرسالة مش موجودة.'
+  'post not found': 'المقال غير موجود.', 'wrong setup code': 'كود الإعداد غلط.', 'message not found': 'الرسالة مش موجودة.',
+  'wrong user name or password': 'اسم المستخدم أو كلمة المرور غلط.', 'admins only': 'الجزء ده للأدمن بس.'
 };
 const tr = m => !m ? m : MSG[m] || (/^slug "(.+)" already exists$/.test(m) ? 'الرابط (slug) مستخدم في مقال آخر. غيّره.' : /^slug:/.test(m) ? 'الرابط (slug) لازم يكون حروف إنجليزي صغيرة وأرقام وشرطات، ومش مستخدم في صفحة تانية في الموقع.' : /^no admin password/.test(m) ? 'لم يتم تعيين كلمة مرور بعد. شغّل: node server/setup.js --password "..."' : m);
 
@@ -58,18 +59,27 @@ function prompt2(title, label, value = '', dir = 'ltr') {
 
 /* ---------- auth ---------- */
 // login screen vs. the dashboard
-function showLogin() { $('#shell').hidden = true; $('#login').hidden = false; setTimeout(() => (setupMode ? $('#code') : $('#pw')).focus(), 50); }
+function showLogin() { $('#shell').hidden = true; $('#login').hidden = false; setTimeout(() => (setupMode ? $('#code') : $('#un').value ? $('#pw') : $('#un')).focus(), 50); }
 /* first visit on the live server (PHP): no password yet, so ask for the one-time setup code and a new password */
 let setupMode = false;
 function showSetup() {
   setupMode = true; $('#setupCode').hidden = $('#setupPw2').hidden = false;
-  $('#loginTitle').textContent = 'أول مرة: اختار كلمة المرور';
-  $('#loginText').textContent = 'اكتب كود الإعداد (موجود في ملف admin-setup-code.txt)، وبعدين كلمة مرور جديدة: 12 حرف على الأقل.';
+  $('#loginTitle').textContent = 'أول مرة: اعمل حساب الأدمن';
+  $('#loginText').textContent = 'اكتب كود الإعداد (موجود في ملف admin-setup-code.txt)، واختار اسم مستخدم، وكلمة مرور جديدة: 12 حرف على الأقل.';
+  if (!$('#un').value) $('#un').value = 'admin';
   $('#pw').autocomplete = 'new-password'; $('#loginForm button').textContent = 'حفظ ودخول';
   showLogin();
 }
+/* who is logged in (the live server has users with roles; the local dashboard has one password = admin) */
+let ME = {name: '', role: 'admin', users: false};
+const isAdmin = () => ME.role === 'admin';
+const ROLE_AR = {admin: 'أدمن', editor: 'محرر'};
 function showApp(me) {
-  $('#login').hidden = true; $('#shell').hidden = false; route(); refreshCount();
+  const u = me && me.user;
+  ME = u ? {name: u.name, role: u.role, users: true} : {name: '', role: 'admin', users: false};
+  $$('[data-admin]').forEach(a => { a.hidden = !isAdmin() || (a.hasAttribute('data-users') && !ME.users); });
+  const who = $('#who'); who.hidden = !u; if (u) who.innerHTML = `<bdi dir="ltr">${esc(u.name)}</bdi> <span class="badge role-${esc(u.role)}">${ROLE_AR[u.role] || esc(u.role)}</span>`;
+  $('#login').hidden = true; $('#shell').hidden = false; route(); if (isAdmin()) refreshCount();
   const a = me && me.alerts;
   if (a && (a.failedLogins >= 5 || a.lockouts)) toast(`تنبيه أمان: ${a.failedLogins} محاولة دخول غلط${a.lockouts ? ` و${a.lockouts} مرة اتقفل فيها الدخول` : ''} في آخر 24 ساعة. لو مش إنت، غيّر كلمة المرور.`, true);
 }
@@ -85,9 +95,9 @@ $('#loginForm').addEventListener('submit', async e => {
   if (setupMode && pw.value !== $('#pw2').value) { err.textContent = 'كلمتين المرور مش زي بعض.'; return $('#pw2').focus(); }
   b.setAttribute('aria-busy', 'true'); b.disabled = true;
   try {
-    if (setupMode) { await api('POST', '/admin/api/setup', {code: $('#code').value, password: pw.value}); setupMode = false; $('#setupCode').hidden = $('#setupPw2').hidden = true; $('#code').value = $('#pw2').value = ''; }
-    else await api('POST', '/admin/api/login', {password: pw.value});
-    pw.value = ''; showApp(); }
+    if (setupMode) { await api('POST', '/admin/api/setup', {code: $('#code').value, name: $('#un').value.trim(), password: pw.value}); setupMode = false; $('#setupCode').hidden = $('#setupPw2').hidden = true; $('#code').value = $('#pw2').value = ''; }
+    else await api('POST', '/admin/api/login', {name: $('#un').value.trim(), password: pw.value});
+    pw.value = ''; showApp(await api('GET', '/admin/api/me')); }
   catch (x) { err.textContent = x.message; pw.setAttribute('aria-invalid', 'true'); pw.select(); }
   finally { b.removeAttribute('aria-busy'); b.disabled = false; }
 });
@@ -109,10 +119,11 @@ function route() {
   closeEditors();
   lastHash = location.hash;
   const h = location.hash.replace(/^#\/?/, '');
-  const nav = h.startsWith('leads') ? 'leads' : h.startsWith('keys') ? 'keys' : h.startsWith('settings') ? 'settings' : 'posts';
+  let nav = h.startsWith('leads') ? 'leads' : h.startsWith('keys') ? 'keys' : h.startsWith('users') ? 'users' : h.startsWith('settings') ? 'settings' : 'posts';
+  if (!isAdmin() && (nav === 'leads' || nav === 'keys' || nav === 'users')) nav = 'posts'; // an editor only has the posts
   $$('[data-nav]').forEach(a => a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   app.innerHTML = '<div class="loading"><span class="spinner" role="img" aria-label="جارٍ التحميل"></span></div>';
-  const view = h === 'new' ? editor(null) : h.startsWith('edit/') ? editor(h.slice(5)) : nav === 'leads' ? leadsView() : nav === 'keys' ? keys() : nav === 'settings' ? settings() : posts();
+  const view = h === 'new' ? editor(null) : h.startsWith('edit/') ? editor(h.slice(5)) : nav === 'leads' ? leadsView() : nav === 'keys' ? keys() : nav === 'users' ? usersView() : nav === 'settings' ? settings() : posts();
   Promise.resolve(view).catch(e => { app.innerHTML = `<div class="card empty"><h2>حصلت مشكلة</h2><p>${esc(e.message)}</p><button class="btn primary" type="button" id="retry">إعادة المحاولة</button></div>`; $("#retry").addEventListener("click", () => location.reload()); });
   app.focus({preventScroll: true}); window.scrollTo(0, 0);
 }
@@ -139,7 +150,7 @@ async function posts() {
           </span>
         </span>
         <span class="go btn tonal sm">تعديل</span>
-      </a>`).join('') : `<div class="card empty"><h2>${filter === 'draft' ? 'مفيش مسودات' : filter === 'published' ? 'مفيش مقالات منشورة من اللوحة لسه' : 'لسه مفيش مقالات'}</h2><p>اكتب مقال جديد من هنا، أو ابعته عن طريق الـ API.</p><div class="row" style="justify-content:center"><a class="btn primary" href="#/new">مقال جديد</a><a class="btn ghost" href="#/keys">مفاتيح الـ API</a></div></div>`;
+      </a>`).join('') : `<div class="card empty"><h2>${filter === 'draft' ? 'مفيش مسودات' : filter === 'published' ? 'مفيش مقالات منشورة من اللوحة لسه' : 'لسه مفيش مقالات'}</h2><p>اكتب مقال جديد من هنا، أو ابعته عن طريق الـ API.</p><div class="row" style="justify-content:center"><a class="btn primary" href="#/new">مقال جديد</a>${isAdmin() ? '<a class="btn ghost" href="#/keys">مفاتيح الـ API</a>' : ''}</div></div>`;
     $$('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.f === filter));
   };
   app.innerHTML = `
@@ -546,17 +557,13 @@ async function keys() {
 async function copy(t) { try { await navigator.clipboard.writeText(t); toast('اتنسخ.'); } catch (e) { toast('مقدرتش أنسخ. حدّد النص وانسخه بإيدك.', true); } }
 
 /* ---------- settings ---------- */
-// Settings screen: change the dashboard password and the reCAPTCHA keys.
+// Settings screen: your password; for admins also the reCAPTCHA keys, the form e-mails and the site's contact details.
 async function settings() {
+  if (!isAdmin()) { app.innerHTML = `<div class="head"><h1>الإعدادات</h1><p class="muted">حسابك: <bdi dir="ltr">${esc(ME.name)}</bdi> (${ROLE_AR[ME.role]}). الأدمن بس هو اللي يقدر يغيّر إعدادات الموقع.</p></div>${PWCARD}`; pwForm(); return; }
   app.innerHTML = `
     <div class="head"><h1>الإعدادات</h1></div>
-    <section class="card" style="max-width:520px"><h2 style="font-size:19px;margin-bottom:14px">تغيير كلمة المرور</h2>
-      <form id="pf" novalidate>
-        <div class="field"><label for="p0">كلمة المرور الحالية</label><input type="password" id="p0" autocomplete="current-password"></div>
-        <div class="field"><label for="p1">كلمة المرور الجديدة</label><input type="password" id="p1" autocomplete="new-password" aria-describedby="p1h"><span class="hint" id="p1h">12 حرف على الأقل، ويُفضّل جملة طويلة.</span></div>
-        <p class="err" id="pe" role="alert"></p>
-        <button class="btn primary" type="submit">حفظ</button>
-      </form></section>
+    <div id="contactBox"></div>
+    ${PWCARD}
     <section class="card" style="max-width:520px;margin-top:20px" aria-labelledby="rch"><h2 id="rch" style="font-size:19px;margin-bottom:6px">مفاتيح reCAPTCHA</h2>
       <p class="muted" style="margin-bottom:14px">مربع "I'm not a robot" في نماذج الموقع. المفاتيح من <a href="https://www.google.com/recaptcha/admin" target="_blank" rel="noopener">صفحة reCAPTCHA في جوجل</a> (النوع v2 Checkbox).</p>
       <p id="rcNow" class="hint" style="margin-bottom:14px" aria-live="polite">جارٍ التحميل…</p>
@@ -616,10 +623,111 @@ async function settings() {
       try { const r = await api('POST', '/admin/api/mailtest'); toast('الرسالة اتبعتت لـ ' + r.to + '. لو موصلتش خلال دقايق بص في الـ Spam.'); } catch (x) { toast(x.message, true); }
     });
   }).catch(() => {});
+  pwForm();
+  /* the phones and e-mails shown on the site: only the live server (PHP) can change them in every page */
+  api('GET', '/admin/api/contact').then(contactCard).catch(() => {});
+}
+const PWCARD = `<section class="card" style="max-width:520px;margin-top:20px"><h2 style="font-size:19px;margin-bottom:14px">تغيير كلمة المرور</h2>
+      <form id="pf" novalidate>
+        <div class="field"><label for="p0">كلمة المرور الحالية</label><input type="password" id="p0" autocomplete="current-password"></div>
+        <div class="field"><label for="p1">كلمة المرور الجديدة</label><input type="password" id="p1" autocomplete="new-password" aria-describedby="p1h"><span class="hint" id="p1h">12 حرف على الأقل، ويُفضّل جملة طويلة.</span></div>
+        <p class="err" id="pe" role="alert"></p>
+        <button class="btn primary" type="submit">حفظ</button>
+      </form></section>`;
+function pwForm() {
   $('#pf').addEventListener('submit', async e => {
     e.preventDefault(); $('#pe').textContent = '';
     try { await api('POST', '/admin/api/password', {current: $('#p0').value, next: $('#p1').value}); $('#p0').value = $('#p1').value = ''; toast('اتغيرت كلمة المرور.'); }
     catch (x) { $('#pe').textContent = x.message; }
+  });
+}
+
+/* contact details card (Settings, admins, live server) */
+const CONTACT_FIELDS = [
+  ['mobile', 'موبايل وواتساب', 'في الشريط اللي فوق، والفوتر، وكروت التواصل، وزراير "اتصل" وواتساب.', 'tel'],
+  ['landline', 'الخط الأرضي', 'في الفوتر وكروت التواصل.', 'tel'],
+  ['landline2', 'الخط الأرضي (الشريط اللي فوق)', 'لينك "الخط الأرضي" في الشريط اللي فوق، وصفحة مراكز البيانات.', 'tel'],
+  ['email', 'إيميل الدعم', 'في الفوتر وكروت التواصل والبيانات اللي جوجل بيقراها.', 'email'],
+  ['sales', 'إيميل المبيعات', 'زرار "ابعتلنا إيميل" في صفحة الهاردوير.', 'email']
+];
+function contactCard(c) {
+  const box = $('#contactBox'); if (!box) return;
+  box.innerHTML = `<section class="card" style="max-width:720px" aria-labelledby="cth"><h2 id="cth" style="font-size:19px;margin-bottom:6px">بيانات التواصل في الموقع</h2>
+    <p class="muted" style="margin-bottom:14px">الأرقام والإيميلات اللي ظاهرة في صفحات الموقع (عربي وإنجليزي). لما تحفظ، بتتغير في كل الصفحات (${c.files} ملف) وفي المقالات فوراً.</p>
+    <form id="ctf" novalidate><div class="grid2" style="gap:0 18px;align-items:start">${CONTACT_FIELDS.map(([k, label, hint, type]) => `
+      <div class="field"><label for="ct-${k}">${label}</label><input id="ct-${k}" type="${type}" dir="ltr" autocomplete="off" spellcheck="false" value="${esc(c.values[k])}" aria-describedby="cth-${k}">
+        <span class="hint" id="cth-${k}">${hint}${c.values[k] !== c.built[k] ? ` الأصلي: <bdi dir="ltr">${esc(c.built[k])}</bdi>` : ''}</span></div>`).join('')}</div>
+      <p class="hint" style="margin:0 0 14px">الأرقام بالكود الدولي زي ما هتظهر للزوار، مثلاً <bdi dir="ltr">+20 (109) 733-9949</bdi>. لينكات الاتصال وواتساب بتتعمل منها لوحدها.</p>
+      <div class="field" style="max-width:340px"><label for="ctp">كلمة المرور بتاعتك (للتأكيد)</label><input id="ctp" type="password" autocomplete="current-password"></div>
+      <p class="err" id="cte" role="alert"></p>
+      <button class="btn primary" type="submit">حفظ وتحديث الموقع</button>
+    </form></section>`;
+  $('#ctf').addEventListener('submit', async e => {
+    e.preventDefault(); const er = $('#cte'); er.textContent = '';
+    if (!$('#ctp').value) { er.textContent = 'اكتب كلمة المرور بتاعتك للتأكيد.'; return $('#ctp').focus(); }
+    const values = Object.fromEntries(CONTACT_FIELDS.map(([k]) => [k, $('#ct-' + k).value.trim()]));
+    if (!(await ask('تغيير بيانات التواصل؟', 'الأرقام والإيميلات هتتغير في كل صفحات الموقع دلوقتي.', 'غيّر', false))) return;
+    const btn = e.submitter || $('#ctf button'); btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+    try { const r = await api('POST', '/admin/api/contact', {values, password: $('#ctp').value}); $('#ctp').value = ''; toast(r.files ? `اتحدّث الموقع (${r.files} ملف).` : 'اتحفظت. مفيش حاجة اتغيرت في الصفحات.'); contactCard(await api('GET', '/admin/api/contact')); }
+    catch (x) { er.textContent = x.message; }
+    finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
+  });
+}
+
+/* ---------- users (live server, admins) ---------- */
+// Users screen: who can log in to the dashboard, and what they can do (admin: everything, editor: posts only).
+async function usersView() {
+  const {users} = await api('GET', '/admin/api/users');
+  const roleSel = (id, v) => `<select id="${id}">${['editor', 'admin'].map(r => `<option value="${r}" ${r === v ? 'selected' : ''}>${ROLE_AR[r]}</option>`).join('')}</select>`;
+  app.innerHTML = `
+    <div class="head"><h1>المستخدمين</h1><p class="muted">الأدمن بيعمل كل حاجة. المحرر بيكتب وينشر المقالات بس (مش بيشوف الرسائل ولا المفاتيح ولا الإعدادات).</p></div>
+    <div class="grid2">
+      <section class="card"><h2 style="font-size:19px;margin-bottom:4px">المستخدمين الحاليين</h2>
+        ${users.map(u => `<div class="keyrow"><div><b><bdi dir="ltr">${esc(u.name)}</bdi></b> <span class="badge role-${esc(u.role)}">${ROLE_AR[u.role]}</span>${u.me ? ' <span class="muted">(إنت)</span>' : ''}<br>
+          <span class="muted" style="font-size:14px">آخر دخول: ${u.lastLogin ? fmtDate(u.lastLogin) : 'لسه'}</span></div>
+          <button class="btn ghost sm" type="button" data-edit="${esc(u.id)}">تعديل</button></div>`).join('')}
+      </section>
+      <section class="card"><h2 style="font-size:19px;margin-bottom:12px">مستخدم جديد</h2>
+        <form id="uf" novalidate>
+          <div class="field"><label for="un2">اسم المستخدم</label><input id="un2" type="text" dir="ltr" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="32" aria-describedby="un2h"><span class="hint" id="un2h">حروف إنجليزي صغيرة وأرقام و . _ - (من غير مسافات).</span></div>
+          <div class="field"><label for="ur">الصلاحية</label>${roleSel('ur', 'editor')}</div>
+          <div class="field"><label for="up">كلمة المرور</label><input id="up" type="password" autocomplete="new-password" aria-describedby="uph"><span class="hint" id="uph">12 حرف على الأقل. ابعتها للشخص بطريقة آمنة، ويقدر يغيّرها من الإعدادات.</span></div>
+          <div class="field"><label for="uc">كلمة المرور بتاعتك (للتأكيد)</label><input id="uc" type="password" autocomplete="current-password"></div>
+          <p class="err" id="ue" role="alert"></p>
+          <button class="btn primary" type="submit">إضافة</button>
+        </form></section>
+    </div>`;
+  $('#uf').addEventListener('submit', async e => {
+    e.preventDefault(); $('#ue').textContent = '';
+    if (!$('#uc').value) { $('#ue').textContent = 'اكتب كلمة المرور بتاعتك للتأكيد.'; return $('#uc').focus(); }
+    try { const u = await api('POST', '/admin/api/users', {name: $('#un2').value.trim(), role: $('#ur').value, password: $('#up').value, confirm: $('#uc').value}); toast(`اتضاف ${u.name} (${ROLE_AR[u.role]}).`); usersView(); }
+    catch (x) { $('#ue').textContent = x.message; }
+  });
+  $$('[data-edit]').forEach(b => b.addEventListener('click', () => editUser(users.find(u => u.id === b.dataset.edit), roleSel)));
+}
+// a dialog to change a user's role or password, or remove them
+function editUser(u, roleSel) {
+  const d = document.createElement('dialog');
+  d.innerHTML = `<form method="dialog" novalidate><h2>تعديل <bdi dir="ltr">${esc(u.name)}</bdi></h2>
+    <div class="field"><label for="er">الصلاحية</label>${roleSel('er', u.role)}${u.me ? '<span class="hint">مينفعش تغيّر صلاحيتك إنت.</span>' : ''}</div>
+    <div class="field"><label for="ep">كلمة مرور جديدة (اختياري)</label><input id="ep" type="password" autocomplete="new-password" aria-describedby="eph"><span class="hint" id="eph">سيبها فاضية لو مش عايز تغيّرها. لو اتغيرت، الشخص ده بيخرج من اللوحة.</span></div>
+    <div class="field"><label for="ec">كلمة المرور بتاعتك (للتأكيد)</label><input id="ec" type="password" autocomplete="current-password"></div>
+    <p class="err" id="ee" role="alert"></p>
+    <div class="row end">${u.me ? '' : '<button class="btn danger-text" type="button" id="edel">حذف المستخدم</button><span class="grow"></span>'}<button class="btn ghost" value="">إلغاء</button><button class="btn primary" type="button" id="esave">حفظ</button></div></form>`;
+  document.body.append(d); if (u.me) $('#er', d).disabled = true; d.showModal();
+  d.addEventListener('close', () => d.remove());
+  const need = () => { if ($('#ec', d).value) return true; $('#ee', d).textContent = 'اكتب كلمة المرور بتاعتك للتأكيد.'; $('#ec', d).focus(); return false; };
+  $('#esave', d).addEventListener('click', async () => {
+    $('#ee', d).textContent = ''; if (!need()) return;
+    try { await api('PUT', '/admin/api/users/' + u.id, {role: $('#er', d).value, password: $('#ep', d).value, confirm: $('#ec', d).value}); d.close(); toast('اتحفظ.'); usersView(); }
+    catch (x) { $('#ee', d).textContent = x.message; }
+  });
+  const del = $('#edel', d);
+  if (del) del.addEventListener('click', async () => {
+    $('#ee', d).textContent = ''; if (!need()) return;
+    if (!(await ask('حذف المستخدم؟', u.name + ' مش هيقدر يدخل اللوحة تاني. المقالات اللي كتبها بتفضل زي ما هي.', 'احذف'))) return;
+    try { await api('DELETE', '/admin/api/users/' + u.id, {confirm: $('#ec', d).value}); d.close(); toast(`اتحذف ${u.name}.`); usersView(); }
+    catch (x) { $('#ee', d).textContent = x.message; }
   });
 }
 

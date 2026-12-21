@@ -22,6 +22,11 @@
       <label for="code">كود الإعداد</label>
       <input id="code" type="text" dir="ltr" autocomplete="off" spellcheck="false">
     </div>
+    <!-- the live server (PHP) has users; the local dashboard has one password and ignores the name -->
+    <div class="field">
+      <label for="un">اسم المستخدم</label>
+      <input id="un" type="text" dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="loginErr">
+    </div>
     <div class="field">
       <label for="pw">كلمة المرور</label>
       <input id="pw" type="password" autocomplete="current-password" required aria-describedby="loginErr">
@@ -41,11 +46,13 @@
     <div class="brand"><img src="/img/logo.png" alt="" width="42" height="24"><span>99CloudTech <b>المدونة</b></span></div>
     <nav class="tabs" aria-label="أقسام اللوحة">
       <a href="#/" data-nav="posts">المقالات</a>
-      <a href="#/leads" data-nav="leads">الرسائل <span class="nbadge" id="nBadge" hidden></span></a>
-      <a href="#/keys" data-nav="keys">مفاتيح الـ API</a>
+      <a href="#/leads" data-nav="leads" data-admin>الرسائل <span class="nbadge" id="nBadge" hidden></span></a>
+      <a href="#/keys" data-nav="keys" data-admin>مفاتيح الـ API</a>
+      <a href="#/users" data-nav="users" data-admin data-users hidden>المستخدمين</a>
       <a href="#/settings" data-nav="settings">الإعدادات</a>
     </nav>
     <div class="top-end">
+      <span class="who" id="who" hidden></span>
       <a class="btn ghost sm" href="/" target="_blank" rel="noopener">عرض الموقع</a>
       <button class="btn ghost sm" id="logout" type="button">خروج</button>
     </div>

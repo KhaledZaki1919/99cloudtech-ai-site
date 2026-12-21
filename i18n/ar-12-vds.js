@@ -21,7 +21,7 @@ module.exports = {text: {
   '* We can provide more than 10,000 vCPU cores.': '* يمكننا توفير أكثر من 10,000 نواة vCPU.',
   'Check Cloud Hosting Plans in Egypt': 'شاهد باقات الاستضافة السحابية في مصر',
   '24/7 Egypt VPS/VDS server assistance': 'مساعدة على مدار الساعة لسيرفرات VPS/VDS في مصر',
-  'Let us help you buy Egypt VDS that is right for your needs.': 'دعنا نساعدك في شراء سيرفر VDS في مصر يناسب احتياجاتك.', 'Call +20 (109) 733 9949': 'اتصل ‎+20 (109) 733 9949',
+  'Let us help you buy Egypt VDS that is right for your needs.': 'دعنا نساعدك في شراء سيرفر VDS في مصر يناسب احتياجاتك.', 'Call +20 (109) 733-9949': 'اتصل ‎+20 (109) 733-9949',
   'Buy Egypt VDS Server': 'اشترِ سيرفر VDS في مصر', "It's a virtual server with dedicated resources...": 'سيرفر افتراضي بموارد مخصصة…', 'inside an Egyptian data centers.': 'داخل مراكز بيانات مصرية.',
   "Thanks to its remarkable raw computational power, full root access, and completely dedicated server resources, 99CloudTech's VDS server enables developers, designers, and system administrators to construct without boundaries.": 'بفضل قدرته الحسابية العالية، وصلاحيات Root الكاملة، وموارده المخصصة بالكامل، يتيح سيرفر VDS من 99CloudTech للمطورين والمصممين ومديري الأنظمة البناء بلا حدود.',
   'You may expand your account with additional VDSs, as well as Shared or Dedicated server services, and control everything from one location.': 'يمكنك توسيع حسابك بسيرفرات VDS إضافية، أو بخدمات سيرفرات مشتركة أو مخصصة، والتحكم في كل شيء من مكان واحد.',

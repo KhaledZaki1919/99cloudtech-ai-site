@@ -12,7 +12,7 @@ const home = {
   title: 'Powerful Servers in 6 countries around the world | 99CloudTech',
   desc: '99Cloudtech is providing powerful dedicated servers in 5 countries around the world, USA, Germany, France, Finland and Egypt. Ask for our free trials.',
   loader: fs.readFileSync(path.join(__dirname, 'loader.html'), 'utf8').replace('VDS servers · Egypt', 'Hosting since 2016'),
-  jsonld: {'@context': 'https://schema.org', '@type': 'Organization', name: '99CloudTech', legalName: '99CloudTech LLC', foundingDate: '2016', url: 'https://99cloudtech.com/', logo: 'https://99cloudtech.com/img/logo.png', email: 'support@99cloudtech.com', telephone: '+20 109 733 9949',
+  jsonld: {'@context': 'https://schema.org', '@type': 'Organization', name: '99CloudTech', legalName: '99CloudTech LLC', foundingDate: '2016', url: 'https://99cloudtech.com/', logo: 'https://99cloudtech.com/img/logo.png', email: 'support@99cloudtech.com', telephone: '+201097339949',
     address: {'@type': 'PostalAddress', streetAddress: '3 Makram Ebid, Nasr city', addressLocality: 'Cairo', addressCountry: 'EG'},
     sameAs: ['https://www.linkedin.com/company/99cloudtech', 'https://www.facebook.com/99cloudtech/', 'https://twitter.com/99cloudtech/']}
 };

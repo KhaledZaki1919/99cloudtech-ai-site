@@ -41,9 +41,9 @@ h1,h2,h3{line-height:1.3;margin:0}
 .field{display:grid;gap:6px;margin-bottom:16px}
 .field label{font-weight:600}
 .field .hint{font-size:14px;color:var(--muted)}
-input[type=text],input[type=password],input[type=url],textarea,select{font:inherit;color:var(--ink);background:#fff;border:1.5px solid var(--field);border-radius:var(--r-sm);padding:10px 14px;min-height:46px;width:100%}
-input:hover,textarea:hover{border-color:#8FB8F0}
-input:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(26,107,222,.15)}
+input[type=text],input[type=password],input[type=url],input[type=tel],input[type=email],textarea,select{font:inherit;color:var(--ink);background:#fff;border:1.5px solid var(--field);border-radius:var(--r-sm);padding:10px 14px;min-height:46px;width:100%}
+input:hover,textarea:hover,select:hover{border-color:#8FB8F0}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(26,107,222,.15)}
 input[aria-invalid=true]{border-color:var(--err)}
 input[readonly]{background:var(--card2);color:var(--ink2)}
 textarea{min-height:90px;resize:vertical}
@@ -61,7 +61,13 @@ textarea{min-height:90px;resize:vertical}
 .tabs a{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:999px;color:var(--ink2);text-decoration:none;font-weight:600;white-space:nowrap}
 .tabs a:hover{background:var(--blue-bg)}
 .tabs a[aria-current=page]{background:var(--blue);color:#fff}
-.top-end{display:flex;gap:8px}
+.top-end{display:flex;gap:8px;align-items:center}
+/* who is logged in, and the role badges (users screen too) */
+.who{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink2);font-size:15px;white-space:nowrap}
+.badge.role-admin{background:var(--blue-bg);color:var(--blue2)}
+.badge.role-editor{background:#EEF2F8;color:var(--ink2)}
+.badge.role-admin::before,.badge.role-editor::before{display:none}
+select:disabled{opacity:.6}
 #app{max-width:1180px;margin:0 auto;padding:28px 24px 80px;outline:none}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:24px}
 .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -176,6 +182,7 @@ dialog p{color:var(--ink2);margin:0 0 20px}
   .item .thumb{width:64px;height:48px}
   .item > .go{display:none}
   .edbar .saved{flex-basis:100%;order:9}
+  .who bdi{display:none}
 }
 
 /* messages — inbox (list + reading pane) */

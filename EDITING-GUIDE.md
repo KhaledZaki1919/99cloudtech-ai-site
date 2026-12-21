@@ -63,6 +63,10 @@ The same dashboard runs on your computer with `node server/index.js` (Node versi
 - The five original articles (`content/post-*.html`) go to the domain as ready posts and are copied into its posts folder once.
   After that they are edited in the domain's /admin, so a change to `content/` no longer reaches the domain: make it there.
   A new original article in `posts.js` also needs its date in `DATES` in `deploy/blog-tpl.js`.
+- Phones and e-mails on the pages: on the domain they are changed in /admin → Settings. In the code, write them only in the
+  forms listed in `deploy/contact.js` (e.g. `+20 (109) 733-9949`, `tel:+201097339949`, `wa.me/201097339949`);
+  `node deploy/make-domain.js` stops if one is written another way. To change one in the code, change it everywhere, then in contact.js.
+- The domain's dashboard has users (admin, editor); the local Node dashboard still has one password.
 - The editor in the dashboard is HugeRTE (MIT), kept in `server/admin/hugerte/` (only the parts in use, plus `langs/ar.js`, our Arabic).
 - Never delete `99cloudtech-data`, `img/blog` or the post folders on the domain: that is where the posts live.
 

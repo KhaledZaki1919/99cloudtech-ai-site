@@ -34,10 +34,10 @@ const ORG_MORE = {
     'Private cloud', 'Hybrid cloud', 'cPanel hosting', 'Business email hosting', 'IT asset disposition'],
   areaServed: [{'@type': 'Country', name: 'Egypt'}, 'Worldwide'],
   contactPoint: [
-    {'@type': 'ContactPoint', contactType: 'customer support', telephone: '+20-109-733-9949', email: 'support@99cloudtech.com', url: SITE + '/contact-us/',
+    {'@type': 'ContactPoint', contactType: 'customer support', telephone: '+201097339949', email: 'support@99cloudtech.com', url: SITE + '/contact-us/',
       areaServed: ['EG', 'Worldwide'], availableLanguage: ['English', 'Arabic'],
       hoursAvailable: {'@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], opens: '00:00', closes: '23:59'}},
-    {'@type': 'ContactPoint', contactType: 'sales', telephone: '+20-109-733-9949', email: 'support@99cloudtech.com', url: SITE + '/contact-us/', areaServed: ['EG', 'Worldwide'], availableLanguage: ['English', 'Arabic']}
+    {'@type': 'ContactPoint', contactType: 'sales', telephone: '+201097339949', email: 'support@99cloudtech.com', url: SITE + '/contact-us/', areaServed: ['EG', 'Worldwide'], availableLanguage: ['English', 'Arabic']}
   ]
 };
 

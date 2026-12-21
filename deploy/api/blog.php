@@ -470,3 +470,66 @@ function ct_rebuild(): array {
     return ['posts' => count($written), 'lists' => count($changed)];
   } finally { if ($fh) { flock($fh, LOCK_UN); fclose($fh); } }
 }
+
+/* ---------- contact details (phones, e-mails) shown across the site, changed from /admin ----------
+   api/tpl/contact.json (made by deploy/contact.js) has the values the build wrote and the files that show them.
+   The values wanted are in settings.json ('contact'); 99cloudtech-data/contact-applied.json says what the files
+   hold now. A new upload brings back the built values (new id), and the next sync puts the wanted ones back. */
+const CT_CONTACT = ['mobile' => 'phone', 'landline' => 'phone', 'landline2' => 'phone', 'email' => 'email', 'sales' => 'email'];
+function ct_contact_build(): array { $c = json_decode((string)@file_get_contents(__DIR__ . '/tpl/contact.json'), true); return is_array($c) && isset($c['id'], $c['values'], $c['files']) ? $c : []; }
+function ct_contact_wanted(): array {
+  $b = ct_contact_build()['values'] ?? []; $s = ct_settings()['contact'] ?? [];
+  foreach ($b as $k => $v) if (is_array($s) && is_string($s[$k] ?? null) && $s[$k] !== '') $b[$k] = $s[$k];
+  return $b;
+}
+// every way a value is written in the pages (deploy/contact.js): same order for the old and the new value
+function ct_contact_forms(string $kind, string $v): array {
+  if ($kind === 'phone') { $n = preg_replace('/\D/', '', $v) ?? ''; return [$v, '+' . $n, 'wa.me/' . $n, 'wa.me\\/' . $n]; }
+  [$u, $d] = explode('@', $v, 2) + [1 => '']; return [$v, $u . ' [AT] ' . $d];
+}
+// '' when the values are fine, otherwise the problem (Arabic, shown in /admin)
+function ct_contact_problem(array $v): string {
+  $names = ['mobile' => 'الموبايل', 'landline' => 'الخط الأرضي', 'landline2' => 'الخط الأرضي (فوق)', 'email' => 'إيميل الدعم', 'sales' => 'إيميل المبيعات'];
+  $seen = [];
+  foreach (CT_CONTACT as $k => $kind) {
+    $x = (string)($v[$k] ?? '');
+    if ($kind === 'phone') {
+      $n = preg_replace('/\D/', '', $x) ?? '';
+      if (!preg_match('/^\+\d[\d ()\-]{5,24}$/', $x) || strlen($n) < 8 || strlen($n) > 15) return $names[$k] . ': اكتب الرقم بالكود الدولي، مثلاً +20 (109) 733-9949 (أرقام ومسافات وأقواس وشَرط بس).';
+      if (isset($seen['#' . $n])) return $names[$k] . ': نفس رقم ' . $seen['#' . $n] . '. كل خانة لازم يكون فيها رقم مختلف.';
+      $seen['#' . $n] = $names[$k];
+    } else {
+      if (!filter_var($x, FILTER_VALIDATE_EMAIL) || !preg_match('/^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/', $x)) return $names[$k] . ': اكتب إيميل صحيح.';
+      if (isset($seen[strtolower($x)])) return $names[$k] . ': نفس ' . $seen[strtolower($x)] . '. كل خانة لازم يكون فيها إيميل مختلف.';
+      $seen[strtolower($x)] = $names[$k];
+    }
+  }
+  return '';
+}
+// Puts the wanted values into the site's files. Returns how many files changed.
+function ct_contact_sync(): int {
+  $B = ct_contact_build(); if (!$B) return 0;
+  $markFile = ct_dir() . '/contact-applied.json';
+  $mark = json_decode((string)@file_get_contents($markFile), true);
+  $from = is_array($mark) && ($mark['build'] ?? '') === $B['id'] && is_array($mark['values'] ?? null) ? $mark['values'] : $B['values'];
+  $to = ct_contact_wanted();
+  $map = [];
+  foreach (CT_CONTACT as $k => $kind) {
+    if (!isset($from[$k], $to[$k]) || $from[$k] === $to[$k]) continue;
+    $a = ct_contact_forms($kind, (string)$from[$k]); $b = ct_contact_forms($kind, (string)$to[$k]);
+    foreach ($a as $i => $x) $map[$x] = $b[$i];
+  }
+  $n = 0;
+  if ($map) {
+    $fh = @fopen(ct_dir() . '/rebuild.lock', 'c'); if ($fh) flock($fh, LOCK_EX);
+    try {
+      foreach ($B['files'] as $rel) {
+        if (!is_string($rel) || !preg_match('~^[\w.-]+(/[\w.-]+)*$~', $rel) || str_contains($rel, '..') || str_starts_with($rel, 'admin/')) continue; // only the site's own files
+        $s = @file_get_contents(ct_root() . '/' . $rel); if ($s === false) continue;
+        $t = strtr($s, $map); if ($t !== $s) { ct_write($rel, $t); $n++; }
+      }
+    } finally { if ($fh) { flock($fh, LOCK_UN); fclose($fh); } }
+  }
+  if (!is_array($mark) || ($mark['build'] ?? '') !== $B['id'] || ($mark['values'] ?? null) !== $to) ct_jsonw($markFile, ['build' => $B['id'], 'values' => $to, 'at' => ct_now()]);
+  return $n;
+}

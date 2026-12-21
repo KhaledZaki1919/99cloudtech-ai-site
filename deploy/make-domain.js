@@ -34,6 +34,10 @@ fs.writeFileSync(path.join(OUT, 'admin', 'hugerte', '.htaccess'), '# the dashboa
 process.env.DATA_DIR = BUILD_DATA;
 const tpl = require('./blog-tpl')(OUT, SRC);
 fs.rmSync(BUILD_DATA, {recursive: true, force: true});
+/* the contact details (phones, e-mails) and the files that show them, for /admin → Settings to change them
+   (deploy/contact.js). The id tells the server a new upload brought the built values back. */
+const contact = require('./contact').scan(OUT);
+fs.writeFileSync(path.join(OUT, 'api', 'tpl', 'contact.json'), JSON.stringify({id: new Date().toISOString() + '-' + crypto.randomBytes(4).toString('hex'), ...contact}, null, 1));
 
 /* one-time setup code for the first visit to /admin: only its SHA-256 goes into the upload */
 const CODE_FILE = path.resolve(SRC, '..', '99cloudtech-local', 'admin-setup-code.txt');
@@ -73,6 +77,6 @@ fs.rmSync(ZIP, {force: true});
 if (process.platform === 'win32') execFileSync(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe'), ['-a', '-c', '-f', ZIP, '-C', OUT, '.'], {stdio: 'inherit'});
 else execFileSync('zip', ['-qr', ZIP, '.'], {cwd: OUT, stdio: 'inherit'});
 const mb = (fs.statSync(ZIP).size / 1048576).toFixed(1);
-console.log(`blog templates: ${tpl.regions} pages with article lists, ${tpl.legacy} original articles${localPosts ? `
+console.log(`blog templates: ${tpl.regions} pages with article lists, ${tpl.legacy} original articles, contact details in ${contact.files.length} files${localPosts ? `
 ! ${localPosts} post(s) in the local dashboard are NOT in this package: publish them again from the live /admin` : ''}`);
 console.log(`dashboard setup code → ${CODE_FILE}\ndomain upload → ${OUT}\n               ${ZIP} (${mb} MB)\nreCAPTCHA secret in api/config.php: ${secret ? 'yes' : 'not yet: add it after the upload in https://99cloudtech.com/admin/ → Settings'}`);

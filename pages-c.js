@@ -302,7 +302,7 @@ const contactBody = c => `${phero(c, {crumbs: [['Contact Us']], eyebrow: 'We wou
         <div class="ccard"><span class="ic t-blue">${ico('pin')}</span><span><b>HQ Address</b><span>3 Makram Ebid, Nasr city, Cairo, Egypt.</span></span></div>
         <div class="ccard"><span class="ic t-sky">${ico('clock')}</span><span><b>Hours</b><span>Sun-Fri 9:00AM - 9:00PM (GMT+3)</span></span></div>
         <a class="ccard" href="tel:+20226026018"><span class="ic t-violet">${ico('phone')}</span><span><b>+20 (2) 260 260 18</b><span>Landline (Local)</span></span></a>
-        <a class="ccard" href="https://wa.me/201097339949"><span class="ic t-mint">${ico('chat')}</span><span><b>+20 (109) 733 9949</b><span>Mobile/WhatsApp</span></span></a>
+        <a class="ccard" href="https://wa.me/201097339949"><span class="ic t-mint">${ico('chat')}</span><span><b>+20 (109) 733-9949</b><span>Mobile/WhatsApp</span></span></a>
         <a class="ccard" href="mailto:support@99cloudtech.com"><span class="ic t-sun">${ico('mail')}</span><span><b>support [AT] 99cloudtech.com</b><span>Email</span></span></a>
       </div>
     </div>

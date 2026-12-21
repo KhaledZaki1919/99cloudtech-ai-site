@@ -93,7 +93,7 @@ module.exports = {
   },
   'contact-us': {
     en: {title: 'Contact Us: Hosting Sales & Support in Cairo | 99CloudTech',
-      desc: 'Talk to 99CloudTech sales or support about servers, cloud hosting, colocation or SIP trunk. Call +20 109 733 9949, email us or send a message from this page.'},
+      desc: 'Talk to 99CloudTech sales or support about servers, cloud hosting, colocation or SIP trunk. Call +20 (109) 733-9949, email us or send a message from this page.'},
     ar: {title: 'تواصل معنا: مبيعات ودعم الاستضافة في القاهرة | 99CloudTech',
       desc: 'تواصل مع فريق مبيعات أو دعم 99CloudTech بخصوص السيرفرات أو الاستضافة السحابية أو Colocation أو SIP Trunk. اتصل بنا أو أرسل رسالتك من هذه الصفحة.'}
   },

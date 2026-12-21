@@ -3,9 +3,14 @@
    The dashboard itself (index.html, admin.js, admin.css) is the same one as on the local Node server;
    it talks to this file. /admin/api/* and /admin/preview/* reach it through the rewrite in the site's .htaccess.
 
-   Security: one password (stored hashed in the private data folder), set the first time with the one-time
-   setup code; logins limited to 8 tries per 15 minutes per address; the session cookie only works on /admin/
-   over HTTPS; every change must come from the dashboard's own script (X-Admin header + same-site check). */
+   Users: each one has a name, a password (stored hashed in the private data folder, users.json) and a role:
+   - admin:  everything (posts, messages, API keys, settings, contact details, users)
+   - editor: posts only (write, edit, publish, delete, upload pictures) and their own password
+   The first admin is made the first time with the one-time setup code.
+
+   Security: logins limited to 8 tries per 15 minutes per address and per user name; the session cookie only
+   works on /admin/ over HTTPS; a user's sessions end when their password or role changes or they are removed;
+   every change must come from the dashboard's own script (X-Admin header + same-site check). */
 declare(strict_types=1);
 require dirname(__DIR__) . '/api/blog.php';
 
@@ -51,57 +56,90 @@ ini_set('session.use_strict_mode', '1'); ini_set('session.use_only_cookies', '1'
 session_start();
 if (random_int(1, 40) === 1) foreach (glob($sessDir . '/sess_*') ?: [] as $f) if (@filemtime($f) < time() - SESSION_MAX) @unlink($f);
 
-$pwHash = (string)(ct_settings()['admin_pw_hash'] ?? '');
-$pwTag = fn(string $h) => substr(hash('sha256', $h), 0, 16);       // changes with the password → other sessions end
-$uaTag = substr(hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 16);
-function log_in(string $pw, string $ua): void { session_regenerate_id(true); $_SESSION['auth'] = ['at' => time(), 'seen' => time(), 'ua' => $ua, 'pw' => $pw]; }
-function logged_in(string $pw, string $ua): bool {
-  $a = $_SESSION['auth'] ?? null; if (!is_array($a)) return false;
-  $now = time();
-  if ($now - (int)$a['at'] > SESSION_MAX || $now - (int)$a['seen'] > SESSION_IDLE || $a['ua'] !== $ua || $a['pw'] !== $pw) { unset($_SESSION['auth']); return false; }
-  $_SESSION['auth']['seen'] = $now; return true;
+/* ---------- users ---------- */
+const ROLES = ['admin', 'editor'];
+$usersFile = ct_dir() . '/users.json';
+function users_load(string $file): array {
+  $u = json_decode((string)@file_get_contents($file), true); $u = is_array($u) ? array_values(array_filter($u, 'is_array')) : [];
+  // the single dashboard password from before there were users becomes the user "admin"
+  if (!$u && ($h = (string)(ct_settings()['admin_pw_hash'] ?? '')) !== '') {
+    $u = [['id' => bin2hex(random_bytes(6)), 'name' => 'admin', 'role' => 'admin', 'hash' => $h, 'created' => ct_now(), 'lastLogin' => null]];
+    if (ct_jsonw($file, $u)) ct_save_settings(['admin_pw_hash' => '']);
+  }
+  return $u;
 }
+$USERS = users_load($usersFile);
+$saveUsers = function (array $u) use ($usersFile, &$USERS) { if (!ct_jsonw($usersFile, array_values($u))) fail(500, 'مقدرناش نحفظ على السيرفر (صلاحيات الكتابة).'); $USERS = array_values($u); };
+$findUser = function (string $key, string $val) use (&$USERS): ?array { foreach ($USERS as $x) if (hash_equals((string)($x[$key] ?? ''), $val)) return $x; return null; };
+$uname = fn($v) => strtolower(trim(mb_substr((string)$v, 0, 40)));
+$nameProblem = fn(string $n) => preg_match('/^[a-z0-9][a-z0-9._-]{2,31}$/', $n) ? '' : 'اسم المستخدم: 3 لـ 32 حرف إنجليزي صغير أو أرقام أو . _ - (من غير مسافات).';
+$pwTag = fn(string $h) => substr(hash('sha256', $h), 0, 16);       // changes with the password → that user's other sessions end
+$uaTag = substr(hash('sha256', (string)($_SERVER['HTTP_USER_AGENT'] ?? '')), 0, 16);
+function log_in(array $u, string $tag, string $ua): void { session_regenerate_id(true); $_SESSION['auth'] = ['uid' => $u['id'], 'role' => $u['role'], 'at' => time(), 'seen' => time(), 'ua' => $ua, 'pw' => $tag]; }
 $ip = ct_ip();
-$tooMany = fn() => ct_limited('login-ip:' . $ip, 8, 900) || ct_limited('login-all', 60, 900);
+$tooMany = fn(string $name = '') => ct_limited('login-ip:' . $ip, 8, 900) || ct_limited('login-all', 60, 900) || ($name !== '' && ct_limited('login-name:' . $name, 8, 900));
 
 /* ---------- before login: first-time setup and login ---------- */
 if ($path === '/admin/api/setup' && $M === 'POST') {
-  if ($pwHash !== '') fail(409, 'the password is already set');
+  if ($USERS) fail(409, 'the password is already set');
   if (!ct_same_site()) { ct_seclog('forbidden', 'setup from another site'); fail(403, 'forbidden'); }
   if ($tooMany()) { ct_seclog('login-locked', 'setup'); fail(429, 'too many attempts — wait 15 minutes'); }
   $b = body(4096); $codeHash = (string)(ct_defaults()['setup_code_hash'] ?? '');
   if ($codeHash === '' || !hash_equals($codeHash, hash('sha256', strtoupper(trim((string)($b['code'] ?? '')))))) { usleep(600000); ct_seclog('setup-failed'); fail(401, 'wrong setup code'); }
+  $name = $uname($b['name'] ?? '') ?: 'admin';
+  if ($p = $nameProblem($name)) fail(400, $p);
   $pw = (string)($b['password'] ?? '');
   if ($p = ct_pw_problem($pw)) fail(400, $p);
-  $h = ct_pw_hash($pw);
-  if (!ct_save_settings(['admin_pw_hash' => $h])) fail(500, 'مقدرناش نحفظ على السيرفر (صلاحيات الكتابة).');
-  ct_seclog('setup'); log_in($pwTag($h), $uaTag);
+  $u = ['id' => bin2hex(random_bytes(6)), 'name' => $name, 'role' => 'admin', 'hash' => ct_pw_hash($pw), 'created' => ct_now(), 'lastLogin' => ct_now()];
+  $saveUsers([$u]);
+  ct_seclog('setup', $name); log_in($u, $pwTag($u['hash']), $uaTag);
   out(200, ['ok' => true]);
 }
 if ($path === '/admin/api/login' && $M === 'POST') {
-  if ($tooMany()) { ct_seclog('login-locked'); fail(429, 'too many attempts — wait 15 minutes'); }
+  $b = body(4096); $name = $uname($b['name'] ?? '');
+  if ($tooMany($name)) { ct_seclog('login-locked', $name); fail(429, 'too many attempts — wait 15 minutes'); }
   if (!ct_same_site()) { ct_seclog('forbidden', 'login from another site'); fail(403, 'forbidden'); }
-  if ($pwHash === '') out(401, ['error' => 'setup required', 'setup' => true]);
-  $b = body(4096);
-  if (!ct_pw_check(mb_substr((string)($b['password'] ?? ''), 0, 200), $pwHash)) { ct_seclog('login-failed'); usleep(600000); fail(401, 'wrong password'); }
-  log_in($pwTag($pwHash), $uaTag); ct_seclog('login-ok');
+  if (!$USERS) out(401, ['error' => 'setup required', 'setup' => true]);
+  $u = $name !== '' ? $findUser('name', $name) : null;
+  $pw = mb_substr((string)($b['password'] ?? ''), 0, 200);
+  // a wrong name costs the same time as a wrong password, so names can't be guessed from the answer time
+  $ok = ct_pw_check($pw, $u['hash'] ?? $USERS[0]['hash']) && $u !== null;
+  if (!$ok) { ct_seclog('login-failed', $name); usleep(600000); fail(401, 'wrong user name or password'); }
+  foreach ($USERS as &$x) if ($x['id'] === $u['id']) $x['lastLogin'] = ct_now(); unset($x);
+  $saveUsers($USERS);
+  log_in($u, $pwTag($u['hash']), $uaTag); ct_seclog('login-ok', $name);
   out(200, ['ok' => true]);
 }
-if ($pwHash === '') out(401, ['error' => 'setup required', 'setup' => true]);
-if (!logged_in($pwTag($pwHash), $uaTag)) fail(401, 'login required');
+if (!$USERS) out(401, ['error' => 'setup required', 'setup' => true]);
+/* who is logged in: the session holds the user's id; a changed password or role, or a removed user, ends it */
+$ME = null;
+if (is_array($a = $_SESSION['auth'] ?? null) && ($u = $findUser('id', (string)($a['uid'] ?? ''))) && time() - (int)$a['at'] <= SESSION_MAX
+    && time() - (int)$a['seen'] <= SESSION_IDLE && $a['ua'] === $uaTag && $a['pw'] === $pwTag($u['hash']) && ($a['role'] ?? '') === $u['role']) {
+  $ME = $u; $_SESSION['auth']['seen'] = time();
+}
+if (!$ME) { unset($_SESSION['auth']); fail(401, 'login required'); }
+$ADMIN = $ME['role'] === 'admin';
 // changes must come from the dashboard script on this site (a custom header can't be sent by a form on another site)
 if ($M !== 'GET' && (($_SERVER['HTTP_X_ADMIN'] ?? '') !== '1' || !ct_same_site())) { ct_seclog('forbidden', 'admin change without dashboard header'); fail(403, 'forbidden'); }
+function seclog(string $type, string $detail = ''): void { global $ME; ct_seclog($type, trim($ME['name'] . ' ' . $detail)); }
 
 /* ---------- logged in ---------- */
-if ($path === '/admin/api/logout') { $_SESSION = []; session_destroy(); ct_seclog('logout'); out(200, ['ok' => true]); }
+if ($path === '/admin/api/logout') { $_SESSION = []; session_destroy(); seclog('logout'); out(200, ['ok' => true]); }
 if ($path === '/admin/api/me') {
-  $since = time() - 86400; $n = ['failedLogins' => 0, 'lockouts' => 0, 'refused' => 0];
-  foreach (array_slice(@file(ct_dir() . '/security.log', FILE_IGNORE_NEW_LINES) ?: [], -2000) as $l) {
-    $x = explode("\t", $l); if (count($x) < 2 || strtotime($x[0]) < $since) continue;
-    if ($x[1] === 'login-failed') $n['failedLogins']++; elseif ($x[1] === 'login-locked') $n['lockouts']++; elseif ($x[1] === 'forbidden' || $x[1] === 'api-bad-key') $n['refused']++;
+  $n = null;
+  if ($ADMIN) {
+    $since = time() - 86400; $n = ['failedLogins' => 0, 'lockouts' => 0, 'refused' => 0];
+    foreach (array_slice(@file(ct_dir() . '/security.log', FILE_IGNORE_NEW_LINES) ?: [], -2000) as $l) {
+      $x = explode("\t", $l); if (count($x) < 2 || strtotime($x[0]) < $since) continue;
+      if ($x[1] === 'login-failed') $n['failedLogins']++; elseif ($x[1] === 'login-locked') $n['lockouts']++; elseif ($x[1] === 'forbidden' || $x[1] === 'api-bad-key') $n['refused']++;
+    }
   }
-  out(200, ['ok' => true, 'alerts' => $n]);
+  out(200, ['ok' => true, 'user' => ['name' => $ME['name'], 'role' => $ME['role']], 'alerts' => $n]);
 }
+$what0 = (string)($parts[3] ?? '');
+/* an editor works on posts only (and their own password) */
+if (!$ADMIN && ($parts[2] ?? '') === 'api' && !in_array($what0, ['posts', 'upload', 'preview', 'password'], true)) fail(403, 'admins only');
+$pwOk = fn($pw) => ct_pw_check((string)$pw, $ME['hash']);
 $rebuilt = function () { try { ct_rebuild(); return true; } catch (Throwable $e) { error_log('99cloudtech blog: ' . $e->getMessage()); return $e->getMessage(); } };
 
 /* preview of what's in the editor, before saving (kept 30 minutes) */
@@ -135,6 +173,7 @@ if (($parts[2] ?? '') === 'preview') {
 if ($what === 'posts' && $slug === '' && $M === 'GET') {
   /* a new upload of the site brings back the built home/blog pages, sitemap and llms files without the posts from
      this dashboard: the posts list (first screen after login) puts them back. Files that are already right aren't touched. */
+  try { ct_contact_sync(); } catch (Throwable $e) { error_log('99cloudtech contact: ' . $e->getMessage()); }
   $rebuilt();
   out(200, ['posts' => array_map('ct_summary', ct_posts()), 'legacy' => array_map(fn($l) => ['slug' => $l['slug'], 'title' => $l['title']], ct_manifest()['legacy'] ?? [])]);
 }
@@ -147,15 +186,15 @@ if ($what === 'posts' && $slug !== '') {
     if ($r['post']['status'] === 'published' && ($e = $rebuilt()) !== true) fail(500, 'saved, but the site build failed — ' . $e);
     out(200, $r['post']);
   }
-  if ($action === '' && $M === 'DELETE') { ct_post_remove($slug); $rebuilt(); ct_seclog('post-deleted', $slug); out(200, ['deleted' => $slug]); }
+  if ($action === '' && $M === 'DELETE') { ct_post_remove($slug); $rebuilt(); seclog('post-deleted', $slug); out(200, ['deleted' => $slug]); }
   if ($action === 'publish' && $M === 'POST') {
     if (empty($p['en']['title']) || empty($p['en']['html'])) fail(400, 'the English title and text are required before publishing');
     if (!in_array($slug, ct_generated(), true) && !in_array($slug, ct_originals(), true) && !ct_valid_slug($slug)) fail(400, 'slug: use lowercase English letters, numbers and dashes (it may also already be used by a site page)');
     $p['status'] = 'published'; $p['published'] = $p['published'] ?? ct_now(); $p['updated'] = ct_now(); ct_post_save($p);
     if (($e = $rebuilt()) !== true) fail(500, 'saved, but the site build failed — ' . $e);
-    ct_seclog('post-published', $slug); out(200, $p);
+    seclog('post-published', $slug); out(200, $p);
   }
-  if ($action === 'unpublish' && $M === 'POST') { $p['status'] = 'draft'; $p['updated'] = ct_now(); ct_post_save($p); $rebuilt(); ct_seclog('post-unpublished', $slug); out(200, $p); }
+  if ($action === 'unpublish' && $M === 'POST') { $p['status'] = 'draft'; $p['updated'] = ct_now(); ct_post_save($p); $rebuilt(); seclog('post-unpublished', $slug); out(200, $p); }
 }
 if ($what === 'upload' && $M === 'POST') {
   try { out(201, ct_save_image(raw_body(CT_MAX_IMG + 1024), rawurldecode((string)($_SERVER['HTTP_X_FILENAME'] ?? 'image')))); }
@@ -189,7 +228,7 @@ if ($what === 'leads' && $slug !== '') {
     if (isset($m['fields']) && !array_is_list($m['fields'])) $m['fields'] = array_map(null, array_keys($m['fields']), array_values($m['fields']));
     ct_jsonw($f, $m); out(200, $m);
   }
-  if ($M === 'DELETE') { @unlink($f); ct_seclog('lead-deleted', $slug); out(200, ['deleted' => $slug]); }
+  if ($M === 'DELETE') { @unlink($f); seclog('lead-deleted', $slug); out(200, ['deleted' => $slug]); }
 }
 
 /* ---------- API keys (only a hash of each key is kept) ---------- */
@@ -199,14 +238,13 @@ if ($what === 'keys' && $M === 'GET') out(200, ['keys' => array_map(function ($k
 if ($what === 'keys' && $M === 'POST') {
   $b = body(4096); $raw = 'nct_' . rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');
   $k = ['id' => bin2hex(random_bytes(6)), 'name' => mb_substr(trim((string)($b['name'] ?? '')) ?: 'API', 0, 60), 'prefix' => substr($raw, 0, 8), 'hash' => hash('sha256', $raw), 'created' => ct_now(), 'lastUsed' => null];
-  $all = $keys(); $all[] = $k; ct_jsonw($keysFile, $all); ct_seclog('api-key-created', $k['name']);
+  $all = $keys(); $all[] = $k; ct_jsonw($keysFile, $all); seclog('api-key-created', $k['name']);
   out(201, ['key' => $raw, 'id' => $k['id'], 'name' => $k['name']]); // the full key is shown only once
 }
-if ($what === 'keys' && $slug !== '' && $M === 'DELETE') { ct_jsonw($keysFile, array_values(array_filter($keys(), fn($k) => $k['id'] !== $slug))); ct_seclog('api-key-revoked', $slug); out(200, ['deleted' => $slug]); }
+if ($what === 'keys' && $slug !== '' && $M === 'DELETE') { ct_jsonw($keysFile, array_values(array_filter($keys(), fn($k) => $k['id'] !== $slug))); seclog('api-key-revoked', $slug); out(200, ['deleted' => $slug]); }
 
 /* ---------- settings ---------- */
 $S = ct_settings();
-$pwOk = fn($pw) => ct_pw_check((string)$pw, $pwHash);
 if ($what === 'recaptcha' && $M === 'GET') {
   $sec = (string)($S['recaptcha_secret'] ?? ''); $site = (string)($S['recaptcha_site_key'] ?? '');
   out(200, ['siteKey' => $site, 'custom' => $site !== (string)(ct_defaults()['recaptcha_site_key'] ?? ''), 'hasSecret' => $sec !== '', 'secretEnd' => $sec !== '' ? substr($sec, -4) : '', 'fromEnv' => false]);
@@ -228,7 +266,7 @@ if ($what === 'recaptcha' && $M === 'POST') {
   }
   if (!empty($b['reset'])) $patch['recaptcha_site_key'] = (string)(ct_defaults()['recaptcha_site_key'] ?? ''); elseif ($site !== '') $patch['recaptcha_site_key'] = $site;
   if ($patch && !ct_save_settings($patch)) fail(500, 'مقدرناش نحفظ على السيرفر (صلاحيات الكتابة).');
-  ct_seclog('recaptcha-changed', ($site !== '' || !empty($b['reset']) ? 'site key ' : '') . ($sec !== '' ? 'secret' : ''));
+  seclog('recaptcha-changed', ($site !== '' || !empty($b['reset']) ? 'site key ' : '') . ($sec !== '' ? 'secret' : ''));
   out(200, ['ok' => true]); // the site reads the keys from api/settings.php: no rebuild needed
 }
 /* where the form messages are e-mailed (only on the live server; the local dashboard has no e-mail) */
@@ -238,7 +276,7 @@ if ($what === 'mail' && $M === 'POST') {
   if (!$pwOk($b['password'] ?? '')) fail(400, 'current password is wrong');
   if (!filter_var($to, FILTER_VALIDATE_EMAIL) || !filter_var($from, FILTER_VALIDATE_EMAIL)) fail(400, 'اكتب إيميل صحيح في الخانتين.');
   if (!ct_save_settings(['mail_to' => $to, 'mail_from' => $from])) fail(500, 'مقدرناش نحفظ على السيرفر (صلاحيات الكتابة).');
-  ct_seclog('mail-changed', $to); out(200, ['ok' => true]);
+  seclog('mail-changed', $to); out(200, ['ok' => true]);
 }
 if ($what === 'mailtest' && $M === 'POST') {
   if (ct_limited('mailtest', 5, 3600)) fail(429, 'بعتنا رسايل تجربة كتير. استنى ساعة.');
@@ -246,9 +284,10 @@ if ($what === 'mailtest' && $M === 'POST') {
   $ok = $to !== '' && @mail($to, '=?UTF-8?B?' . base64_encode('99CloudTech — رسالة تجربة من لوحة التحكم') . '?=',
     "This is a test from https://" . ct_host() . "/admin/ — if you can read it, the site's form e-mails work.\n",
     implode("\r\n", ['From: 99CloudTech website <' . $from . '>', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8']), '-f' . $from);
-  ct_seclog('mail-test', $to . ($ok ? '' : ' (failed)'));
+  seclog('mail-test', $to . ($ok ? '' : ' (failed)'));
   $ok ? out(200, ['ok' => true, 'to' => $to]) : fail(500, 'السيرفر رفض يبعت الرسالة. اتأكد من إعدادات الإيميل على الاستضافة.');
 }
+/* your own password (admins and editors) */
 if ($what === 'password' && $M === 'POST') {
   $b = body(4096);
   if (!$pwOk($b['current'] ?? '')) fail(400, 'current password is wrong');
@@ -256,8 +295,66 @@ if ($what === 'password' && $M === 'POST') {
   if (mb_strlen($nx) < 12 || mb_strlen($nx) > 200) fail(400, 'the new password must be at least 12 characters');
   if (preg_match('/^(.)\1+$/u', $nx) || count(array_unique(mb_str_split($nx))) < 6 || preg_match('/^(password|qwerty|123456|admin|99cloudtech)/i', $nx)) fail(400, 'this password is too easy to guess');
   $h = ct_pw_hash($nx);
-  if (!ct_save_settings(['admin_pw_hash' => $h])) fail(500, 'مقدرناش نحفظ على السيرفر (صلاحيات الكتابة).');
-  $_SESSION['auth']['pw'] = $pwTag($h); // this session stays in, every other one is logged out
-  ct_seclog('password-changed'); out(200, ['ok' => true]);
+  $saveUsers(array_map(fn($x) => $x['id'] === $ME['id'] ? ['hash' => $h] + $x : $x, $USERS));
+  $_SESSION['auth']['pw'] = $pwTag($h); // this session stays in, this user's other sessions are logged out
+  seclog('password-changed'); out(200, ['ok' => true]);
+}
+
+/* ---------- contact details shown on the site (admins) ---------- */
+if ($what === 'contact' && $M === 'GET') {
+  $B = ct_contact_build(); if (!$B) fail(404, 'contact details are not in this upload');
+  out(200, ['values' => ct_contact_wanted(), 'built' => $B['values'], 'files' => count($B['files'])]);
+}
+if ($what === 'contact' && $M === 'POST') {
+  $b = body(8192); $B = ct_contact_build(); if (!$B) fail(404, 'contact details are not in this upload');
+  if (!$pwOk($b['password'] ?? '')) fail(400, 'current password is wrong');
+  $v = []; foreach (CT_CONTACT as $k => $kind) $v[$k] = preg_replace('/\s+/', ' ', trim((string)($b['values'][$k] ?? ''))) ?? '';
+  if ($p = ct_contact_problem($v)) fail(400, $p);
+  if (!ct_save_settings(['contact' => $v])) fail(500, 'مقدرناش نحفظ على السيرفر (صلاحيات الكتابة).');
+  try { $n = ct_contact_sync(); } catch (Throwable $e) { fail(500, 'اتحفظ، بس مقدرناش نعدّل كل صفحات الموقع: ' . $e->getMessage()); }
+  if (($e = $rebuilt()) !== true) fail(500, 'saved, but the site build failed — ' . $e);
+  seclog('contact-changed', implode(' · ', $v)); out(200, ['ok' => true, 'files' => $n]);
+}
+
+/* ---------- users (admins) ---------- */
+$admins = fn(array $list) => count(array_filter($list, fn($x) => $x['role'] === 'admin'));
+$userOut = fn(array $x) => ['id' => $x['id'], 'name' => $x['name'], 'role' => $x['role'], 'created' => $x['created'] ?? null, 'lastLogin' => $x['lastLogin'] ?? null, 'me' => $x['id'] === $ME['id']];
+if ($what === 'users' && $slug === '' && $M === 'GET') out(200, ['users' => array_map($userOut, $USERS)]);
+if ($what === 'users' && $slug === '' && $M === 'POST') {
+  $b = body(4096);
+  if (!$pwOk($b['confirm'] ?? '')) fail(400, 'current password is wrong');
+  $name = $uname($b['name'] ?? ''); $role = (string)($b['role'] ?? '');
+  if ($p = $nameProblem($name)) fail(400, $p);
+  if ($findUser('name', $name)) fail(400, 'اسم المستخدم ده موجود فعلاً.');
+  if (!in_array($role, ROLES, true)) fail(400, 'اختار الصلاحية.');
+  if ($p = ct_pw_problem((string)($b['password'] ?? ''))) fail(400, $p);
+  if (count($USERS) >= 50) fail(400, 'وصلت لأقصى عدد مستخدمين (50).');
+  $u = ['id' => bin2hex(random_bytes(6)), 'name' => $name, 'role' => $role, 'hash' => ct_pw_hash((string)$b['password']), 'created' => ct_now(), 'lastLogin' => null];
+  $saveUsers(array_merge($USERS, [$u])); seclog('user-added', "$name ($role)"); out(201, $userOut($u));
+}
+if ($what === 'users' && $slug !== '') {
+  $u = $findUser('id', $slug); if (!$u) fail(404, 'المستخدم مش موجود.');
+  $b = body(4096);
+  if (!$pwOk($b['confirm'] ?? '')) fail(400, 'current password is wrong');
+  if ($M === 'PUT') {
+    $next = $u;
+    if (isset($b['role'])) {
+      if (!in_array($b['role'], ROLES, true)) fail(400, 'اختار الصلاحية.');
+      if ($u['id'] === $ME['id'] && $b['role'] !== $u['role']) fail(400, 'مينفعش تغيّر صلاحيتك إنت. خلّي أدمن تاني يغيّرها.');
+      $next['role'] = $b['role'];
+    }
+    if (($b['password'] ?? '') !== '') { if ($p = ct_pw_problem((string)$b['password'])) fail(400, $p); $next['hash'] = ct_pw_hash((string)$b['password']); }
+    $list = array_map(fn($x) => $x['id'] === $u['id'] ? $next : $x, $USERS);
+    if (!$admins($list)) fail(400, 'لازم يفضل أدمن واحد على الأقل.');
+    $saveUsers($list); // a new password or role ends that user's sessions
+    seclog('user-changed', $u['name'] . ($next['role'] !== $u['role'] ? ' role ' . $next['role'] : '') . ($next['hash'] !== $u['hash'] ? ' password' : ''));
+    out(200, $userOut($next));
+  }
+  if ($M === 'DELETE') {
+    if ($u['id'] === $ME['id']) fail(400, 'مينفعش تمسح نفسك.');
+    $list = array_values(array_filter($USERS, fn($x) => $x['id'] !== $u['id']));
+    if (!$admins($list)) fail(400, 'لازم يفضل أدمن واحد على الأقل.');
+    $saveUsers($list); seclog('user-removed', $u['name']); out(200, ['deleted' => $u['id']]);
+  }
 }
 fail(404, 'unknown admin endpoint');

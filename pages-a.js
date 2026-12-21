@@ -17,7 +17,7 @@ const home = {
   slug: '', title: 'Powerful Servers in 6 countries around the world | 99CloudTech',
   desc: '99Cloudtech is providing powerful dedicated servers in 5 countries around the world, USA, Germany, France, Finland and Egypt. Ask for our free trials.',
   loader: fs.readFileSync(path.join(SRC, 'loader.html'), 'utf8').replace('VDS servers · Egypt', 'Servers in 6 countries'),
-  jsonld: {'@context': 'https://schema.org', '@type': 'Organization', name: '99CloudTech', url: 'https://99cloudtech.com/', logo: 'https://99cloudtech.com/img/logo.png', email: 'support@99cloudtech.com', telephone: '+20 109 733 9949', sameAs: ['https://www.linkedin.com/company/99cloudtech', 'https://www.facebook.com/99cloudtech/', 'https://twitter.com/99cloudtech/']}
+  jsonld: {'@context': 'https://schema.org', '@type': 'Organization', name: '99CloudTech', url: 'https://99cloudtech.com/', logo: 'https://99cloudtech.com/img/logo.png', email: 'support@99cloudtech.com', telephone: '+201097339949', sameAs: ['https://www.linkedin.com/company/99cloudtech', 'https://www.facebook.com/99cloudtech/', 'https://twitter.com/99cloudtech/']}
 };
 // the six countries line reused in a few places
 const LOC6 = 'Egypt – USA – Germany – France – Finland – Singapore.';
@@ -201,7 +201,7 @@ ${faq([
   ['How do I get started with VDS server?', "With 99CloudTech has your VDS server, getting started with VDS server is simple. According to the resources your website requires, just choose your required resources from the server configurator, then proceed with the payment, that's it., your dashboard will make it simple to upgrade to greater resources."]
 ])}
 
-${band({h: '24/7 Egypt VPS/VDS server assistance', p: 'Let us help you buy Egypt VDS that is right for your needs.', tel: 'tel:+201097339949', call: 'Call +20 (109) 733 9949'})}
+${band({h: '24/7 Egypt VPS/VDS server assistance', p: 'Let us help you buy Egypt VDS that is right for your needs.', tel: 'tel:+201097339949', call: 'Call +20 (109) 733-9949'})}
 
 ${contactSection(c, {h: 'Have more questions about buying <span class="hl">VDS servers in Egypt?</span>', p: "Our experts can provide any information you're looking for and help you choose the perfect plan for your needs.", subject: 'VDS in Egypt', interest: ['Dedicated vCPU ( Linux )', 'Dedicated vCPU (Windows)', 'Shared vCPU ( Linux )', 'Shared vCPU (Windows)']})}`;
 };
