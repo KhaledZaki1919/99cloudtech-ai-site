@@ -1,6 +1,7 @@
 # 99CloudTech: the static site on Apache / LiteSpeed (cPanel). Made by deploy/make-domain.js.
 Options -Indexes -MultiViews
-DirectoryIndex index.html
+# index.php stays on the list for the tools that live next to the site (webmail, phpMyAdmin)
+DirectoryIndex index.html index.php
 AddDefaultCharset utf-8
 ErrorDocument 404 /404.html
 
@@ -41,14 +42,20 @@ RewriteCond %{REQUEST_URI} !/$
 RewriteRule ^(.*)$ /$1/ [R=301,L]
 </IfModule>
 
+# Folders that were on the server before this site and are not part of it (webmail, phpMyAdmin,
+# downloads, the promo page). The strict site headers below are not applied to them.
+<IfModule mod_setenvif.c>
+SetEnvIf Request_URI "^/(roundcube|squirrelmail|phpmyadmin|promotions|cdn|iso|stats|icon)(/|$)" OTHER_APP
+</IfModule>
+
 <IfModule mod_headers.c>
 Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
 Header always set X-Content-Type-Options "nosniff"
-Header always set X-Frame-Options "SAMEORIGIN"
+Header always set X-Frame-Options "SAMEORIGIN" env=!OTHER_APP
 Header always set Referrer-Policy "strict-origin-when-cross-origin"
 Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
-Header always set Cross-Origin-Opener-Policy "same-origin"
-Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.google.com https://www.gstatic.com https://www.googletagmanager.com https://*.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://*.googlesyndication.com https://bat.bing.com https://*.clarity.ms https://connect.facebook.net https://*.smartlook.com https://*.smartlook.cloud https://*.hs-scripts.com https://*.hs-analytics.net https://*.hs-banner.com https://*.hscollectedforms.net https://*.usemessages.com https://*.hsadspixel.net https://*.hubspot.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://www.google.com https://recaptcha.google.com https://www.googletagmanager.com https://*.doubleclick.net https://www.facebook.com https://*.hubspot.com https://*.hsforms.net https://*.usemessages.com; connect-src 'self' https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.google.com https://*.clarity.ms https://*.bing.com https://*.googletagmanager.com https://www.google.com https://*.doubleclick.net https://www.googleadservices.com https://*.googlesyndication.com https://bat.bing.com https://*.facebook.com https://*.facebook.net https://*.smartlook.com https://*.smartlook.cloud https://*.hubspot.com https://*.hubapi.com https://*.hscollectedforms.net https://*.hs-banner.com https://*.hsforms.com https://*.hs-analytics.net https://*.usemessages.com; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' mailto:"
+Header always set Cross-Origin-Opener-Policy "same-origin" env=!OTHER_APP
+Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' https://www.google.com https://www.gstatic.com https://www.googletagmanager.com https://*.google-analytics.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://*.googlesyndication.com https://bat.bing.com https://*.clarity.ms https://connect.facebook.net https://*.smartlook.com https://*.smartlook.cloud https://*.hs-scripts.com https://*.hs-analytics.net https://*.hs-banner.com https://*.hscollectedforms.net https://*.usemessages.com https://*.hsadspixel.net https://*.hubspot.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https:; frame-src https://www.google.com https://recaptcha.google.com https://www.googletagmanager.com https://*.doubleclick.net https://www.facebook.com https://*.hubspot.com https://*.hsforms.net https://*.usemessages.com; connect-src 'self' https://*.google-analytics.com https://analytics.google.com https://*.analytics.google.com https://*.google.com https://*.clarity.ms https://*.bing.com https://*.googletagmanager.com https://www.google.com https://*.doubleclick.net https://www.googleadservices.com https://*.googlesyndication.com https://bat.bing.com https://*.facebook.com https://*.facebook.net https://*.smartlook.com https://*.smartlook.cloud https://*.hubspot.com https://*.hubapi.com https://*.hscollectedforms.net https://*.hs-banner.com https://*.hsforms.com https://*.hs-analytics.net https://*.usemessages.com; worker-src 'self' blob:; frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' mailto:" env=!OTHER_APP
 Header unset X-Powered-By
 
 # pages and the service worker: always checked for a newer copy
