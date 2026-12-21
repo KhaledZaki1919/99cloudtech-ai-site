@@ -50,7 +50,7 @@ const body = c => {
       </div>
     </div>
     <div class="gstage rv" style="--i:2">
-      <canvas id="globe" data-tex="${c.R}img/earth.jpg" role="img" aria-label="Globe showing 99CloudTech locations in Egypt, Germany, France, Finland, Holland, the USA, Canada and Singapore, all connected to our headquarters in Cairo. Hover to reveal a satellite view of the Earth; drag to rotate."></canvas>
+      <canvas id="globe" data-tex="${c.R}img/earth.webp" role="img" aria-label="Globe showing 99CloudTech locations in Egypt, Germany, France, Finland, Holland, the USA, Canada and Singapore, all connected to our headquarters in Cairo. Hover to reveal a satellite view of the Earth; drag to rotate."></canvas>
       <div class="float g1" data-depth="20"><span class="ic t-blue" aria-hidden="true">${ico('pin')}</span><span><b>10+ locations</b>POPs &amp; data centers</span></div>
       <div class="float g2" data-depth="30"><span class="ic t-sun" aria-hidden="true">${ico('home')}</span><span><b>Cairo HQ</b>Nasr City office</span></div>
       <p class="hint"><span class="dot" aria-hidden="true"></span>Hover to see the real Earth · drag to rotate</p>

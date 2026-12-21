@@ -20,8 +20,10 @@
     fontReady.then(() => {
       const svg = document.getElementById('ldSvg'), m = document.getElementById('ldMeasure'), NS = 'http://www.w3.org/2000/svg';
       const txt = m.textContent, chars = [];
+      // read every letter's place first, then add the letters: reading after each one makes the browser lay out again
+      const pos = [...txt].map((_, i) => m.getStartPositionOfChar(i));
       for (let i = 0; i < txt.length; i++) {
-        const p = m.getStartPositionOfChar(i), t = document.createElementNS(NS, 'text');
+        const p = pos[i], t = document.createElementNS(NS, 'text');
         t.setAttribute('x', p.x.toFixed(2)); t.setAttribute('y', p.y.toFixed(2)); t.setAttribute('class', 'ch');
         t.textContent = txt[i]; svg.insertBefore(t, m); chars.push(t);
       }
@@ -29,10 +31,11 @@
       // pace like a hand: each letter takes a little longer if it is wide, with a tiny pause at the word break
       const EASE = 'cubic-bezier(.55,.08,.35,1)';
       let at = 250; const anims = [];
+      const boxes = chars.map(t => t.getBBox());      // all sizes first, before any style is set (same reason)
       chars.forEach((t, i) => {
-        const w = t.getBBox().width * 190 / 190, dur = 280 + w * 1.7;
+        const b = boxes[i], w = b.width, dur = 280 + w * 1.7;
         if (i === 7) at += 120;                       // pen lifts between "Cloud" and "Tech"
-        const b = t.getBBox(), L = Math.round((b.width + b.height) * 2.6); t.style.strokeDasharray = L + ' ' + (L + 50); t.style.strokeDashoffset = L;
+        const L = Math.round((b.width + b.height) * 2.6); t.style.strokeDasharray = L + ' ' + (L + 50); t.style.strokeDashoffset = L;
         anims.push(t.animate([{strokeDashoffset: L}, {strokeDashoffset: 0}],
           {duration: dur * 1.45, delay: at, easing: EASE, fill: 'forwards'}));
         anims.push(t.animate([{fillOpacity: 0}, {fillOpacity: 1}], {duration: 520, delay: at + dur * .9, easing: 'ease-out', fill: 'forwards'}));

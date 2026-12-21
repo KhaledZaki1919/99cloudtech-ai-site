@@ -54,7 +54,7 @@ const body = c => {
       </div>
     </div>
     <div class="gstage rv" style="--i:2">
-      <canvas id="globe" data-tex="${c.R}img/earth.jpg" role="img" aria-label="كرة أرضية تعرض مواقع 99CloudTech في مصر وألمانيا وفرنسا وفنلندا وهولندا وبولندا وأمريكا وكندا وسنغافورة، وكلها متصلة بمقرنا الرئيسي في القاهرة. مرّر المؤشر لرؤية صورة الأرض الحقيقية، واسحب لتدويرها."></canvas>
+      <canvas id="globe" data-tex="${c.R}img/earth.webp" role="img" aria-label="كرة أرضية تعرض مواقع 99CloudTech في مصر وألمانيا وفرنسا وفنلندا وهولندا وبولندا وأمريكا وكندا وسنغافورة، وكلها متصلة بمقرنا الرئيسي في القاهرة. مرّر المؤشر لرؤية صورة الأرض الحقيقية، واسحب لتدويرها."></canvas>
       <div class="float g1" data-depth="20"><span class="ic t-blue" aria-hidden="true">${ico('pin')}</span><span><b>+10 مواقع</b>نقاط اتصال ومراكز بيانات</span></div>
       <div class="float g2" data-depth="30"><span class="ic t-sun" aria-hidden="true">${ico('home')}</span><span><b>المقر في القاهرة</b>مكتب مدينة نصر</span></div>
       <p class="hint"><span class="dot" aria-hidden="true"></span>مرّر المؤشر لترى الأرض الحقيقية · اسحب للتدوير</p>
