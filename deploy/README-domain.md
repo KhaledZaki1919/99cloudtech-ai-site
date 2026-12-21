@@ -95,6 +95,8 @@ node deploy/make-domain.js
 - **بيتفك ملف الـ zip جوه `public_html`.** الملفات اللي بتتبدّل مع WordPress: `.htaccess` و `robots.txt` و `sitemap.xml` و `llms.txt`.
 
 **السكريبت:** `deploy/go-live.sh` بيعمل الخطة دي كلها (`sudo bash go-live.sh` فحص بس، و `go` للتنفيذ، و `rollback` للرجوع).
+
+**لو الموقع القديم اتنقل خلاص لـ `public_html_old` و `public_html` فاضي** (ده اللي حصل يوم 21/12/2026): استخدم `deploy/go-live2.sh` بدله. بيحط الموقع الجديد في `public_html`، وبينسخ (`cp -a`) البرامج التانية (roundcube وsquirrelmail وphpmyadmin وcdn وiso وpromotions وicon وstats وsip.html و.well-known و.user.ini) من `public_html_old` لمكانها، من غير ما يلمس `public_html_old`. ولو اختبارات الموقع فشلت، بيفضّي `public_html` تاني لوحده. نفس الأوامر: فحص، و `go`، و `rollback`.
   - بيتأكد إن الـ zip هو اللي اتجرّب (sha256)، وبينقل ملفات WordPress بالاسم بس، ومش بيبدّل أي حاجة مش من WordPress.
   - بعد التبديل بيجرّب 29 عنوان والبرامج التانية، ولو أي حاجة فشلت بيرجّع WordPress لوحده.
   - اتجرّب بالكامل على Apache بنفس إعدادات السيرفر (نسخة خاصة) قبل ما يتسلّم.
