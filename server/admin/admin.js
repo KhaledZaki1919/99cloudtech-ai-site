@@ -20,7 +20,8 @@ async function api(method, url, body, raw) {
   let r;
   try { r = await fetch(url, opt); } catch (e) { throw new Error('تعذّر الاتصال بالسيرفر. تأكد من الإنترنت وحاول مرة أخرى.'); }
   const data = await r.json().catch(() => ({}));
-  if (r.status === 401 && !url.endsWith('/login')) { showLogin(); throw new Error('انتهت الجلسة، سجّل الدخول مرة أخرى.'); }
+  if (r.status === 401 && data.setup) { showSetup(); throw new Error('اختار كلمة مرور الأول.'); }
+  if (r.status === 401 && !url.endsWith('/login') && !url.endsWith('/setup')) { showLogin(); throw new Error('انتهت الجلسة، سجّل الدخول مرة أخرى.'); }
   if (!r.ok) throw new Error(tr(data.error) || 'حدث خطأ (' + r.status + ')');
   return data;
 }
@@ -31,7 +32,7 @@ const MSG = {
   'en.title is required': 'العنوان الإنجليزي مطلوب.', 'the English title and text are required before publishing': 'لازم يكون فيه عنوان ونص بالإنجليزي قبل النشر.',
   'current password is wrong': 'كلمة المرور الحالية غير صحيحة.', 'the new password must be at least 12 characters': 'كلمة المرور الجديدة لازم تكون 12 حرف على الأقل.', 'tick the "I am not a robot" box first': 'علّم على مربع "I\'m not a robot" الأول عشان نتأكد من المفتاح.', 'Google did not accept the secret key with this site key: make sure both are from the same reCAPTCHA entry': 'جوجل مقبلش المفتاح السري مع مفتاح الموقع ده. اتأكد إن الاتنين من نفس المفتاح في صفحة reCAPTCHA.', 'the site key does not look right': 'مفتاح الموقع (Site key) شكله مش صح.', 'the secret key does not look right': 'المفتاح السري (Secret key) شكله مش صح.', 'Google says this secret key is wrong': 'جوجل بيقول إن المفتاح السري ده غلط. انسخه تاني من صفحة reCAPTCHA.', 'could not reach Google to check the key, try again': 'مقدرتش أوصل لجوجل عشان أتأكد من المفتاح. جرّب تاني.', 'the site key and the secret key are the same: copy the secret key from Google': 'حطيت نفس المفتاح في الخانتين. المفتاح السري مختلف، انسخه من جوجل.', 'this password is too easy to guess': 'كلمة المرور دي سهل تتخمّن. استخدم جملة طويلة أو حروف وأرقام ورموز مختلفة.',
   'only JPG, PNG, WEBP or GIF images are accepted': 'الصور المقبولة: JPG أو PNG أو WEBP أو GIF فقط.', 'image is larger than 8 MB': 'حجم الصورة أكبر من 8 ميجابايت.',
-  'post not found': 'المقال غير موجود.'
+  'post not found': 'المقال غير موجود.', 'wrong setup code': 'كود الإعداد غلط.', 'message not found': 'الرسالة مش موجودة.'
 };
 const tr = m => !m ? m : MSG[m] || (/^slug "(.+)" already exists$/.test(m) ? 'الرابط (slug) مستخدم في مقال آخر. غيّره.' : /^slug:/.test(m) ? 'الرابط (slug) لازم يكون حروف إنجليزي صغيرة وأرقام وشرطات، ومش مستخدم في صفحة تانية في الموقع.' : /^no admin password/.test(m) ? 'لم يتم تعيين كلمة مرور بعد. شغّل: node server/setup.js --password "..."' : m);
 
@@ -55,7 +56,16 @@ function prompt2(title, label, value = '', dir = 'ltr') {
 
 /* ---------- auth ---------- */
 // login screen vs. the dashboard
-function showLogin() { $('#shell').hidden = true; $('#login').hidden = false; setTimeout(() => $('#pw').focus(), 50); }
+function showLogin() { $('#shell').hidden = true; $('#login').hidden = false; setTimeout(() => (setupMode ? $('#code') : $('#pw')).focus(), 50); }
+/* first visit on the live server (PHP): no password yet, so ask for the one-time setup code and a new password */
+let setupMode = false;
+function showSetup() {
+  setupMode = true; $('#setupCode').hidden = $('#setupPw2').hidden = false;
+  $('#loginTitle').textContent = 'أول مرة: اختار كلمة المرور';
+  $('#loginText').textContent = 'اكتب كود الإعداد (موجود في ملف admin-setup-code.txt)، وبعدين كلمة مرور جديدة: 12 حرف على الأقل.';
+  $('#pw').autocomplete = 'new-password'; $('#loginForm button').textContent = 'حفظ ودخول';
+  showLogin();
+}
 function showApp(me) {
   $('#login').hidden = true; $('#shell').hidden = false; route(); refreshCount();
   const a = me && me.alerts;
@@ -68,9 +78,14 @@ $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const pw = $('#pw'), err = $('#loginErr'), b = e.submitter || $('#loginForm button');
   err.textContent = ''; pw.removeAttribute('aria-invalid');
+  if (setupMode && !$('#code').value.trim()) { err.textContent = 'اكتب كود الإعداد.'; return $('#code').focus(); }
   if (!pw.value) { err.textContent = 'اكتب كلمة المرور.'; pw.setAttribute('aria-invalid', 'true'); return pw.focus(); }
+  if (setupMode && pw.value !== $('#pw2').value) { err.textContent = 'كلمتين المرور مش زي بعض.'; return $('#pw2').focus(); }
   b.setAttribute('aria-busy', 'true'); b.disabled = true;
-  try { await api('POST', '/admin/api/login', {password: pw.value}); pw.value = ''; showApp(); }
+  try {
+    if (setupMode) { await api('POST', '/admin/api/setup', {code: $('#code').value, password: pw.value}); setupMode = false; $('#setupCode').hidden = $('#setupPw2').hidden = true; $('#code').value = $('#pw2').value = ''; }
+    else await api('POST', '/admin/api/login', {password: pw.value});
+    pw.value = ''; showApp(); }
   catch (x) { err.textContent = x.message; pw.setAttribute('aria-invalid', 'true'); pw.select(); }
   finally { b.removeAttribute('aria-busy'); b.disabled = false; }
 });
@@ -557,6 +572,27 @@ async function settings() {
     catch (x) { er.textContent = x.message; if (rcId !== null && window.grecaptcha) grecaptcha.reset(rcId); }
     finally { btn.disabled = false; btn.removeAttribute('aria-busy'); }
   });
+  /* e-mails of the site forms: only the live server (PHP) sends them, so this card shows only there */
+  api('GET', '/admin/api/mail').then(m => {
+    app.insertAdjacentHTML('beforeend', `<section class="card" style="max-width:520px;margin-top:20px" aria-labelledby="mlh"><h2 id="mlh" style="font-size:19px;margin-bottom:6px">إيميلات الفورم</h2>
+      <p class="muted" style="margin-bottom:14px">كل رسالة من فورمات الموقع بتتبعت على الإيميل ده، وبتتحفظ كمان هنا في "الرسائل".</p>
+      <form id="mf" novalidate>
+        <div class="field"><label for="mto">الرسايل تتبعت على</label><input id="mto" type="text" inputmode="email" autocomplete="off" spellcheck="false" dir="ltr" value="${esc(m.mailTo)}"></div>
+        <div class="field"><label for="mfrom">المرسِل</label><input id="mfrom" type="text" inputmode="email" autocomplete="off" spellcheck="false" dir="ltr" value="${esc(m.mailFrom)}" aria-describedby="mfh"><span class="hint" id="mfh">لازم يكون إيميل على الدومين نفسه، وإلا ممكن الرسايل توصل سبام.</span></div>
+        <div class="field"><label for="mp">كلمة مرور اللوحة (للتأكيد)</label><input id="mp" type="password" autocomplete="current-password"></div>
+        <p class="err" id="me" role="alert"></p>
+        <div class="row"><button class="btn primary" type="submit">حفظ</button><button class="btn tonal" type="button" id="mtest">ابعت رسالة تجربة</button></div>
+      </form></section>`);
+    $('#mf').addEventListener('submit', async e => {
+      e.preventDefault(); $('#me').textContent = '';
+      if (!$('#mp').value) { $('#me').textContent = 'اكتب كلمة مرور اللوحة للتأكيد.'; return $('#mp').focus(); }
+      try { await api('POST', '/admin/api/mail', {mailTo: $('#mto').value.trim(), mailFrom: $('#mfrom').value.trim(), password: $('#mp').value}); $('#mp').value = ''; toast('اتحفظت الإيميلات.'); }
+      catch (x) { $('#me').textContent = x.message; }
+    });
+    $('#mtest').addEventListener('click', async () => {
+      try { const r = await api('POST', '/admin/api/mailtest'); toast('الرسالة اتبعتت لـ ' + r.to + '. لو موصلتش خلال دقايق بص في الـ Spam.'); } catch (x) { toast(x.message, true); }
+    });
+  }).catch(() => {});
   $('#pf').addEventListener('submit', async e => {
     e.preventDefault(); $('#pe').textContent = '';
     try { await api('POST', '/admin/api/password', {current: $('#p0').value, next: $('#p1').value}); $('#p0').value = $('#p1').value = ''; toast('اتغيرت كلمة المرور.'); }
@@ -566,5 +602,5 @@ async function settings() {
 
 /* ---------- start ---------- */
 // on load: already logged in? go to the dashboard, otherwise show the login form
-api('GET', '/admin/api/me').then(showApp).catch(showLogin);
+api('GET', '/admin/api/me').then(showApp).catch(() => { if (!setupMode) showLogin(); });
 })();

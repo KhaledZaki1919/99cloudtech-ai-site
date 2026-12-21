@@ -1,6 +1,6 @@
-# only forms.php and settings.php are meant to be opened here: the settings file, the shared code and any saved data are refused
+# only forms.php, settings.php and v1.php are meant to be opened here: the settings file, the shared code and any saved data are refused
 Options -Indexes
-<FilesMatch "^(config\.php|lib\.php|.*\.json|.*\.log|\.htaccess)$">
+<FilesMatch "^(config\.php|lib\.php|blog\.php|.*\.json|.*\.log|\.htaccess)$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>

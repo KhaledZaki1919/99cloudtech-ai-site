@@ -133,4 +133,4 @@ function preview(d, lang) {
   return L.page(pg, body);
 }
 
-module.exports = {preview, item, postBody, list, card, pages: [[blog, blogBody], ...posts, [terms, termsBody]], ALIAS};
+module.exports = {preview, item, postBody, postPage, list, card, pages: [[blog, blogBody], ...posts, [terms, termsBody]], ALIAS, PAGES};

@@ -1,7 +1,8 @@
-# /admin: only the dashboard page and its own style and script can be opened.
+# /admin: the dashboard page, its style and script, and api.php (reached via the rewrite in the site's .htaccess).
+# index.html is only sent through index.php, which adds the security headers.
 Options -Indexes
 DirectoryIndex index.php
-<FilesMatch "^(?!(index\.php|admin\.css|panel\.css|admin\.js)$)">
+<FilesMatch "^(?!(index\.php|api\.php|admin\.css|admin\.js)$)">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>

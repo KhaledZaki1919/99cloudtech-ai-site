@@ -54,8 +54,13 @@ and swaps the text using the dictionaries in `i18n/`. After you change English t
 
 ## Blog posts
 
-On the domain (cPanel) there's no live dashboard. Write posts in the dashboard on your computer
-(`node server/index.js`, then open `/admin/`), then run `node deploy/make-domain.js` and upload again.
+On the domain, posts are written in https://99cloudtech.com/admin/ and go live on Publish (PHP, no upload needed).
+The same dashboard runs on your computer with `node server/index.js` (Node version, for the GitHub site).
+
+- The domain's blog code is `deploy/api/blog.php`. It fills in templates that `deploy/blog-tpl.js` makes from this build,
+  so a post looks exactly like the build would make it. Change the post or card look here, then run `make-domain.js` again.
+- After uploading a new build, open the domain's /admin once: it puts the dashboard's posts back into the home and blog pages.
+- Never delete `99cloudtech-data`, `img/blog` or the post folders on the domain: that is where the posts live.
 
 ## Things worth knowing
 

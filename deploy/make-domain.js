@@ -7,18 +7,30 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), {execFileSync} = require('child_process');
 const SRC = path.join(__dirname, '..'), OUT = path.resolve(SRC, '..', '99cloudtech-domain'), ZIP = OUT + '.zip';
 const DATA = process.env.DATA_DIR || path.join(SRC, 'data');
+/* the package is built without the local dashboard's posts: on the live server the posts live in its own
+   data folder and the PHP blog writes their pages (a post baked in here would be stuck in the HTML) */
+const BUILD_DATA = path.join(require('os').tmpdir(), 'ct-domain-data-' + process.pid);
+fs.rmSync(BUILD_DATA, {recursive: true, force: true}); fs.mkdirSync(path.join(BUILD_DATA, 'posts'), {recursive: true});
+for (const f of ['lastmod.json', 'config.json']) if (fs.existsSync(path.join(DATA, f))) fs.copyFileSync(path.join(DATA, f), path.join(BUILD_DATA, f));
+const localPosts = fs.existsSync(path.join(DATA, 'posts')) ? fs.readdirSync(path.join(DATA, 'posts')).filter(f => f.endsWith('.json')).length : 0;
 
 fs.rmSync(OUT, {recursive: true, force: true});
-execFileSync(process.execPath, [path.join(SRC, 'build.js')], {cwd: SRC, env: {...process.env, OUT_DIR: OUT, DATA_DIR: DATA}, stdio: 'inherit'});
+execFileSync(process.execPath, [path.join(SRC, 'build.js')], {cwd: SRC, env: {...process.env, OUT_DIR: OUT, DATA_DIR: BUILD_DATA}, stdio: 'inherit'});
+fs.copyFileSync(path.join(BUILD_DATA, 'lastmod.json'), path.join(DATA, 'lastmod.json')); // keep the sitemap dates
 fs.copyFileSync(path.join(__dirname, 'htaccess'), path.join(OUT, '.htaccess'));
 fs.rmSync(path.join(OUT, '.nojekyll'), {force: true}); // GitHub Pages only
 fs.mkdirSync(path.join(OUT, 'api'), {recursive: true});
-for (const f of ['forms.php', 'settings.php', 'lib.php', '.htaccess']) fs.copyFileSync(path.join(__dirname, 'api', f), path.join(OUT, 'api', f));
-/* the live dashboard: /admin (PHP). Its look comes from the local dashboard's admin.css. */
+for (const f of ['forms.php', 'settings.php', 'lib.php', 'blog.php', 'v1.php', '.htaccess']) fs.copyFileSync(path.join(__dirname, 'api', f), path.join(OUT, 'api', f));
+/* the live dashboard: /admin is the same dashboard as the local one (index.html, admin.js, admin.css),
+   with PHP in place of the Node server (admin/index.php sends the page, admin/api.php does the work) */
 fs.mkdirSync(path.join(OUT, 'admin'), {recursive: true});
-for (const f of ['index.php', 'admin.js', 'panel.css']) fs.copyFileSync(path.join(__dirname, 'admin', f), path.join(OUT, 'admin', f));
+for (const f of ['index.html', 'admin.js', 'admin.css']) fs.copyFileSync(path.join(SRC, 'server', 'admin', f), path.join(OUT, 'admin', f));
+for (const f of ['index.php', 'api.php']) fs.copyFileSync(path.join(__dirname, 'admin', f), path.join(OUT, 'admin', f));
 fs.copyFileSync(path.join(__dirname, 'admin', 'htaccess'), path.join(OUT, 'admin', '.htaccess'));
-fs.copyFileSync(path.join(SRC, 'server', 'admin', 'admin.css'), path.join(OUT, 'admin', 'admin.css'));
+/* templates for the PHP blog (post page, article cards...) made with this same build */
+process.env.DATA_DIR = BUILD_DATA;
+const tpl = require('./blog-tpl')(OUT, SRC);
+fs.rmSync(BUILD_DATA, {recursive: true, force: true});
 
 /* one-time setup code for the first visit to /admin: only its SHA-256 goes into the upload */
 const CODE_FILE = path.resolve(SRC, '..', '99cloudtech-local', 'admin-setup-code.txt');
@@ -58,4 +70,6 @@ fs.rmSync(ZIP, {force: true});
 if (process.platform === 'win32') execFileSync(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe'), ['-a', '-c', '-f', ZIP, '-C', OUT, '.'], {stdio: 'inherit'});
 else execFileSync('zip', ['-qr', ZIP, '.'], {cwd: OUT, stdio: 'inherit'});
 const mb = (fs.statSync(ZIP).size / 1048576).toFixed(1);
+console.log(`blog templates: ${tpl.regions} pages with article lists, ${tpl.legacy} original articles${localPosts ? `
+! ${localPosts} post(s) in the local dashboard are NOT in this package: publish them again from the live /admin` : ''}`);
 console.log(`dashboard setup code → ${CODE_FILE}\ndomain upload → ${OUT}\n               ${ZIP} (${mb} MB)\nreCAPTCHA secret in api/config.php: ${secret ? 'yes' : 'not yet: add it after the upload in https://99cloudtech.com/admin/ → Settings'}`);

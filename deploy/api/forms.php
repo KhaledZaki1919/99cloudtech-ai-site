@@ -65,7 +65,8 @@ elseif (preg_match('/\b(seo|backlinks?|casino|viagra|cialis|porn|sex|escort|bett
 $id = base_convert((string)time(), 10, 36) . bin2hex(random_bytes(5));
 $msg = ['id' => $id, 'created' => gmdate('c'), 'status' => $spam ? 'spam' : 'new', 'spam' => $spam ?: null,
   'page' => $clean($_POST['_page'] ?? '', 200), 'lang' => (($_POST['_lang'] ?? '') === 'ar') ? 'ar' : 'en',
-  'subject' => $clean($_POST['_subject'] ?? '', 120), 'fields' => $fields, 'ip' => $ip, 'ua' => $clean($_SERVER['HTTP_USER_AGENT'] ?? '', 300)];
+  'subject' => $clean($_POST['_subject'] ?? '', 120), 'fields' => array_map(null, array_keys($fields), array_values($fields)), // [name, value] pairs, as the dashboard reads them
+  'ip' => $ip, 'ua' => $clean($_SERVER['HTTP_USER_AGENT'] ?? '', 300), 'note' => ''];
 @file_put_contents($dir . '/' . $id . '.json', json_encode($msg, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 @chmod($dir . '/' . $id . '.json', 0600);
 
