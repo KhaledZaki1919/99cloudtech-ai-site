@@ -164,6 +164,7 @@ if (caps.length) {
   // Anywhere that file doesn't exist (local preview, GitHub Pages) the key written in the page is used.
   const load = () => {
     if (asked) return; asked = true;
+    if (!/(^|\.)99cloudtech\.com$/.test(location.hostname)) return google();
     fetch('/api/settings.php', {cache: 'no-store', credentials: 'omit'}).then(r => r.ok ? r.json() : null)
       .then(j => { const k = j && j.recaptchaSiteKey; if (/^[\w-]{30,60}$/.test(k || '')) caps.forEach(el => { el.dataset.sitekey = k; }); })
       .catch(() => {}).finally(google);
