@@ -24,7 +24,7 @@ for (const f of ['forms.php', 'settings.php', 'lib.php', 'blog.php', 'v1.php', '
 /* the live dashboard: /admin is the same dashboard as the local one (index.html, admin.js, admin.css),
    with PHP in place of the Node server (admin/index.php sends the page, admin/api.php does the work) */
 fs.mkdirSync(path.join(OUT, 'admin'), {recursive: true});
-for (const f of ['index.html', 'admin.js', 'admin.css']) fs.copyFileSync(path.join(SRC, 'server', 'admin', f), path.join(OUT, 'admin', f));
+for (const f of ['index.html', 'admin.js', 'admin.css', 'theme.js', 'i18n.js']) fs.copyFileSync(path.join(SRC, 'server', 'admin', f), path.join(OUT, 'admin', f));
 for (const f of ['index.php', 'api.php']) fs.copyFileSync(path.join(__dirname, 'admin', f), path.join(OUT, 'admin', f));
 fs.copyFileSync(path.join(__dirname, 'admin', 'htaccess'), path.join(OUT, 'admin', '.htaccess'));
 // the article editor (HugeRTE): plain .js / .css files, allowed to browsers by their own .htaccess

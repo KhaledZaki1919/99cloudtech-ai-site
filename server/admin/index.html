@@ -6,6 +6,8 @@
 <meta name="robots" content="noindex, nofollow">
 <title>لوحة المدونة | 99CloudTech</title>
 <link rel="icon" href="/img/favicon-32.png">
+<script src="theme.js"></script>
+<script src="i18n.js"></script>
 <link rel="stylesheet" href="admin.css">
 </head>
 <body>
@@ -13,6 +15,7 @@
 
 <!-- login -->
 <main id="login" class="login" hidden>
+  <button class="btn ghost sm langbtn" type="button" data-lang translate="no"></button>
   <form class="card login-card" id="loginForm" novalidate>
     <div class="brand"><img src="/img/logo.png" alt="" width="56" height="32"><span>99CloudTech</span></div>
     <h1 id="loginTitle">لوحة المدونة</h1>
@@ -53,6 +56,8 @@
     </nav>
     <div class="top-end">
       <span class="who" id="who" hidden></span>
+      <button class="btn ghost sm langbtn" type="button" data-lang translate="no"></button>
+      <button class="iconbtn themebtn" id="themeBtn" type="button" aria-pressed="false" aria-label="الوضع الداكن" title="الوضع الداكن"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M2 12h2.2M19.8 12H22M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></button>
       <a class="btn ghost sm" href="/" target="_blank" rel="noopener">عرض الموقع</a>
       <button class="btn ghost sm" id="logout" type="button">خروج</button>
     </div>

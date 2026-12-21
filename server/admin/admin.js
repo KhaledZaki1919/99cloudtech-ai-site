@@ -11,7 +11,9 @@ const app = $('#app');
 const HERE = new URL('.', document.currentScript ? document.currentScript.src : location.href).href;
 /* GitHub Pages mode (gh.js): the site lives under a sub-path and images show from the repo until the next deploy */
 const GH = window.GH || null, BASE = GH ? GH.base : '/', SHOW = GH ? GH.show : x => x;
-const fmtDate = d => d ? new Date(d).toLocaleString('ar-EG', {dateStyle: 'medium', timeStyle: 'short'}) : '—';
+/* the dashboard is written in Arabic; i18n.js shows it in English when that is chosen (the button next to dark mode) */
+const I18N = window.I18N || {lang: 'ar', t: s => s, set() {}}, EN = () => I18N.lang === 'en', LOC = () => EN() ? 'en-GB' : 'ar-EG';
+const fmtDate = d => d ? new Date(d).toLocaleString(LOC(), {dateStyle: 'medium', timeStyle: 'short'}) : '—';
 
 /* ---------- API ---------- */
 // every call to the server goes through here (adds the X-Admin header the server checks for)
@@ -37,7 +39,31 @@ const MSG = {
   'post not found': 'المقال غير موجود.', 'wrong setup code': 'كود الإعداد غلط.', 'message not found': 'الرسالة مش موجودة.',
   'wrong user name or password': 'اسم المستخدم أو كلمة المرور غلط.', 'admins only': 'الجزء ده للأدمن بس.'
 };
-const tr = m => !m ? m : MSG[m] || (/^slug "(.+)" already exists$/.test(m) ? 'الرابط (slug) مستخدم في مقال آخر. غيّره.' : /^slug:/.test(m) ? 'الرابط (slug) لازم يكون حروف إنجليزي صغيرة وأرقام وشرطات، ومش مستخدم في صفحة تانية في الموقع.' : /^no admin password/.test(m) ? 'لم يتم تعيين كلمة مرور بعد. شغّل: node server/setup.js --password "..."' : m);
+const tr = m => !m || EN() ? m : MSG[m] || (/^slug "(.+)" already exists$/.test(m) ? 'الرابط (slug) مستخدم في مقال آخر. غيّره.' : /^slug:/.test(m) ? 'الرابط (slug) لازم يكون حروف إنجليزي صغيرة وأرقام وشرطات، ومش مستخدم في صفحة تانية في الموقع.' : /^no admin password/.test(m) ? 'لم يتم تعيين كلمة مرور بعد. شغّل: node server/setup.js --password "..."' : m);
+
+/* ---------- dark mode ---------- */
+// theme.js already set data-theme; the button flips it and saves the choice (shared with the site's moon button)
+const dark = () => document.documentElement.dataset.theme === 'dark';
+let rteRestart = null; // set by the open article editor: starts its editors again in the new theme, keeping the text
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('theme', t); } catch (e) {}
+  $('#themeBtn').setAttribute('aria-pressed', t === 'dark');
+  if (rteRestart) rteRestart();
+}
+$('#themeBtn').setAttribute('aria-pressed', dark());
+$('#themeBtn').addEventListener('click', () => setTheme(dark() ? 'light' : 'dark'));
+
+/* ---------- language ---------- */
+// the button shows the other language; switching draws the open screen again (an article with unsaved changes stays as
+// it is, only its editor restarts in the new language)
+function langButtons() { $$('[data-lang]').forEach(b => { b.textContent = EN() ? 'عربي' : 'English'; b.lang = EN() ? 'ar' : 'en'; b.setAttribute('aria-label', EN() ? 'عرض اللوحة بالعربي' : 'Show the dashboard in English'); }); }
+langButtons();
+$$('[data-lang]').forEach(b => b.addEventListener('click', () => {
+  I18N.set(EN() ? 'ar' : 'en'); langButtons();
+  if ($('#shell').hidden) return;
+  if (dirty) { if (rteRestart) rteRestart(); } else route();
+}));
 
 /* ---------- toast + confirm ---------- */
 let tt;
@@ -67,7 +93,7 @@ function showSetup() {
   $('#loginTitle').textContent = 'أول مرة: اعمل حساب الأدمن';
   $('#loginText').textContent = 'اكتب كود الإعداد (موجود في ملف admin-setup-code.txt)، واختار اسم مستخدم، وكلمة مرور جديدة: 12 حرف على الأقل.';
   if (!$('#un').value) $('#un').value = 'admin';
-  $('#pw').autocomplete = 'new-password'; $('#loginForm button').textContent = 'حفظ ودخول';
+  $('#pw').autocomplete = 'new-password'; $('#loginForm [type=submit]').textContent = 'حفظ ودخول';
   showLogin();
 }
 /* who is logged in (the live server has users with roles; the local dashboard has one password = admin) */
@@ -88,7 +114,7 @@ let countTimer;
 async function refreshCount() { clearInterval(countTimer); countTimer = setInterval(refreshCount, 60000); try { const {unread} = await api('GET', '/admin/api/leads/count'); const b = $('#nBadge'); b.hidden = !unread; b.textContent = unread; b.setAttribute('aria-label', unread + ' رسالة جديدة'); } catch (e) {} }
 $('#loginForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const pw = $('#pw'), err = $('#loginErr'), b = e.submitter || $('#loginForm button');
+  const pw = $('#pw'), err = $('#loginErr'), b = e.submitter || $('#loginForm [type=submit]');
   err.textContent = ''; pw.removeAttribute('aria-invalid');
   if (setupMode && !$('#code').value.trim()) { err.textContent = 'اكتب كود الإعداد.'; return $('#code').focus(); }
   if (!pw.value) { err.textContent = 'اكتب كلمة المرور.'; pw.setAttribute('aria-invalid', 'true'); return pw.focus(); }
@@ -140,8 +166,8 @@ async function posts() {
       <a class="item" href="#/edit/${esc(p.slug)}">
         <span class="thumb" style="${p.cover ? `background-image:url('${esc(p.cover)}')` : ''}" aria-hidden="true">${p.cover ? '' : 'Aa'}</span>
         <span>
-          <h3 dir="ltr" style="text-align:right">${esc(p.title || '(بدون عنوان)')}</h3>
-          <p class="ar-title">${p.title_ar ? esc(p.title_ar) : '<span class="muted">مفيش نسخة عربي لسه</span>'}</p>
+          <h3 dir="ltr" style="text-align:${EN() ? 'left' : 'right'}">${esc(p.title || '(بدون عنوان)')}</h3>
+          <p class="ar-title">${p.title_ar ? `<bdi dir="rtl">${esc(p.title_ar)}</bdi>` : '<span class="muted">مفيش نسخة عربي لسه</span>'}</p>
           <span class="meta">
             <span class="badge ${p.status}">${p.status === 'published' ? 'منشور' : 'مسودة'}</span>
             <span class="badge src">${SRCNAME(p.source)}</span>
@@ -201,24 +227,25 @@ const loadRte = () => rteLib || (rteLib = new Promise((ok, no) => {
   s.onerror = () => { rteLib = null; no(new Error('editor')); };
   document.head.append(s);
 }));
-function closeEditors() { RTES.forEach(e => { try { e.remove(); } catch (x) {} }); RTES = []; }
+function closeEditors() { RTES.forEach(e => { try { e.remove(); } catch (x) {} }); RTES = []; rteRestart = null; }
 // the same tags and attributes the server keeps (server/store.js sanitize), so the editor never shows what the site would drop
 const RTE_VALID = 'p[dir],h2[id|class|dir],h3[id|class|dir],h4[id|class|dir],h5[id|class|dir],h6[id|class|dir],strong/b[dir],em/i[dir],u,s,br,hr,ul[dir],ol[dir],li[dir],'
   + 'blockquote[dir],code[dir],pre,a[href|title|dir],img[src|alt|width|height],figure,figcaption[dir],table[dir],thead,tbody,tr,th[colspan|rowspan|dir],td[colspan|rowspan|dir],span[dir|lang],sub,sup';
 async function upload(file, name) { return api('POST', '/admin/api/upload', undefined, {body: file, name: name || file.name || 'image.png'}); }
 function rteConfig(l, dir, el, onChange, onSave) {
   return {
-    target: el, base_url: HERE + 'hugerte', suffix: '.min', language: 'ar', language_url: HERE + 'hugerte/langs/ar.js',
-    directionality: dir, skin: 'oxide', content_css: 'default',
-    content_style: `body{font-family:Dubai,'Segoe UI',Tahoma,sans-serif;font-size:17px;line-height:1.8;color:#0E1A3A;max-width:820px;margin:0 auto;padding:18px 26px!important;box-sizing:border-box}
+    target: el, base_url: HERE + 'hugerte', suffix: '.min', ...(EN() ? {} : {language: 'ar', language_url: HERE + 'hugerte/langs/ar.js'}),
+    directionality: dir, skin: dark() ? 'oxide-dark' : 'oxide', content_css: dark() ? 'dark' : 'default',
+    content_style: (c => `body{font-family:Dubai,'Segoe UI',Tahoma,sans-serif;font-size:17px;line-height:1.8;color:${c[0]};background:${c[5]};max-width:820px;margin:0 auto;padding:18px 26px!important;box-sizing:border-box}
       h2{font-size:26px;margin:1.2em 0 .5em}h3{font-size:21px;margin:1.1em 0 .4em}h4,h5,h6{font-size:18px;margin:1em 0 .4em}
-      img{max-width:100%;height:auto;border-radius:10px}blockquote{border-inline-start:4px solid #B9D3F7;margin:1em 0;padding:.2em 1em;color:#4A5878}
-      table{border-collapse:collapse;width:100%}td,th{border:1px solid #DCE6F5;padding:8px 10px}a{color:#1A6BDE}`,
+      img{max-width:100%;height:auto;border-radius:10px}blockquote{border-inline-start:4px solid ${c[1]};margin:1em 0;padding:.2em 1em;color:${c[2]}}
+      table{border-collapse:collapse;width:100%}td,th{border:1px solid ${c[3]};padding:8px 10px}a{color:${c[4]}}`)(dark()
+      ? ['#E6ECF7', '#3A4B6B', '#B3BFD4', '#26324A', '#7AB0F7', '#131C2E'] : ['#0E1A3A', '#B9D3F7', '#4A5878', '#DCE6F5', '#1A6BDE', '#fff']),
     menubar: false, branding: false, promotion: false, elementpath: false, statusbar: true, resize: false,
     plugins: 'lists link image table code autolink searchreplace fullscreen autoresize directionality',
     toolbar: 'undo redo | blocks | bold italic underline | bullist numlist blockquote | link image table | ltr rtl | removeformat | searchreplace code fullscreen',
     toolbar_mode: 'wrap', toolbar_sticky: innerWidth > 760 /* on a phone the bar on top is already tall */, toolbar_sticky_offset: (b => b ? Math.round(b.getBoundingClientRect().height + parseFloat(getComputedStyle(b).top) + 8) : 64)(document.querySelector('.edbar')),
-    block_formats: 'فقرة=p; عنوان رئيسي=h2; عنوان فرعي=h3; عنوان صغير=h4',
+    block_formats: EN() ? 'Paragraph=p; Heading=h2; Subheading=h3; Small heading=h4' : 'فقرة=p; عنوان رئيسي=h2; عنوان فرعي=h3; عنوان صغير=h4',
     valid_elements: RTE_VALID, valid_styles: {}, entity_encoding: 'raw', convert_urls: false, relative_urls: false,
     link_title: false, target_list: false, link_assume_external_targets: 'https',
     image_dimensions: false, image_title: false, image_description: true, image_uploadtab: true, image_caption: false,
@@ -228,7 +255,7 @@ function rteConfig(l, dir, el, onChange, onSave) {
     file_picker_callback: cb => { const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/jpeg,image/png,image/webp,image/gif'; f.onchange = async () => { if (!f.files[0]) return; toast('جارٍ رفع الصورة…'); try { const r = await upload(f.files[0]); cb(r.path); toast('اترفعت الصورة. اكتب وصفها تحت.'); } catch (e) { toast(e.message, true); } }; f.click(); },
     table_default_attributes: {}, table_default_styles: {}, table_appearance_options: false, table_advtab: false, table_cell_advtab: false, table_row_advtab: false, table_resize_bars: false, table_style_by_css: false,
     object_resizing: false, contextmenu: false, browser_spellcheck: true, min_height: 460, autoresize_bottom_margin: 40,
-    iframe_aria_text: l === 'en' ? 'نص المقال بالإنجليزي' : 'نص المقال بالعربي',
+    iframe_aria_text: EN() ? (l === 'en' ? 'English post text' : 'Arabic post text') : l === 'en' ? 'نص المقال بالإنجليزي' : 'نص المقال بالعربي',
     placeholder: l === 'en' ? 'Start writing the article…' : 'ابدأ كتابة المقال…',
     setup: ed => {
       let base = null;
@@ -275,7 +302,7 @@ async function editor(slug) {
           <div class="row" style="margin-top:10px"><button class="btn ghost sm" type="button" id="coverPick">${p.cover ? 'تغيير' : 'اختيار صورة'}</button><button class="btn danger-text sm" type="button" id="coverDel" ${p.cover ? '' : 'hidden'}>إزالة</button></div>
           <label class="check" style="margin-top:12px"><input type="checkbox" id="coverTop" ${p.hideCover ? '' : 'checked'}> <span>اعرض الصورة في أول المقال<br><small class="muted">لو مش متعلّمة، الصورة بتظهر في كروت المقالات بس.</small></span></label>
           <div class="field" style="margin:14px 0 0"><label for="alt-en">وصف الصورة (EN)</label><input type="text" id="alt-en" dir="ltr" value="${esc(p.en && p.en.alt)}"></div>
-          <div class="field" style="margin:10px 0 0"><label for="alt-ar">وصف الصورة (عربي)</label><input type="text" id="alt-ar" value="${esc(p.ar && p.ar.alt)}"></div>
+          <div class="field" style="margin:10px 0 0"><label for="alt-ar">وصف الصورة (عربي)</label><input type="text" id="alt-ar" dir="rtl" value="${esc(p.ar && p.ar.alt)}"></div>
         </section>
         <section class="card"><h2>رابط المقال</h2>
           <div class="field" style="margin:0"><label for="slug">الـ slug</label><input type="text" id="slug" dir="ltr" class="ltr" value="${esc(p.slug || '')}" ${slug ? 'readonly' : ''} aria-describedby="slugHint">
@@ -307,6 +334,15 @@ async function editor(slug) {
       rte[l] = ed; stats(); if (active === l) ed.execCommand('mceAutoResize');
     }).catch(() => toast('المحرر ما اتحملش، فبيظهر كود HTML المقال. تقدر تعدّل فيه وتحفظ عادي.', true));
   }
+
+  /* a new theme: each started editor goes away and comes back in the new skin, with the text as it is now */
+  rteRestart = () => LANGS.forEach(([l]) => {
+    if (!rte[l]) return;
+    const ed = rte[l], html = ed.getContent(); delete rte[l]; starting[l] = null;
+    RTES = RTES.filter(x => x !== ed); try { ed.remove(); } catch (x) {}
+    $('#e-' + l).value = html;
+    if (l === active) startRte(l);
+  });
 
   /* tabs (arrow keys move between them) */
   const tabs = LANGS.map(([l]) => $('#tab-' + l));
@@ -399,7 +435,7 @@ const FIELD_AR = {'Country/State': 'الدولة', 'Interested in': 'مهتم ب
 const MAIN = ['Your Name', 'First Name', 'Last Name', 'Your email', 'Email address', 'Phone Number', 'Service Type', 'Interested in', 'Message', 'Description'];
 const pick = (m, ...keys) => { for (const k of keys) { const f = m.fields.find(([n]) => n === k); if (f) return f[1]; } return ''; };
 const leadInfo = m => {
-  const name = pick(m, 'Your Name') || [pick(m, 'First Name'), pick(m, 'Last Name')].filter(Boolean).join(' ') || 'زائر بدون اسم';
+  const name = pick(m, 'Your Name') || [pick(m, 'First Name'), pick(m, 'Last Name')].filter(Boolean).join(' ') || I18N.t('زائر بدون اسم');
   const phone = pick(m, 'Phone Number');
   let digits = phone.replace(/[^\d]/g, ''); if (/^01\d{9}$/.test(digits)) digits = '2' + digits;
   return {name, email: pick(m, 'Your email', 'Email address'), phone, digits, service: pick(m, 'Service Type', 'Interested in'),
@@ -413,7 +449,7 @@ function ago(iso) {
   if (s < 3600) return `من ${Math.round(s / 60)} دقيقة`;
   if (s < 86400) return `من ${Math.round(s / 3600)} ساعة`;
   if (s < 7 * 86400) return `من ${Math.round(s / 86400)} يوم`;
-  return new Date(iso).toLocaleDateString('ar-EG', {day: 'numeric', month: 'short'});
+  return new Date(iso).toLocaleDateString(LOC(), {day: 'numeric', month: 'short'});
 }
 const ICON = {
   mail: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
@@ -535,7 +571,7 @@ async function keys() {
         <div class="field" style="margin:10px 0 0"><label for="u2">تعريف الـ API (OpenAPI)</label><div class="copyfield"><input type="text" readonly id="u2" dir="ltr" value="${esc(location.origin + '/api/v1/openapi.json')}"><button class="btn ghost sm" type="button" data-copy="u2">نسخ</button></div></div>
       </section>
       <section class="card"><h2 style="font-size:19px;margin-bottom:4px">المفاتيح الحالية</h2>
-        ${list.length ? list.map(k => `<div class="keyrow"><div><b>${esc(k.name)}</b> <code dir="ltr" class="muted">${esc(k.prefix)}…</code><br><span class="muted" style="font-size:14px">اتعمل ${fmtDate(k.created)} · آخر استخدام ${k.lastUsed ? fmtDate(k.lastUsed) : 'لسه'}</span></div><button class="btn danger-text sm" type="button" data-rev="${esc(k.id)}" data-name="${esc(k.name)}">إلغاء</button></div>`).join('') : '<p class="muted">مفيش مفاتيح لسه.</p>'}
+        ${list.length ? list.map(k => `<div class="keyrow"><div><b>${esc(k.name)}</b> <code dir="ltr" class="muted">${esc(k.prefix)}…</code><br><span class="muted" style="font-size:14px">اتعمل ${fmtDate(k.created)} · آخر استخدام ${k.lastUsed ? fmtDate(k.lastUsed) : 'لسه'}</span></div><button class="btn danger-text sm" type="button" data-rev="${esc(k.id)}" data-name="${esc(k.name)}">إلغاء المفتاح</button></div>`).join('') : '<p class="muted">مفيش مفاتيح لسه.</p>'}
       </section>
     </div>`;
   $('#kf').addEventListener('submit', async e => {
@@ -585,7 +621,7 @@ async function settings() {
     const draw = () => { const el = document.createElement('div'); $('#rcW').append(el); rcId = grecaptcha.render(el, {sitekey: key, theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'}); };
     if (window.grecaptcha && grecaptcha.render) return draw();
     window.__rcReady = draw;
-    if (!document.querySelector('script[data-rc]')) { const s = document.createElement('script'); s.src = 'https://www.google.com/recaptcha/api.js?onload=__rcReady&render=explicit&hl=ar'; s.async = true; s.dataset.rc = '1'; document.head.append(s); }
+    if (!document.querySelector('script[data-rc]')) { const s = document.createElement('script'); s.src = 'https://www.google.com/recaptcha/api.js?onload=__rcReady&render=explicit&hl=' + (EN() ? 'en' : 'ar'); s.async = true; s.dataset.rc = '1'; document.head.append(s); }
   };
   ['input', 'change'].forEach(ev => { $('#rk').addEventListener(ev, rcShow); $('#rs').addEventListener('change', rcShow); });
   const rcLoad = async () => { try { const r = await api('GET', '/admin/api/recaptcha'); rcCur = r.siteKey; const n = $('#rcNow'); n.textContent = ''; n.append('مفتاح الموقع الحالي: ', Object.assign(document.createElement('bdi'), {dir: 'ltr', textContent: r.siteKey}), r.custom ? '' : ' (الافتراضي)', ' · المفتاح السري: ', r.hasSecret ? `محفوظ (آخره ${r.secretEnd})${r.fromEnv ? ' من إعدادات السيرفر' : ''}` : 'مش محفوظ، فالتأكد بيحصل في المتصفح بس'); } catch (x) { $('#rcNow').textContent = x.message; } };

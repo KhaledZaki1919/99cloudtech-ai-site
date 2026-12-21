@@ -67,6 +67,11 @@ The same dashboard runs on your computer with `node server/index.js` (Node versi
   forms listed in `deploy/contact.js` (e.g. `+20 (109) 733-9949`, `tel:+201097339949`, `wa.me/201097339949`);
   `node deploy/make-domain.js` stops if one is written another way. To change one in the code, change it everywhere, then in contact.js.
 - The domain's dashboard has users (admin, editor); the local Node dashboard still has one password.
+- Dashboard dark mode: `server/admin/theme.js` (picks it before the page draws) and the `:root[data-theme=dark]` colours in admin.css;
+  every colour in admin.css is a variable, so add new colours to both blocks. The editor uses HugeRTE's own dark skins.
+- Dashboard English: the dashboard is written in Arabic; `server/admin/i18n.js` holds the English of every text and swaps it in
+  as the page draws. A new Arabic text in admin.js or index.html needs its English there (EN, or PAT when it has a number
+  or a name inside), or it stays Arabic in English mode. Text that is the user's own (titles, messages) is left as it is.
 - The editor in the dashboard is HugeRTE (MIT), kept in `server/admin/hugerte/` (only the parts in use, plus `langs/ar.js`, our Arabic).
 - Never delete `99cloudtech-data`, `img/blog` or the post folders on the domain: that is where the posts live.
 

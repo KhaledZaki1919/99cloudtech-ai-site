@@ -29,6 +29,8 @@ ${storeSrc.slice(a, z)}return sanitize;
 ${fs.readFileSync(path.join(__dirname, 'gh-core.js'), 'utf8')}`);
 fs.writeFileSync(path.join(D, 'legacy.json'), JSON.stringify(legacy));
 fs.copyFileSync(path.join(ADMIN, 'admin.css'), path.join(D, 'admin.css'));
+fs.copyFileSync(path.join(ADMIN, 'theme.js'), path.join(D, 'theme.js'));
+fs.copyFileSync(path.join(ADMIN, 'i18n.js'), path.join(D, 'i18n.js'));
 fs.writeFileSync(path.join(D, 'admin.js'), must(fs.readFileSync(path.join(ADMIN, 'admin.js'), 'utf8'), "'اكتب كلمة المرور.'", "'اكتب مفتاح GitHub.'"));
 
 /* the page: GitHub sign-in instead of the password, no server-only sections, paths under the site's sub-folder */
