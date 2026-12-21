@@ -27,6 +27,9 @@ fs.mkdirSync(path.join(OUT, 'admin'), {recursive: true});
 for (const f of ['index.html', 'admin.js', 'admin.css']) fs.copyFileSync(path.join(SRC, 'server', 'admin', f), path.join(OUT, 'admin', f));
 for (const f of ['index.php', 'api.php']) fs.copyFileSync(path.join(__dirname, 'admin', f), path.join(OUT, 'admin', f));
 fs.copyFileSync(path.join(__dirname, 'admin', 'htaccess'), path.join(OUT, 'admin', '.htaccess'));
+// the article editor (HugeRTE): plain .js / .css files, allowed to browsers by their own .htaccess
+fs.cpSync(path.join(SRC, 'server', 'admin', 'hugerte'), path.join(OUT, 'admin', 'hugerte'), {recursive: true});
+fs.writeFileSync(path.join(OUT, 'admin', 'hugerte', '.htaccess'), '# the dashboard text editor (HugeRTE, MIT): only its scripts, styles and licence are served\n<FilesMatch "\\.(js|css|txt)$">\n  <IfModule mod_authz_core.c>\n    Require all granted\n  </IfModule>\n  <IfModule !mod_authz_core.c>\n    Order deny,allow\n    Allow from all\n  </IfModule>\n</FilesMatch>\n<IfModule mod_expires.c>\nExpiresActive On\nExpiresDefault "access plus 7 days"\n</IfModule>\n');
 /* templates for the PHP blog (post page, article cards...) made with this same build */
 process.env.DATA_DIR = BUILD_DATA;
 const tpl = require('./blog-tpl')(OUT, SRC);

@@ -30,7 +30,7 @@ function loadData() {
 const {sanitize, validSlug} = require('./server/store');
 // Every post goes through the same HTML cleaner the dashboard uses, so a bad paste can't break the page or sneak in a script.
 const clean = b => b && typeof b === 'object' ? {...b, title: String(b.title || ''), desc: String(b.desc || ''), alt: String(b.alt || ''), html: sanitize(b.html)} : null;
-const item = d => (d = {...d, en: clean(d.en), ar: clean(d.ar), cover: /^\/img\/blog\/[a-z0-9-]+\.(jpe?g|png|webp|gif)$/.test(d.cover || '') ? d.cover : ''}, {slug: d.slug, data: d, title: d.en.title, desc: d.en.desc || '', cover: d.cover || '', alt: d.en.alt || '', ar: d.ar && d.ar.title && d.ar.html ? d.ar : null});
+const item = d => (d = {...d, en: clean(d.en), ar: clean(d.ar), cover: /^\/img\/(blog\/[a-z0-9-]+|site\/[A-Za-z0-9_][A-Za-z0-9._-]*)\.(jpe?g|png|webp|gif)$/.test(d.cover || '') ? d.cover : ''}, {slug: d.slug, data: d, title: d.en.title, desc: d.en.desc || '', cover: d.cover || '', alt: d.en.alt || '', ar: d.ar && d.ar.title && d.ar.html ? d.ar : null});
 list.unshift(...loadData().map(item));
 
 // old URLs that the original site redirected
@@ -75,10 +75,10 @@ const blogBody = c => `${phero(c, {crumbs: [['Blog']], eyebrow: 'Category: Blog'
 ${cta({h: 'Need help choosing a server?', p: "Our experts can provide any information you're looking for and help you choose the perfect plan for your needs.", btns: [['Contact us', c.L('contact-us')], ['See VDS in Egypt', c.L('powerful-vds-in-egypt')]]})}`;
 
 // fixes picture paths inside dashboard posts so they work from any page depth
-const media = (h, c) => h.replace(/(src|href)="\/img\/blog\//g, `$1="${c.R}img/blog/`);
-const dynBody = (p, c) => { const v = c.ar && p.ar ? p.ar : p.data.en; return (p.cover ? `<img src="${c.R}${p.cover.replace(/^\//, '')}" alt="${L.attr(v.alt || '')}">\n` : '') + media(v.html, c); };
+const media = (h, c) => h.replace(/(src|href)="\/img\/(blog|site)\//g, `$1="${c.R}img/$2/`);
+const dynBody = (p, c) => { const v = c.ar && p.ar ? p.ar : p.data.en; return (p.cover && !p.data.hideCover ? `<img src="${c.R}${p.cover.replace(/^\//, '')}" alt="${L.attr(v.alt || '')}">\n` : '') + media(v.html, c); };
 // Builds one article page: header, the text, then a contact box at the end.
-const postPage = p => [{slug: p.slug, title: p.title + ' | 99CloudTech', desc: p.desc, isPost: true, ogType: 'article', image: p.cover || (p.img ? 'img/site/' + p.img : ''), noAr: !!(p.data && !p.ar), arMeta: p.ar ? {title: p.ar.title + ' | 99CloudTech', desc: p.ar.desc || ''} : null,
+const postPage = p => [{slug: p.slug, title: (p.data && p.data.en.seo) || p.title + ' | 99CloudTech', desc: p.desc, isPost: true, ogType: 'article', image: p.cover || (p.img ? 'img/site/' + p.img : ''), noAr: !!(p.data && !p.ar), arMeta: p.ar ? {title: p.ar.seo || p.ar.title + ' | 99CloudTech', desc: p.ar.desc || ''} : null,
   jsonld: {'@context': 'https://schema.org', '@type': 'BlogPosting', headline: p.title, image: p.cover ? 'https://99cloudtech.com/' + p.cover.replace(/^\//, '') : p.img ? 'https://99cloudtech.com/img/site/' + p.img : undefined, datePublished: p.data ? p.data.published : undefined, dateModified: p.data ? p.data.updated : undefined, publisher: {'@type': 'Organization', name: '99CloudTech'}, mainEntityOfPage: 'https://99cloudtech.com/' + p.slug + '/'}},
 c => {
   const others = list.filter(o => o.slug !== p.slug).slice(0, 3);

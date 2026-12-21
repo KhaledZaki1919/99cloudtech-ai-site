@@ -123,18 +123,14 @@ details.legacy ul{margin:8px 0 0;padding-inline-start:20px;color:var(--ink2)}
 .langtabs button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue)}
 .langtabs .dot{width:8px;height:8px;border-radius:50%;background:var(--err)}
 .langtabs .dot.ok{background:var(--ok)}
-.toolbar{display:flex;gap:2px;flex-wrap:wrap;padding:6px;border:1.5px solid var(--field);border-bottom:0;border-radius:var(--r-sm) var(--r-sm) 0 0;background:var(--card2);position:sticky;top:138px;z-index:4}
-.toolbar .sep{width:1px;background:var(--line);margin:6px 4px}
-.editor,.source{min-height:420px;border:1.5px solid var(--field);border-radius:0 0 var(--r-sm) var(--r-sm);background:#fff;padding:20px 24px;font-size:17px;line-height:1.8}
-.editor:focus,.source:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(26,107,222,.15)}
-.editor:empty::before{content:attr(data-placeholder);color:var(--muted)}
-.editor h2{font-size:24px;margin:1.2em 0 .5em}
-.editor h3{font-size:20px;margin:1.1em 0 .4em}
-.editor img{max-width:100%;height:auto;border-radius:12px;display:block;margin:12px 0}
-.editor img.sel{outline:3px solid var(--blue)}
-.editor blockquote{margin:16px 0;padding:12px 18px;border-inline-start:4px solid var(--blue);background:var(--blue-bg);border-radius:8px}
-.editor table{border-collapse:collapse;width:100%}
-.editor td,.editor th{border:1px solid var(--line);padding:6px 10px}
+/* the article editor (HugeRTE). Before it loads, or if it can't, the box shows the article's HTML (.source). */
+.source{display:block;min-height:460px;border:1.5px solid var(--field);border-radius:var(--r-sm);background:#fff;padding:16px 18px;line-height:1.7}
+.source:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 4px rgba(26,107,222,.15)}
+.rte .tox.tox-hugerte{border:1.5px solid var(--field);border-radius:var(--r-sm)}
+.rte .tox.tox-hugerte.tox-edit-focus,.rte .tox.tox-hugerte:focus-within{border-color:var(--blue);box-shadow:0 0 0 4px rgba(26,107,222,.15)}
+.rte .tox .tox-toolbar__primary,.rte .tox .tox-editor-header{background:var(--card2)}
+.check{display:flex;gap:10px;align-items:flex-start;cursor:pointer;font-size:15px;line-height:1.5}
+.check input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--blue)}
 .source{font-family:Consolas,monospace;font-size:14px;direction:ltr;text-align:left;width:100%;resize:vertical}
 
 /* keys + ai */

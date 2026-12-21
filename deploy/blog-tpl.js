@@ -4,6 +4,8 @@
 // in place of the title, text, picture..., and saves it as a template. api/blog.php fills the markers in.
 // It also saves the ready-made cards of the original articles and the list of pages that show article
 // cards (home, blog, other articles...), so the server can update those lists after a post is published.
+// The original articles (posts.js list) go along as ready posts (tpl/originals/), so on the server they can be
+// edited from /admin like any other post. Their pages, cards, sitemap and llms entries are then written by PHP too.
 // Everything lands in <site>/api/tpl/ (refused to browsers by its .htaccess).
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -33,7 +35,7 @@ module.exports = function makeTemplates(OUT, SRC) {
   const setAr = on => on ? L.AR.add(S) : L.AR.delete(S);
 
   /* marker → {{NAME}}; inside JSON-LD the value has to be JSON-escaped, so those get {{J:NAME}} */
-  const MARKS = [[T, 'TITLE'], [T.slice(0, 110), 'TITLE110'], [T.slice(0, 46) + '…', 'CRUMB'], [AT, 'ARTITLE'], [AT.slice(0, 110), 'ARTITLE110'],
+  const MARKS = [[T + ' | 99CloudTech', 'MTITLE'], [AT + ' | 99CloudTech', 'ARMTITLE'], [T, 'TITLE'], [T.slice(0, 110), 'TITLE110'], [T.slice(0, 46) + '…', 'CRUMB'], [AT, 'ARTITLE'], [AT.slice(0, 110), 'ARTITLE110'],
     [D, 'DESC'], [AD, 'ARDESC'], ['ZQZALTZQZ', 'ALT'], ['ZQZARALTZQZ', 'ARALT'], ['ZQZPUBZQZ', 'PUB'], ['ZQZUPDZQZ', 'UPD'],
     ['ZQZARBODYZQZ', 'ARBODY'], ['ZQZBODYZQZ', 'BODY'], [COVER.slice(1), 'COVER'], [S, 'SLUG']];
   const mark = (html, what) => {
@@ -70,7 +72,7 @@ module.exports = function makeTemplates(OUT, SRC) {
   // html-opt swaps a picture for its .webp copy when there is one, as build.js does for the whole page
   const cardOf = (key, item) => { const h = P.card(CTX[key], item, 0); return HO.images(key.startsWith('ar') ? I18N.translate(h) : h, OUT, REL[key]); };
   const iMark = h => { if (h.split('style="--i:0"').length !== 2) throw new Error('blog-tpl: card order marker'); return h.replace('style="--i:0"', 'style="--i:{{I}}"'); };
-  const cards = {legacy: {}, dyn: {}};
+  const cards = {legacy: {}, dyn: {}}; // legacy: only to check the built lists below, not saved
   for (const key of Object.keys(CTX)) {
     cards.legacy[key] = Object.fromEntries(P.list.map(p => [p.slug, iMark(cardOf(key, p))]));
     cards.dyn[key] = {};
@@ -80,9 +82,18 @@ module.exports = function makeTemplates(OUT, SRC) {
   const cardWords = new Set(); for (const k of Object.keys(cards.dyn)) for (const h of Object.values(cards.dyn[k])) for (const m of h.matchAll(/class="([^"]*)"/g)) m[1].split(/\s+/).forEach(w => w && cardWords.add(w));
   SAMPLE = '<i class="lv1 lv2 lv3 lv4 lv5 lv6 ' + [...cardWords].join(' ') + '"></i>';
 
+  const topimg = {};
+  const putPost = (name, html, cover) => {
+    if (cover) {
+      const m = html.match(/<img [^>]*src="[^"]*\{\{COVER\}\}"[^>]*>\n(?=\{\{(AR)?BODY\}\})/g);
+      if (!m || m.length !== 1) throw new Error('blog-tpl: cover picture before the text not found in ' + name);
+      topimg[name] = m[0]; html = html.replace(m[0], '{{TOPIMG}}');
+    }
+    put(name, html);
+  };
   for (const c of [0, 1]) {
-    for (const a of [0, 1]) put(`post-en-c${c}-a${a}.html`, page(c, a, 'en'));
-    put(`post-ar-c${c}.html`, page(c, 1, 'ar'));
+    for (const a of [0, 1]) putPost(`post-en-c${c}-a${a}.html`, page(c, a, 'en'), c);
+    putPost(`post-ar-c${c}.html`, page(c, 1, 'ar'), c);
   }
   setAr(false);
 
@@ -120,14 +131,62 @@ module.exports = function makeTemplates(OUT, SRC) {
   }
 
   const SEO = require(path.join(SRC, 'seo'));
+  /* the original articles as posts. Dates are from the old WordPress database (newest first, the order of posts.js). */
+  const DATES = {
+    'how-to-set-up-secure-besiness-email-cloud-hosting': ['2026-09-28T18:45:28.000Z', '2026-10-04T06:24:15.000Z'],
+    'cloud-hosting-for-enterprises': ['2023-12-27T19:52:17.000Z', '2026-10-09T11:03:42.000Z'],
+    'how-to-choose-the-right-egypt-vps': ['2023-05-03T06:18:17.000Z', '2026-10-04T06:24:16.000Z'],
+    'host-your-website-using-dedicated-servers': ['2023-05-01T00:21:41.000Z', '2026-10-04T06:24:17.000Z'],
+    'what-is-a-dedicated-server': ['2023-04-29T19:40:23.000Z', '2026-10-04T06:24:18.000Z']
+  };
+  const {sanitize} = require(path.join(SRC, 'server', 'store'));
+  const text = h => h.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
+  const tr = t => t ? text(I18N.translate('<p>' + t + '</p>')) : '';
+  const imgs = h => h.replace(/<img src="([^"/]+)"/g, '<img src="/img/site/$1"'); // posts.js localize() writes these as img/site/
+  const CONTENT = path.join(SRC, 'content');
+  fs.mkdirSync(path.join(TPL, 'originals'), {recursive: true});
+  let prev = '9';
+  for (const p of P.list) {
+    const d = DATES[p.slug], seo = SEO[p.slug];
+    if (!d || !seo || !seo.ar) throw new Error('blog-tpl: no date / SEO text for the original article ' + p.slug + ' (add it to DATES in deploy/blog-tpl.js and to seo.js)');
+    if (d[0] >= prev) throw new Error('blog-tpl: DATES must keep the order of posts.js (newest first): ' + p.slug);
+    prev = d[0];
+    const arFile = path.join(CONTENT, 'ar', p.file);
+    if (!fs.existsSync(arFile)) throw new Error('blog-tpl: no Arabic text for ' + p.slug);
+    const en = {title: text(p.title), seo: seo.en.title, desc: seo.en.desc || p.desc, alt: p.alt || '', html: sanitize(L.levels(imgs(P.postBody(fs.readFileSync(path.join(CONTENT, p.file), 'utf8'), p.title))))};
+    const ar = {title: tr(p.title), seo: seo.ar.title, desc: seo.ar.desc, alt: tr(p.alt || ''), html: sanitize(L.levels(imgs(fs.readFileSync(arFile, 'utf8'))))};
+    fs.writeFileSync(path.join(TPL, 'originals', p.slug + '.json'), JSON.stringify({slug: p.slug, status: 'published', created: d[0], source: 'original',
+      cover: '/img/site/' + p.img, hideCover: true, en, ar, published: d[0], updated: d[1]}, null, 1));
+  }
+  /* the built sitemap / llms files without the original articles: the server adds them with the other posts.
+     A marker keeps the place where the posts go in each list. */
+  const origin = new Set(P.list.map(p => L.SITE + '/' + p.slug + '/'));
+  let sm = fs.readFileSync(path.join(OUT, 'sitemap.xml'), 'utf8'); const seen = {};
+  sm = sm.replace(/  <url>\n    <loc>([^<]+)<\/loc>[\s\S]*?<\/url>\n/g, (u, loc) => {
+    const l = loc.startsWith(L.SITE + '/ar/') ? 'ar' : 'en', en = loc.replace(L.SITE + '/ar/', L.SITE + '/');
+    if (!origin.has(en)) return u;
+    if (seen[l]) return ''; seen[l] = 1; return `  <!--posts:${l}-->\n`;
+  });
+  if (!seen.en || !seen.ar) throw new Error('blog-tpl: the original articles are not in sitemap.xml');
+  const noGuides = t => t.replace(/^- \[[^\]]*\]\((\S+?)\): .*\n/gm, (m, u) => origin.has(u) ? '' : m);
+  const full = fs.readFileSync(path.join(OUT, 'llms-full.txt'), 'utf8').replace(/\n+$/, '').split('\n\n---\n\n');
+  let placed = false; const keep = [noGuides(full[0] + '\n').replace(/\n$/, '')];
+  for (const c of full.slice(1)) {
+    const u = (c.match(/^# [^\n]*\n\nURL: (\S+)/) || [])[1];
+    if (origin.has(u)) { if (!placed) { keep.push('{{POSTS}}'); placed = true; } continue; }
+    keep.push(c);
+  }
+  if (!placed) throw new Error('blog-tpl: the original articles are not in llms-full.txt');
   put('manifest.json', JSON.stringify({
-    site: L.SITE, regions, cards,
-    legacy: P.list.map(p => ({slug: p.slug, title: p.title, desc: (SEO[p.slug] && SEO[p.slug].en.desc) || p.desc})),
+    site: L.SITE, regions, cards: {dyn: cards.dyn},
+    legacy: [], originals: P.list.map(p => p.slug), topimg,
     ar: [...L.AR], pages: [...P.PAGES], alias: require(path.join(SRC, 'posts')).ALIAS,
     reserved: [...require(path.join(SRC, 'server', 'store')).RESERVED]
   }));
   /* the files the server rewrites with the posts added: kept as built */
-  for (const f of ['sitemap.xml', 'llms.txt', 'llms-full.txt']) fs.copyFileSync(path.join(OUT, f), path.join(TPL, f + '.base'));
+  put('sitemap.xml.base', sm);
+  put('llms.txt.base', noGuides(fs.readFileSync(path.join(OUT, 'llms.txt'), 'utf8')));
+  put('llms-full.txt.base', keep.join('\n\n---\n\n') + '\n');
   put('openapi.json', JSON.stringify(require(path.join(SRC, 'server', 'openapi'))({socket: {encrypted: true}, headers: {host: '99cloudtech.com'}}), null, 1));
   put('.htaccess', '# templates for api/blog.php, not for browsers\n<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n');
   return {regions: regions.length, legacy: legacy.length};

@@ -7,6 +7,8 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 // always use esc() when putting text from a post or a message into the page
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const app = $('#app');
+// the folder admin.js is served from (the editor's files are in hugerte/ next to it)
+const HERE = new URL('.', document.currentScript ? document.currentScript.src : location.href).href;
 /* GitHub Pages mode (gh.js): the site lives under a sub-path and images show from the repo until the next deploy */
 const GH = window.GH || null, BASE = GH ? GH.base : '/', SHOW = GH ? GH.show : x => x;
 const fmtDate = d => d ? new Date(d).toLocaleString('ar-EG', {dateStyle: 'medium', timeStyle: 'short'}) : '—';
@@ -104,6 +106,7 @@ window.addEventListener('hashchange', async () => {
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 // picks the screen from the address hash
 function route() {
+  closeEditors();
   lastHash = location.hash;
   const h = location.hash.replace(/^#\/?/, '');
   const nav = h.startsWith('leads') ? 'leads' : h.startsWith('keys') ? 'keys' : h.startsWith('settings') ? 'settings' : 'posts';
@@ -130,7 +133,7 @@ async function posts() {
           <p class="ar-title">${p.title_ar ? esc(p.title_ar) : '<span class="muted">مفيش نسخة عربي لسه</span>'}</p>
           <span class="meta">
             <span class="badge ${p.status}">${p.status === 'published' ? 'منشور' : 'مسودة'}</span>
-            <span class="badge src">${/^api/.test(p.source) ? 'من الـ API · ' + esc(p.source.slice(4)) : 'من اللوحة'}</span>
+            <span class="badge src">${SRCNAME(p.source)}</span>
             <span class="badge lang">EN</span><span class="badge lang ${p.title_ar ? '' : 'missing'}">AR</span>
             <span>آخر تعديل: ${fmtDate(p.updated)}</span>
           </span>
@@ -147,7 +150,7 @@ async function posts() {
       <button class="chip" type="button" data-f="published">منشورة (${n.published})</button>
     </div>
     <div class="list" id="items"></div>
-    <details class="legacy"><summary>المقالات الأصلية في الموقع (${legacy.length}) — ثابتة في كود الموقع</summary><ul>${legacy.map(l => `<li><a href="${BASE}${esc(l.slug)}/" target="_blank" rel="noopener">${esc(l.title)}</a></li>`).join('')}</ul></details>`;
+    ${legacy && legacy.length ? `<details class="legacy"><summary>المقالات الأصلية في الموقع (${legacy.length}) — ثابتة في كود الموقع</summary><ul>${legacy.map(l => `<li><a href="${BASE}${esc(l.slug)}/" target="_blank" rel="noopener">${esc(l.title)}</a></li>`).join('')}</ul></details>` : ''}`;
   $$('.chip').forEach(c => c.addEventListener('click', () => { filter = c.dataset.f; draw(); }));
   draw();
 }
@@ -165,15 +168,65 @@ function cleanHtml(html) {
     if (n.tagName === 'H1') { const h = doc.createElement('h2'); h.append(...n.childNodes); n.replaceWith(h); return; }
     if (n.tagName === 'DIV') { const p = doc.createElement('p'); p.append(...n.childNodes); n.replaceWith(p); return; }
     if (!ALLOWED.has(n.tagName)) { n.replaceWith(...n.childNodes); return; }
-    [...n.attributes].forEach(a => { if (!((n.tagName === 'A' && a.name === 'href') || (n.tagName === 'IMG' && (a.name === 'src' || a.name === 'alt')))) n.removeAttribute(a.name); });
+    [...n.attributes].forEach(a => {
+      const t = n.tagName, k = a.name, v = a.value;
+      const keep = (t === 'A' && (k === 'href' || k === 'title')) || (t === 'IMG' && /^(src|alt|width|height)$/.test(k)) || (/^T[HD]$/.test(t) && /^(colspan|rowspan)$/.test(k))
+        || (k === 'dir' && /^(ltr|rtl)$/.test(v)) || (/^H[2-6]$/.test(t) && ((k === 'class' && /^lv[1-6]$/.test(v)) || k === 'id')) || (t === 'SPAN' && k === 'lang');
+      if (!keep) n.removeAttribute(k);
+    });
   });
   walk(root);
   return root.innerHTML.replace(/<p>(\s|&nbsp;|<br>)*<\/p>/g, '').trim();
 }
 const LANGS = [['en', 'English', 'ltr'], ['ar', 'العربية', 'rtl']];
-// the editor toolbar buttons: [command, Arabic label, tag]
-const TOOLS = [['p', 'فقرة', 'P'], ['h2', 'عنوان رئيسي', 'H2'], ['h3', 'عنوان فرعي', 'H3'], '|', ['bold', 'عريض', '<b>B</b>'], ['italic', 'مائل', '<i>I</i>'], '|',
-  ['ul', 'قائمة نقطية', '•≡'], ['ol', 'قائمة مرقمة', '1≡'], ['quote', 'اقتباس', '❝'], '|', ['link', 'رابط', '🔗'], ['img', 'صورة', '🖼'], ['clear', 'إزالة التنسيق', '⌫'], '|', ['src', 'كود HTML', '&lt;/&gt;']];
+// where a post came from, for its badge
+const SRCNAME = s => /^api/.test(s || '') ? 'من الـ API · ' + esc(s.slice(4)) : s === 'original' ? 'من الموقع الأصلي' : 'من اللوحة';
+
+/* the text editor: HugeRTE (hugerte.org, MIT), kept in hugerte/ next to this file and loaded only when an article is opened */
+let rteLib = null, RTES = [];
+const loadRte = () => rteLib || (rteLib = new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = HERE + 'hugerte/hugerte.min.js';
+  s.onload = () => window.hugerte ? ok(window.hugerte) : no(new Error('editor'));
+  s.onerror = () => { rteLib = null; no(new Error('editor')); };
+  document.head.append(s);
+}));
+function closeEditors() { RTES.forEach(e => { try { e.remove(); } catch (x) {} }); RTES = []; }
+// the same tags and attributes the server keeps (server/store.js sanitize), so the editor never shows what the site would drop
+const RTE_VALID = 'p[dir],h2[id|class|dir],h3[id|class|dir],h4[id|class|dir],h5[id|class|dir],h6[id|class|dir],strong/b[dir],em/i[dir],u,s,br,hr,ul[dir],ol[dir],li[dir],'
+  + 'blockquote[dir],code[dir],pre,a[href|title|dir],img[src|alt|width|height],figure,figcaption[dir],table[dir],thead,tbody,tr,th[colspan|rowspan|dir],td[colspan|rowspan|dir],span[dir|lang],sub,sup';
+async function upload(file, name) { return api('POST', '/admin/api/upload', undefined, {body: file, name: name || file.name || 'image.png'}); }
+function rteConfig(l, dir, el, onChange, onSave) {
+  return {
+    target: el, base_url: HERE + 'hugerte', suffix: '.min', language: 'ar', language_url: HERE + 'hugerte/langs/ar.js',
+    directionality: dir, skin: 'oxide', content_css: 'default',
+    content_style: `body{font-family:Dubai,'Segoe UI',Tahoma,sans-serif;font-size:17px;line-height:1.8;color:#0E1A3A;max-width:820px;margin:0 auto;padding:18px 26px!important;box-sizing:border-box}
+      h2{font-size:26px;margin:1.2em 0 .5em}h3{font-size:21px;margin:1.1em 0 .4em}h4,h5,h6{font-size:18px;margin:1em 0 .4em}
+      img{max-width:100%;height:auto;border-radius:10px}blockquote{border-inline-start:4px solid #B9D3F7;margin:1em 0;padding:.2em 1em;color:#4A5878}
+      table{border-collapse:collapse;width:100%}td,th{border:1px solid #DCE6F5;padding:8px 10px}a{color:#1A6BDE}`,
+    menubar: false, branding: false, promotion: false, elementpath: false, statusbar: true, resize: false,
+    plugins: 'lists link image table code autolink searchreplace fullscreen autoresize directionality',
+    toolbar: 'undo redo | blocks | bold italic underline | bullist numlist blockquote | link image table | ltr rtl | removeformat | searchreplace code fullscreen',
+    toolbar_mode: 'wrap', toolbar_sticky: innerWidth > 760 /* on a phone the bar on top is already tall */, toolbar_sticky_offset: (b => b ? Math.round(b.getBoundingClientRect().height + parseFloat(getComputedStyle(b).top) + 8) : 64)(document.querySelector('.edbar')),
+    block_formats: 'فقرة=p; عنوان رئيسي=h2; عنوان فرعي=h3; عنوان صغير=h4',
+    valid_elements: RTE_VALID, valid_styles: {}, entity_encoding: 'raw', convert_urls: false, relative_urls: false,
+    link_title: false, target_list: false, link_assume_external_targets: 'https',
+    image_dimensions: false, image_title: false, image_description: true, image_uploadtab: true, image_caption: false,
+    automatic_uploads: true, paste_data_images: true, images_file_types: 'jpg,jpeg,png,webp,gif',
+    images_upload_handler: blob => upload(blob.blob(), blob.filename()).then(r => r.path, e => Promise.reject({message: e.message, remove: true})),
+    file_picker_types: 'image',
+    file_picker_callback: cb => { const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/jpeg,image/png,image/webp,image/gif'; f.onchange = async () => { if (!f.files[0]) return; toast('جارٍ رفع الصورة…'); try { const r = await upload(f.files[0]); cb(r.path); toast('اترفعت الصورة. اكتب وصفها تحت.'); } catch (e) { toast(e.message, true); } }; f.click(); },
+    table_default_attributes: {}, table_default_styles: {}, table_appearance_options: false, table_advtab: false, table_cell_advtab: false, table_row_advtab: false, table_resize_bars: false, table_style_by_css: false,
+    object_resizing: false, contextmenu: false, browser_spellcheck: true, min_height: 460, autoresize_bottom_margin: 40,
+    iframe_aria_text: l === 'en' ? 'نص المقال بالإنجليزي' : 'نص المقال بالعربي',
+    placeholder: l === 'en' ? 'Start writing the article…' : 'ابدأ كتابة المقال…',
+    setup: ed => {
+      let base = null;
+      ed.on('init', () => { base = ed.getContent(); RTES.push(ed); });
+      ed.on('input change undo redo ExecCommand KeyUp', () => { if (base !== null && ed.getContent() !== base) { base = null; onChange(); } else if (base === null) onChange(); });
+      ed.addShortcut('meta+s', 'حفظ', onSave);
+    }
+  };
+}
 
 // The article editor: English + Arabic tabs, cover picture, toolbar, preview, save, publish.
 async function editor(slug) {
@@ -197,11 +250,10 @@ async function editor(slug) {
         ${LANGS.map(([l, name, dir]) => { const v = p[l] || {}; return `
         <div role="tabpanel" id="pane-${l}" aria-labelledby="tab-${l}" ${l === 'en' ? '' : 'hidden'}>
           <div class="field"><label for="t-${l}">العنوان ${l === 'en' ? '(إجباري)' : ''}</label><input type="text" id="t-${l}" dir="${dir}" maxlength="200" value="${esc(v.title)}" ${l === 'en' ? 'required' : ''}></div>
+          <div class="field"><label for="g-${l}">عنوان الصفحة في جوجل (اختياري)</label><input type="text" id="g-${l}" dir="${dir}" maxlength="200" value="${esc(v.seo)}" aria-describedby="gh-${l}"><span class="hint" id="gh-${l}">لو سبته فاضي بيبقى: العنوان | 99CloudTech</span></div>
           <div class="field"><label for="d-${l}">وصف قصير لجوجل</label><textarea id="d-${l}" dir="${dir}" maxlength="320" rows="2" aria-describedby="dc-${l}">${esc(v.desc)}</textarea><span class="count" id="dc-${l}"></span></div>
           <div class="field" style="margin-bottom:6px"><span style="font-weight:600" id="bl-${l}">نص المقال</span></div>
-          <div class="toolbar" role="toolbar" aria-label="أدوات التنسيق" aria-controls="e-${l}">${TOOLS.map(t => t === '|' ? '<span class="sep" aria-hidden="true"></span>' : `<button class="iconbtn" type="button" data-cmd="${t[0]}" data-lang="${l}" title="${t[1]}" aria-label="${t[1]}">${t[2]}</button>`).join('')}</div>
-          <div class="editor" id="e-${l}" contenteditable="true" dir="${dir}" role="textbox" aria-multiline="true" aria-labelledby="bl-${l}" data-placeholder="${l === 'en' ? 'Start writing the article…' : 'ابدأ كتابة المقال…'}">${v.html || ''}</div>
-          <textarea class="source" id="s-${l}" hidden aria-label="كود HTML للمقال"></textarea>
+          <div class="rte" id="w-${l}"><textarea class="source" id="e-${l}" dir="${dir}" aria-labelledby="bl-${l}" spellcheck="false">${esc(v.html || '')}</textarea></div>
           <p class="count" id="wc-${l}"></p>
         </div>`; }).join('')}
       </section>
@@ -210,6 +262,7 @@ async function editor(slug) {
           <div class="cover ${p.cover ? 'has' : ''}" id="cover" tabindex="0" role="button" aria-label="رفع صورة الغلاف" style="${p.cover ? `background-image:url('${esc(p.cover)}')` : ''}"><span>اسحب صورة هنا<br>أو اضغط للاختيار<br><small class="muted">JPG / PNG / WEBP حتى 8MB</small></span></div>
           <input type="file" id="coverFile" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
           <div class="row" style="margin-top:10px"><button class="btn ghost sm" type="button" id="coverPick">${p.cover ? 'تغيير' : 'اختيار صورة'}</button><button class="btn danger-text sm" type="button" id="coverDel" ${p.cover ? '' : 'hidden'}>إزالة</button></div>
+          <label class="check" style="margin-top:12px"><input type="checkbox" id="coverTop" ${p.hideCover ? '' : 'checked'}> <span>اعرض الصورة في أول المقال<br><small class="muted">لو مش متعلّمة، الصورة بتظهر في كروت المقالات بس.</small></span></label>
           <div class="field" style="margin:14px 0 0"><label for="alt-en">وصف الصورة (EN)</label><input type="text" id="alt-en" dir="ltr" value="${esc(p.en && p.en.alt)}"></div>
           <div class="field" style="margin:10px 0 0"><label for="alt-ar">وصف الصورة (عربي)</label><input type="text" id="alt-ar" value="${esc(p.ar && p.ar.alt)}"></div>
         </section>
@@ -218,75 +271,45 @@ async function editor(slug) {
           <span class="hint" id="slugHint">${slug ? 'الرابط ثابت بعد الإنشاء.' : 'بيتعمل تلقائيًا من العنوان الإنجليزي. حروف إنجليزي صغيرة وأرقام وشرطات.'}</span></div>
           ${p.status === 'published' ? `<p style="margin:12px 0 0"><a href="${BASE}${esc(p.slug)}/" target="_blank" rel="noopener">فتح المقال في الموقع ↗</a>${p.ar ? ` · <a href="${BASE}ar/${esc(p.slug)}/" target="_blank" rel="noopener">النسخة العربية ↗</a>` : ''}</p>` : ''}
         </section>
-        ${slug ? `<section class="card"><h2>معلومات</h2><p class="muted" style="margin:0;font-size:15px">المصدر: ${/^api/.test(p.source) ? 'الـ API (' + esc(p.source.slice(4)) + ')' : 'اللوحة'}<br>اتعمل: ${fmtDate(p.created)}<br>اتنشر: ${fmtDate(p.published)}</p>
+        ${slug ? `<section class="card"><h2>معلومات</h2><p class="muted" style="margin:0;font-size:15px">المصدر: ${SRCNAME(p.source)}<br>اتعمل: ${fmtDate(p.created)}<br>اتنشر: ${fmtDate(p.published)}</p>
           <div class="row" style="margin-top:14px">${p.status === 'published' ? '<button class="btn ghost sm" type="button" id="unpub">إلغاء النشر</button>' : ''}<button class="btn danger-text sm" type="button" id="del">حذف المقال</button></div></section>` : ''}
       </aside>
     </div>`;
 
-  document.execCommand('defaultParagraphSeparator', false, 'p');
   const mark = () => { dirty = true; $('#saved').textContent = 'في تعديلات مش محفوظة'; stats(); };
+  const rte = {}; // the HugeRTE editor of each language (missing = the plain HTML box is used)
+  const bodyOf = l => rte[l] ? rte[l].getContent() : $('#e-' + l).value;
   const stats = () => LANGS.forEach(([l]) => {
     const d = $('#d-' + l).value.length, dc = $('#dc-' + l);
     dc.textContent = `${d} حرف — الأفضل بين 140 و160`; dc.classList.toggle('over', d > 165);
-    const html = srcMode[l] ? $('#s-' + l).value : $('#e-' + l).innerHTML;
+    const html = bodyOf(l);
     $('#wc-' + l).textContent = `${words(html)} كلمة`;
     $(`[data-dot="${l}"]`).classList.toggle('ok', !!($('#t-' + l).value.trim() && words(html) > 20));
   });
-  const srcMode = {en: false, ar: false};
+
+  /* the editors: while one loads, its box shows the article's HTML and can be edited as it is */
+  const starting = {};
+  function startRte(l) {
+    if (starting[l]) return; const dir = LANGS.find(x => x[0] === l)[2];
+    starting[l] = loadRte().then(lib => lib.init(rteConfig(l, dir, $('#e-' + l), mark, () => save()))).then(([ed]) => {
+      if (!ed || !document.contains($('#w-' + l))) return;
+      rte[l] = ed; stats(); if (active === l) ed.execCommand('mceAutoResize');
+    }).catch(() => toast('المحرر ما اتحملش، فبيظهر كود HTML المقال. تقدر تعدّل فيه وتحفظ عادي.', true));
+  }
 
   /* tabs (arrow keys move between them) */
   const tabs = LANGS.map(([l]) => $('#tab-' + l));
-  const show = l => { active = l; tabs.forEach(t => { const on = t.id === 'tab-' + l; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; }); LANGS.forEach(([x]) => $('#pane-' + x).hidden = x !== l); };
+  const show = l => { active = l; tabs.forEach(t => { const on = t.id === 'tab-' + l; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; }); LANGS.forEach(([x]) => $('#pane-' + x).hidden = x !== l); startRte(l); if (rte[l]) rte[l].execCommand('mceAutoResize'); };
   tabs.forEach((t, i) => { t.addEventListener('click', () => show(LANGS[i][0])); t.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const j = (i + 1) % 2; show(LANGS[j][0]); tabs[j].focus(); } }); });
   show('en');
 
   /* inputs */
   $$('input,textarea', app).forEach(el => el.addEventListener('input', mark));
+  $('#coverTop').addEventListener('change', mark);
   $('#t-en').addEventListener('input', () => { if (!slugTouched) $('#slug').value = $('#t-en').value.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80); });
   $('#slug').addEventListener('input', () => { slugTouched = true; });
-  LANGS.forEach(([l]) => {
-    const ed = $('#e-' + l);
-    ed.addEventListener('input', mark);
-    ed.addEventListener('paste', e => {
-      e.preventDefault();
-      const html = e.clipboardData.getData('text/html'), text = e.clipboardData.getData('text/plain');
-      const ins = html ? cleanHtml(html) : text.split(/\n{2,}/).map(t => `<p>${esc(t).replace(/\n/g, '<br>')}</p>`).join('');
-      document.execCommand('insertHTML', false, ins); mark();
-    });
-    ed.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f && /^image\//.test(f.type)) { e.preventDefault(); ed.focus(); insertImage(l, f); } });
-    ed.addEventListener('click', async e => { if (e.target.tagName === 'IMG') { const a = await prompt2('وصف الصورة', 'نص بديل يوصف الصورة (مهم لجوجل وللمكفوفين)', e.target.alt, l === 'ar' ? 'rtl' : 'ltr'); if (a != null) { e.target.alt = a; mark(); } } });
-  });
+  LANGS.forEach(([l]) => { const g = $('#g-' + l), t = $('#t-' + l); const ph = () => { g.placeholder = (t.value.trim() || (l === 'en' ? 'Title' : 'العنوان')) + ' | 99CloudTech'; }; t.addEventListener('input', ph); ph(); });
   stats();
-
-  /* toolbar */
-  let range = null;
-  document.addEventListener('selectionchange', function keep() { if (!document.contains(app) || !$('#e-en')) return document.removeEventListener('selectionchange', keep); const s = getSelection(); if (s.rangeCount && s.anchorNode && s.anchorNode.parentElement && s.anchorNode.parentElement.closest('.editor')) range = s.getRangeAt(0).cloneRange(); });
-  const restore = l => { const ed = $('#e-' + l); ed.focus(); if (range && ed.contains(range.startContainer)) { const s = getSelection(); s.removeAllRanges(); s.addRange(range); } };
-  async function insertImage(l, file) {
-    toast('جارٍ رفع الصورة…');
-    try {
-      const r = await api('POST', '/admin/api/upload', undefined, {body: file, name: file.name});
-      const alt = await prompt2('وصف الصورة', 'نص بديل يوصف الصورة (مهم لجوجل وللمكفوفين)', '', l === 'ar' ? 'rtl' : 'ltr');
-      restore(l); document.execCommand('insertHTML', false, `<img src="${esc(r.path)}" alt="${esc(alt || '')}"><p><br></p>`); mark(); toast('اترفعت الصورة.');
-    } catch (e) { toast(e.message, true); }
-  }
-  $$('[data-cmd]', app).forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
-  $$('[data-cmd]', app).forEach(b => b.addEventListener('click', async () => {
-    const l = b.dataset.lang, c = b.dataset.cmd, ed = $('#e-' + l), src = $('#s-' + l);
-    if (c === 'src') {
-      srcMode[l] = !srcMode[l]; b.setAttribute('aria-pressed', srcMode[l]);
-      if (srcMode[l]) { src.value = ed.innerHTML.replace(/(<\/(p|h\d|li|blockquote|ul|ol)>)/g, '$1\n'); src.style.height = Math.max(420, ed.offsetHeight) + 'px'; }
-      else ed.innerHTML = cleanHtml(src.value);
-      ed.hidden = srcMode[l]; src.hidden = !srcMode[l];
-      $$(`[data-lang="${l}"]`).forEach(x => { if (x !== b) x.disabled = srcMode[l]; });
-      (srcMode[l] ? src : ed).focus(); return;
-    }
-    if (c === 'img') { const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/jpeg,image/png,image/webp,image/gif'; f.onchange = () => f.files[0] && insertImage(l, f.files[0]); f.click(); return; }
-    if (c === 'link') { const url = await prompt2('إضافة رابط', 'الرابط (مثال: https://99cloudtech.com/vps-hosting/)', 'https://'); restore(l); if (url && url !== 'https://') document.execCommand('createLink', false, url); mark(); return; }
-    restore(l);
-    const map = {p: ['formatBlock', '<p>'], h2: ['formatBlock', '<h2>'], h3: ['formatBlock', '<h3>'], quote: ['formatBlock', '<blockquote>'], bold: ['bold'], italic: ['italic'], ul: ['insertUnorderedList'], ol: ['insertOrderedList'], clear: ['removeFormat']};
-    document.execCommand(map[c][0], false, map[c][1]); mark();
-  }));
 
   /* cover */
   const cover = $('#cover'), cf = $('#coverFile');
@@ -303,11 +326,11 @@ async function editor(slug) {
   /* save / publish */
   const collect = () => {
     const block = l => {
-      const html = cleanHtml(srcMode[l] ? $('#s-' + l).value : $('#e-' + l).innerHTML);
-      const b = {title: $('#t-' + l).value.trim(), desc: $('#d-' + l).value.trim(), alt: $('#alt-' + l).value.trim(), html};
+      const html = cleanHtml(bodyOf(l));
+      const b = {title: $('#t-' + l).value.trim(), seo: $('#g-' + l).value.trim(), desc: $('#d-' + l).value.trim(), alt: $('#alt-' + l).value.trim(), html};
       return b.title || b.html ? b : null;
     };
-    return {slug: $('#slug').value.trim(), en: block('en'), ar: block('ar'), cover: cur.cover || ''};
+    return {slug: $('#slug').value.trim(), en: block('en'), ar: block('ar'), cover: cur.cover || '', hideCover: !$('#coverTop').checked};
   };
   async function save(quiet) {
     const body = collect();

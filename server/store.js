@@ -25,9 +25,11 @@ const file = slug => path.join(POSTS, slug + '.json');
 /* ---------- HTML allow-list sanitizer ---------- */
 // HTML tags (and their attributes) allowed inside a post. Anything not listed is removed.
 // Think twice before adding to this - it's what stops a pasted post from running scripts on the site.
-const TAGS = {p: [], h2: ['id'], h3: ['id'], h4: ['id'], strong: [], b: [], em: [], i: [], u: [], s: [], br: [], hr: [], ul: [], ol: [], li: [],
-  blockquote: [], code: [], pre: [], a: ['href', 'title'], img: ['src', 'alt', 'width', 'height'], figure: [], figcaption: [],
-  table: [], thead: [], tbody: [], tr: [], th: ['colspan', 'rowspan'], td: ['colspan', 'rowspan'], span: ['dir', 'lang'], sub: [], sup: []};
+// dir = ltr/rtl only; class only on headings and only lv1..lv6 (the size of a heading that was moved up a level, see lib.js levels())
+const H = ['id', 'class', 'dir'], D = ['dir'];
+const TAGS = {p: D, h2: H, h3: H, h4: H, h5: H, h6: H, strong: D, b: D, em: D, i: D, u: [], s: [], br: [], hr: [], ul: D, ol: D, li: D,
+  blockquote: D, code: D, pre: [], a: ['href', 'title', 'dir'], img: ['src', 'alt', 'width', 'height'], figure: [], figcaption: D,
+  table: D, thead: [], tbody: [], tr: [], th: ['colspan', 'rowspan', 'dir'], td: ['colspan', 'rowspan', 'dir'], span: ['dir', 'lang'], sub: [], sup: []};
 const VOID = new Set(['br', 'hr', 'img']);
 // these tags are removed together with everything inside them
 const DROP = /<(script|style|iframe|object|embed|noscript|template|svg|math|textarea|select|button|form)\b[\s\S]*?<\/\1\s*>/gi;
@@ -58,6 +60,7 @@ function sanitize(html) {
       if (name === 'href' || name === 'src') { v = safeUrl(v, name === 'src'); if (!v) continue; }
       if ((name === 'width' || name === 'height' || name === 'colspan' || name === 'rowspan') && !/^\d{1,4}$/.test(v)) continue;
       if (name === 'dir' && !/^(ltr|rtl)$/.test(v)) continue;
+      if (name === 'class' && !/^lv[1-6]$/.test(v)) continue;
       attrs.push(`${name}="${escAttr(v)}"`);
     }
     if (tag === 'img' && !attrs.some(x => x.startsWith('src='))) return '';
@@ -113,6 +116,7 @@ function langBlock(x) {
   if (!x || typeof x !== 'object') return null;
   const html = x.markdown != null && x.html == null ? markdown(str(x.markdown, 400000)) : str(x.html, 600000);
   const b = {title: str(x.title, 200), desc: str(x.desc != null ? x.desc : x.description, 320), alt: str(x.alt, 200), html: sanitize(html)};
+  const seo = str(x.seo, 200); if (seo) b.seo = seo; // title in Google / the browser tab, when it should differ from the heading
   return b.title || b.html ? b : null;
 }
 
@@ -132,7 +136,8 @@ const remove = slug => { if (validSlug(slug) && fs.existsSync(file(slug))) fs.un
 function applyContent(p, body) {
   if ('en' in body) p.en = langBlock(body.en);
   if ('ar' in body) p.ar = langBlock(body.ar);
-  if ('cover' in body) { const c = str(body.cover, 300); p.cover = !c || /^\/img\/blog\/[a-z0-9-]+\.(jpe?g|png|webp|gif)$/.test(c) ? c : p.cover || ''; }
+  if ('cover' in body) { const c = str(body.cover, 300); p.cover = !c || /^\/img\/(blog\/[a-z0-9-]+|site\/[A-Za-z0-9_][A-Za-z0-9._-]*)\.(jpe?g|png|webp|gif)$/.test(c) ? c : p.cover || ''; }
+  if ('hideCover' in body) { if (body.hideCover) p.hideCover = true; else delete p.hideCover; } // cover only on the cards, not on top of the article
   return p;
 }
 /* an in-memory copy of the post as it is in the editor right now; nothing is written */

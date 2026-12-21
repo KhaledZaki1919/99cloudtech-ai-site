@@ -150,7 +150,7 @@ if ($what === 'posts' && $slug !== '') {
   if ($action === '' && $M === 'DELETE') { ct_post_remove($slug); $rebuilt(); ct_seclog('post-deleted', $slug); out(200, ['deleted' => $slug]); }
   if ($action === 'publish' && $M === 'POST') {
     if (empty($p['en']['title']) || empty($p['en']['html'])) fail(400, 'the English title and text are required before publishing');
-    if (!in_array($slug, ct_generated(), true) && !ct_valid_slug($slug)) fail(400, 'slug: use lowercase English letters, numbers and dashes (it may also already be used by a site page)');
+    if (!in_array($slug, ct_generated(), true) && !in_array($slug, ct_originals(), true) && !ct_valid_slug($slug)) fail(400, 'slug: use lowercase English letters, numbers and dashes (it may also already be used by a site page)');
     $p['status'] = 'published'; $p['published'] = $p['published'] ?? ct_now(); $p['updated'] = ct_now(); ct_post_save($p);
     if (($e = $rebuilt()) !== true) fail(500, 'saved, but the site build failed — ' . $e);
     ct_seclog('post-published', $slug); out(200, $p);

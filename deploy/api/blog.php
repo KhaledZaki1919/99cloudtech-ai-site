@@ -48,9 +48,10 @@ function ct_valid_slug(string $s): bool {
 }
 
 /* ---------- HTML allow-list sanitizer (same lists as server/store.js) ---------- */
-const CT_TAGS = ['p' => [], 'h2' => ['id'], 'h3' => ['id'], 'h4' => ['id'], 'strong' => [], 'b' => [], 'em' => [], 'i' => [], 'u' => [], 's' => [], 'br' => [], 'hr' => [], 'ul' => [], 'ol' => [], 'li' => [],
-  'blockquote' => [], 'code' => [], 'pre' => [], 'a' => ['href', 'title'], 'img' => ['src', 'alt', 'width', 'height'], 'figure' => [], 'figcaption' => [],
-  'table' => [], 'thead' => [], 'tbody' => [], 'tr' => [], 'th' => ['colspan', 'rowspan'], 'td' => ['colspan', 'rowspan'], 'span' => ['dir', 'lang'], 'sub' => [], 'sup' => []];
+const CT_H = ['id', 'class', 'dir'], CT_D = ['dir']; // dir = ltr/rtl only; class only lv1..lv6 on headings
+const CT_TAGS = ['p' => CT_D, 'h2' => CT_H, 'h3' => CT_H, 'h4' => CT_H, 'h5' => CT_H, 'h6' => CT_H, 'strong' => CT_D, 'b' => CT_D, 'em' => CT_D, 'i' => CT_D, 'u' => [], 's' => [], 'br' => [], 'hr' => [], 'ul' => CT_D, 'ol' => CT_D, 'li' => CT_D,
+  'blockquote' => CT_D, 'code' => CT_D, 'pre' => [], 'a' => ['href', 'title', 'dir'], 'img' => ['src', 'alt', 'width', 'height'], 'figure' => [], 'figcaption' => CT_D,
+  'table' => CT_D, 'thead' => [], 'tbody' => [], 'tr' => [], 'th' => ['colspan', 'rowspan', 'dir'], 'td' => ['colspan', 'rowspan', 'dir'], 'span' => ['dir', 'lang'], 'sub' => [], 'sup' => []];
 const CT_VOID = ['br', 'hr', 'img'];
 function ct_esc_attr(string $v): string { return str_replace(['&', '"', '<', '>'], ['&amp;', '&quot;', '&lt;', '&gt;'], $v); }
 // only http(s), mailto, tel and site paths are kept as links / picture sources
@@ -79,6 +80,7 @@ function ct_sanitize($html): string {
       if ($name === 'href' || $name === 'src') { $v = ct_safe_url($v, $name === 'src'); if ($v === '') continue; }
       if (in_array($name, ['width', 'height', 'colspan', 'rowspan'], true) && !preg_match('/^\d{1,4}$/', $v)) continue;
       if ($name === 'dir' && !preg_match('/^(ltr|rtl)$/', $v)) continue;
+      if ($name === 'class' && !preg_match('/^lv[1-6]$/', $v)) continue;
       $attrs[] = $name . '="' . ct_esc_attr($v) . '"';
     }
     $j = implode(' ', $attrs);
@@ -132,16 +134,35 @@ function ct_lang_block($x): ?array {
   if (!is_array($x)) return null;
   $html = array_key_exists('markdown', $x) && $x['markdown'] !== null && !isset($x['html']) ? ct_markdown(ct_str($x['markdown'], 400000)) : ct_str($x['html'] ?? '', 600000);
   $b = ['title' => ct_str($x['title'] ?? '', 200), 'desc' => ct_str(array_key_exists('desc', $x) ? $x['desc'] : ($x['description'] ?? ''), 320), 'alt' => ct_str($x['alt'] ?? '', 200), 'html' => ct_sanitize($html)];
+  $seo = ct_str($x['seo'] ?? '', 200); if ($seo !== '') $b['seo'] = $seo; // title in Google / the browser tab, when it should differ from the heading
   return $b['title'] !== '' || $b['html'] !== '' ? $b : null;
 }
+function ct_posts_ready(): void { static $r = false; if (!$r) { $r = true; ct_posts(); } }
 function ct_post_file(string $slug): string { return ct_dir('posts') . '/' . $slug . '.json'; }
+/* The site's original articles come with the upload as ready posts (api/tpl/originals/*.json, made by blog-tpl.js).
+   Each one is copied into the posts folder once, and from then on it's a normal post: edit, unpublish, delete. */
+function ct_originals(): array { return ct_manifest()['originals'] ?? []; }
+function ct_import_originals(): void {
+  $mark = ct_dir() . '/originals.json';
+  $done = json_decode((string)@file_get_contents($mark), true); $done = is_array($done) ? $done : [];
+  $todo = array_diff(ct_originals(), $done); if (!$todo) return;
+  foreach ($todo as $slug) {
+    $seed = json_decode((string)@file_get_contents(__DIR__ . '/tpl/originals/' . $slug . '.json'), true);
+    if (!is_array($seed) || ($seed['slug'] ?? '') !== $slug) continue;
+    if (!is_file(ct_post_file($slug)) && !ct_jsonw(ct_post_file($slug), $seed)) continue;
+    $done[] = $slug;
+  }
+  ct_jsonw($mark, array_values(array_unique($done)));
+}
 function ct_posts(): array {
+  static $imported = false; if (!$imported) { $imported = true; ct_import_originals(); }
   $out = [];
   foreach (glob(ct_dir('posts') . '/*.json') ?: [] as $f) { $p = json_decode((string)@file_get_contents($f), true); if (is_array($p) && isset($p['slug'])) $out[] = $p; }
   usort($out, fn($a, $b) => strcmp((string)($b['updated'] ?? ''), (string)($a['updated'] ?? '')));
   return $out;
 }
 function ct_post(string $slug): ?array {
+  ct_posts_ready();
   if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) || !is_file(ct_post_file($slug))) return null;
   $p = json_decode((string)@file_get_contents(ct_post_file($slug)), true);
   return is_array($p) ? $p : null;
@@ -151,7 +172,8 @@ function ct_post_remove(string $slug): void { if (ct_post($slug)) @unlink(ct_pos
 function ct_apply(array $p, array $body): array {
   if (array_key_exists('en', $body)) $p['en'] = ct_lang_block($body['en']);
   if (array_key_exists('ar', $body)) $p['ar'] = ct_lang_block($body['ar']);
-  if (array_key_exists('cover', $body)) { $c = ct_str($body['cover'], 300); $p['cover'] = $c === '' || preg_match('~^/img/blog/[a-z0-9-]+\.(jpe?g|png|webp|gif)$~', $c) ? $c : ($p['cover'] ?? ''); }
+  if (array_key_exists('cover', $body)) { $c = ct_str($body['cover'], 300); $p['cover'] = $c === '' || preg_match('~^/img/(blog/[a-z0-9-]+|site/[A-Za-z0-9_][A-Za-z0-9._-]*)\.(jpe?g|png|webp|gif)$~', $c) ? $c : ($p['cover'] ?? ''); }
+  if (array_key_exists('hideCover', $body)) { if ($body['hideCover']) $p['hideCover'] = true; else unset($p['hideCover']); } // cover only on the cards, not on top of the article
   return $p;
 }
 // create (existing = null) or update a post; ['post' => ...] or ['error' => ...]
@@ -182,7 +204,7 @@ function ct_draft_copy(?array $existing, array $body): array {
 function ct_summary(array $p): array {
   $pub = ($p['status'] ?? '') === 'published';
   return ['slug' => $p['slug'], 'status' => $p['status'] ?? 'draft', 'source' => $p['source'] ?? '', 'title' => $p['en']['title'] ?? null, 'title_ar' => $p['ar']['title'] ?? null,
-    'cover' => $p['cover'] ?? '', 'created' => $p['created'] ?? null, 'updated' => $p['updated'] ?? null, 'published' => $p['published'] ?? null,
+    'cover' => $p['cover'] ?? '', 'original' => in_array($p['slug'], ct_originals(), true), 'created' => $p['created'] ?? null, 'updated' => $p['updated'] ?? null, 'published' => $p['published'] ?? null,
     'url' => $pub ? "/{$p['slug']}/" : null, 'url_ar' => $pub && !empty($p['ar']) ? "/ar/{$p['slug']}/" : null];
 }
 
@@ -264,7 +286,7 @@ function ct_levels(string $h): string {
 // posts.js localize() + media(): links to 99cloudtech.com become links inside the site, pictures get the right path
 function ct_body(string $html, string $lang, int $depth, array $ar, array $pages): string {
   $M = ct_manifest(); $R = str_repeat('../', $depth);
-  $html = preg_replace('~(src|href)="/img/blog/~', '$1="' . $R . 'img/blog/', $html) ?? $html;
+  $html = preg_replace('~(src|href)="/img/(blog|site)/~', '$1="' . $R . 'img/$2/', $html) ?? $html;
   $html = preg_replace_callback('~href="https?://(?:www\.)?99cloudtech\.com/([a-z0-9-]*)/?(#[^"]*)?"~', function ($m) use ($lang, $depth, $ar, $pages, $M) {
     $t = $M['alias'][$m[1]] ?? $m[1]; $h = $m[2] ?? '';
     if ($t === '') return 'href="' . ct_link('', $lang, $depth, $ar) . $h . '"';
@@ -279,7 +301,7 @@ function ct_images(string $html, string $rel): string {
   $main = strpos($html, '<main'); $firstEnd = $main === false ? -1 : (int)strpos($html, '</section>', $main);
   $prose = strpos($html, '<div class="prose">');
   $hasPriority = str_contains($html, 'fetchpriority='); $first = true;
-  return preg_replace_callback('~<img\b[^>]*>~', function ($m) use (&$first, $root, $pageDir, $main, $firstEnd, $prose, $hasPriority) {
+  return preg_replace_callback('~<img\b[^>]*>~', function ($m) use (&$first, $root, $pageDir, $main, $firstEnd, $prose, $hasPriority, $html) {
     $tag = $m[0][0]; $at = $m[0][1];
     if (!preg_match('/\ssrc="([^"]+)"/', $tag, $s) || preg_match('~^(https?:|data:|//)~', $s[1])) return $tag;
     $src = $s[1]; $file = str_starts_with($src, '/') ? $root . $src : $pageDir . '/' . $src;
@@ -288,7 +310,7 @@ function ct_images(string $html, string $rel): string {
     if ($webp !== $file && is_file($webp)) $t = str_replace($src, preg_replace('/\.(jpe?g|png)$/i', '.webp', $src), $t);
     if (!preg_match('/\swidth=/', $t) && !preg_match('/\sheight=/', $t) && is_file($file) && ($sz = @getimagesize($file))) $t = preg_replace('/^<img/', '<img width="' . $sz[0] . '" height="' . $sz[1] . '" data-wh', $t);
     if ($main === false || $at < $main) return $t;
-    if ($first && !$hasPriority && $prose !== false && $at > $prose && $at - $prose < 400) { $first = false; return preg_replace('/^<img/', '<img fetchpriority="high"', preg_replace('/\sloading="lazy"/', '', $t)); }
+    if ($first && !$hasPriority && $prose !== false && $at > $prose && mb_strlen(substr($html, $prose, $at - $prose)) < 400) { $first = false; return preg_replace('/^<img/', '<img fetchpriority="high"', preg_replace('/\sloading="lazy"/', '', $t)); }
     $first = false;
     if ($at > $firstEnd && !preg_match('/\s(loading|fetchpriority)=/', $t)) $t = preg_replace('/^<img/', '<img loading="lazy" decoding="async"', $t);
     return $t;
@@ -318,13 +340,15 @@ function ct_card_list(array $published): array {
 // the page of one post, as build.js would write it. $lang 'ar' with no Arabic version = preview only.
 function ct_render_post(array $p, string $lang, array $list, array $ar, array $pages): string {
   $hasAr = ct_has_ar($p); $cover = !empty($p['cover']) ? 1 : 0;
-  $tpl = $lang === 'ar' ? ct_tpl("post-ar-c$cover.html") : ct_tpl("post-en-c$cover-a" . ($hasAr ? 1 : 0) . '.html');
+  $name = $lang === 'ar' ? "post-ar-c$cover.html" : "post-en-c$cover-a" . ($hasAr ? 1 : 0) . '.html';
+  $tpl = str_replace('{{TOPIMG}}', $cover && empty($p['hideCover']) ? (ct_manifest()['topimg'][$name] ?? '') : '', ct_tpl($name));
   $depth = $lang === 'ar' ? 2 : 1;
   $en = $p['en']; $a = $hasAr ? $p['ar'] : $en;
   $title = (string)$en['title'];
   $crumb = mb_strlen($title) > 48 ? mb_substr($title, 0, 46) . '…' : $title;
   $text = fn($s) => trim(html_entity_decode(strip_tags($s), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-  $v = ['TITLE' => $title, 'TITLE110' => mb_substr($text(ct_h($title)), 0, 110), 'CRUMB' => $crumb, 'ARTITLE' => (string)$a['title'], 'ARTITLE110' => mb_substr($text(ct_h((string)$a['title'])), 0, 110),
+  $v = ['MTITLE' => (string)($en['seo'] ?? '') !== '' ? (string)$en['seo'] : $title . ' | 99CloudTech', 'ARMTITLE' => (string)($a['seo'] ?? '') !== '' ? (string)$a['seo'] : $a['title'] . ' | 99CloudTech',
+    'TITLE' => $title, 'TITLE110' => mb_substr($text(ct_h($title)), 0, 110), 'CRUMB' => $crumb, 'ARTITLE' => (string)$a['title'], 'ARTITLE110' => mb_substr($text(ct_h((string)$a['title'])), 0, 110),
     'DESC' => (string)($en['desc'] ?? ''), 'ARDESC' => (string)($a['desc'] ?? ''), 'ALT' => (string)($en['alt'] ?? ''), 'ARALT' => (string)($a['alt'] ?? ''),
     'PUB' => (string)($p['published'] ?? ''), 'UPD' => (string)($p['updated'] ?? '')];
   $map = ['{{SLUG}}' => $p['slug'], '{{COVER}}' => ltrim((string)($p['cover'] ?? ''), '/'),
@@ -345,7 +369,7 @@ function ct_write(string $rel, string $s): void {
   @chmod($f, 0644);
 }
 function ct_drop(string $slug): void {
-  if (!in_array($slug, ct_generated(), true)) return;
+  if (!in_array($slug, ct_generated(), true) && !in_array($slug, ct_originals(), true)) return;
   foreach ([$slug, 'ar/' . $slug] as $d) { $f = ct_root() . "/$d/index.html"; if (is_file($f)) @unlink($f); @rmdir(ct_root() . "/$d"); }
 }
 // md of a page for llms-full.txt (geo.js markdown())
@@ -379,7 +403,7 @@ function ct_rebuild(): array {
     $pages = array_merge($M['pages'], $slugs);
     $list = ct_card_list($pub);
     /* posts that are no longer published lose their pages; a post without Arabic loses its /ar/ page */
-    $gen = ct_generated();
+    $gen = array_values(array_unique(array_merge(ct_generated(), ct_originals()))); // pages this blog may write: its own + the original articles
     foreach ($gen as $s) if (!in_array($s, $slugs, true)) ct_drop($s);
     $written = [];
     foreach ($pub as $p) {
@@ -394,11 +418,11 @@ function ct_rebuild(): array {
     $changed = [];
     foreach ($M['regions'] as $r) {
       $f = ct_root() . '/' . $r['file']; $html = @file_get_contents($f); if ($html === false) continue;
-      $next = ct_set_cards($html, ct_cards($list, $r['kind'], $r['slug'], $r['lang'], (int)$r['depth']));
+      $next = ct_set_cards($html, ct_images(ct_cards($list, $r['kind'], $r['slug'], $r['lang'], (int)$r['depth']), $r['file']));
       if ($next !== $html) { ct_write($r['file'], $next); $changed[] = $site . '/' . preg_replace('~index\.html$~', '', $r['file']); }
     }
     /* sitemap: the built one + the posts (each language's posts before the original articles, as build.js orders them) */
-    $xml = ct_tpl('sitemap.xml.base'); $today = gmdate('Y-m-d'); $first = $M['legacy'][0]['slug'] ?? '';
+    $xml = ct_tpl('sitemap.xml.base');
     // pages with article lists changed when the newest post did
     $newest = ''; foreach ($pub as $p) $newest = max($newest, substr((string)($p['updated'] ?? ''), 0, 10));
     if ($newest !== '') foreach ($M['regions'] as $r) {
@@ -414,10 +438,9 @@ function ct_rebuild(): array {
         $add[$l] .= "  <url>\n    <loc>$site/" . ($l === 'ar' ? 'ar/' : '') . "{$p['slug']}/</loc>\n    <lastmod>$day</lastmod>\n    <priority>0.6</priority>$alt\n  </url>\n";
       }
     }
-    foreach (['en' => '', 'ar' => 'ar/'] as $l => $pre) {
-      if ($add[$l] === '') continue;
-      $at = $first !== '' ? strpos($xml, "  <url>\n    <loc>$site/$pre$first/</loc>") : false;
-      $xml = $at === false ? str_replace('</urlset>', $add[$l] . '</urlset>', $xml) : substr($xml, 0, $at) . $add[$l] . substr($xml, $at);
+    foreach (['en', 'ar'] as $l) {
+      $at = "  <!--posts:$l-->\n";
+      $xml = str_contains($xml, $at) ? str_replace($at, $add[$l], $xml) : str_replace('</urlset>', $add[$l] . '</urlset>', $xml);
     }
     ct_write('sitemap.xml', $xml);
     /* llms.txt: the posts go on top of the guides list */
@@ -431,10 +454,13 @@ function ct_rebuild(): array {
     $chunks[0] = rtrim($guides($chunks[0] . "\n"), "\n");
     $enFiles = []; foreach ($M['regions'] as $r) if ($r['lang'] === 'en') $enFiles[$site . '/' . ($r['slug'] !== '' ? $r['slug'] . '/' : '')] = $r['file'];
     $out = [$chunks[0]]; $posts = [];
-    foreach ($pub as $p) if (in_array($p['slug'], $written, true)) $posts[] = "# {$p['slug']}\n\nURL: $site/{$p['slug']}/\n\n" . ct_page_md((string)@file_get_contents(ct_root() . "/{$p['slug']}/index.html"));
+    foreach ($pub as $p) if (in_array($p['slug'], $written, true)) {
+      $seo = (string)($p['en']['seo'] ?? '');
+      $posts[] = '# ' . ($seo !== '' ? preg_replace('/\s*\|\s*99CloudTech$/', '', $seo) : $p['slug']) . "\n\nURL: $site/{$p['slug']}/\n" . ($seo !== '' ? "\n> " . ($p['en']['desc'] ?? '') . "\n" : '') . "\n" . ct_page_md((string)@file_get_contents(ct_root() . "/{$p['slug']}/index.html"));
+    }
     foreach (array_slice($chunks, 1) as $c) {
+      if ($c === '{{POSTS}}') { array_push($out, ...$posts); $posts = []; continue; }
       if (preg_match('~^(# [^\n]*\n\nURL: (\S+)\n(?:\n> [^\n]*\n)?\n)~', $c, $m)) {
-        if ($posts && $m[2] === "$site/$first/") { array_push($out, ...$posts); $posts = []; }
         if (isset($enFiles[$m[2]]) && ($html = @file_get_contents(ct_root() . '/' . $enFiles[$m[2]])) !== false) $c = $m[1] . ct_page_md($html);
       }
       $out[] = $c;

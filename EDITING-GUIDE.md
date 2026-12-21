@@ -60,6 +60,10 @@ The same dashboard runs on your computer with `node server/index.js` (Node versi
 - The domain's blog code is `deploy/api/blog.php`. It fills in templates that `deploy/blog-tpl.js` makes from this build,
   so a post looks exactly like the build would make it. Change the post or card look here, then run `make-domain.js` again.
 - After uploading a new build, open the domain's /admin once: it puts the dashboard's posts back into the home and blog pages.
+- The five original articles (`content/post-*.html`) go to the domain as ready posts and are copied into its posts folder once.
+  After that they are edited in the domain's /admin, so a change to `content/` no longer reaches the domain: make it there.
+  A new original article in `posts.js` also needs its date in `DATES` in `deploy/blog-tpl.js`.
+- The editor in the dashboard is HugeRTE (MIT), kept in `server/admin/hugerte/` (only the parts in use, plus `langs/ar.js`, our Arabic).
 - Never delete `99cloudtech-data`, `img/blog` or the post folders on the domain: that is where the posts live.
 
 ## Things worth knowing
