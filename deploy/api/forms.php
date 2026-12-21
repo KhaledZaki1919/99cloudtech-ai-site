@@ -1,66 +1,40 @@
 <?php
 /* 99CloudTech: the site's contact / quote forms on PHP hosting (cPanel), where the Node server does not run.
    Same rules as server/index.js + server/leads.js: same-site only, rate limits, reCAPTCHA checked with Google,
-   honeypot + timing + repeat checks. A real message is e-mailed to MAIL_TO and kept as a JSON file in a
-   private folder (outside public_html when the host allows it). Settings: api/config.php. */
+   honeypot + timing + repeat checks. A real message is e-mailed to mail_to and kept as a JSON file in the
+   private folder (see api/lib.php), where /admin → Messages shows it. Settings: /admin → Settings
+   (defaults in api/config.php). */
 declare(strict_types=1);
+require __DIR__ . '/lib.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 
 function reply(int $code, array $body): void { http_response_code($code); echo json_encode($body); exit; }
 
-$cfg = is_file(__DIR__ . '/config.php') ? (require __DIR__ . '/config.php') : [];
+$cfg = ct_settings();
 $SECRET  = (string)($cfg['recaptcha_secret'] ?? '');
 $MAIL_TO = (string)($cfg['mail_to'] ?? 'support@99cloudtech.com');
-$HOST    = preg_replace('/:\d+$/', '', strtolower((string)($_SERVER['HTTP_HOST'] ?? '')));
+$HOST    = ct_host();
 $FROM    = (string)($cfg['mail_from'] ?? ('no-reply@' . preg_replace('/^www\./', '', $HOST)));
 
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') reply(405, ['error' => 'POST only']);
 
 /* same site only: the browser says where the form was sent from */
-$src = (string)($_SERVER['HTTP_ORIGIN'] ?? ($_SERVER['HTTP_REFERER'] ?? ''));
-$srcHost = strtolower((string)parse_url($src, PHP_URL_HOST));
-if ($srcHost === '' || $srcHost !== $HOST) reply(403, ['error' => 'forbidden']);
+if (!ct_same_site()) { ct_seclog('form-forbidden', 'form sent from another site'); reply(403, ['error' => 'forbidden']); }
 
-/* private folder for messages and rate-limit counters */
-$dir = dirname((string)($_SERVER['DOCUMENT_ROOT'] ?? __DIR__)) . '/99cloudtech-leads';
-if (!is_dir($dir) && !@mkdir($dir, 0700, true)) $dir = __DIR__ . '/_data';
-if (!is_dir($dir)) @mkdir($dir, 0700, true);
-if (!is_file($dir . '/.htaccess')) @file_put_contents($dir . '/.htaccess', "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
-
-$ip = (string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ($_SERVER['REMOTE_ADDR'] ?? ''));
-if (!filter_var($ip, FILTER_VALIDATE_IP)) $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '0.0.0.0');
+$dir = ct_dir('leads');
+$ip = ct_ip();
 
 /* rate limits: 5 messages per 10 minutes per address, 200 a day in all */
-function limited(string $dir, string $key, int $max, int $window): bool {
-  $f = $dir . '/rate-' . substr(hash('sha256', $key), 0, 24) . '.json';
-  $fh = @fopen($f, 'c+'); if (!$fh) return false;
-  flock($fh, LOCK_EX);
-  $now = time(); $hits = json_decode((string)stream_get_contents($fh), true) ?: [];
-  $hits = array_values(array_filter($hits, fn($t) => $now - (int)$t < $window));
-  $over = count($hits) >= $max;
-  if (!$over) $hits[] = $now;
-  ftruncate($fh, 0); rewind($fh); fwrite($fh, json_encode($hits)); flock($fh, LOCK_UN); fclose($fh);
-  return $over;
-}
-if (limited($dir, 'ip:' . $ip, 5, 600)) reply(429, ['error' => 'too many messages, try again later']);
-if (limited($dir, 'all', 200, 86400)) reply(429, ['error' => 'too many messages today, please call or e-mail us']);
+if (ct_limited('form-ip:' . $ip, 5, 600)) reply(429, ['error' => 'too many messages, try again later']);
+if (ct_limited('form-all', 200, 86400)) reply(429, ['error' => 'too many messages today, please call or e-mail us']);
 
 /* reCAPTCHA ("I'm not a robot") */
 $token = (string)($_POST['g-recaptcha-response'] ?? '');
 if ($SECRET !== '') {
   if ($token === '' || strlen($token) > 4000) reply(400, ['error' => 'please confirm you are not a robot']);
-  $body = http_build_query(['secret' => $SECRET, 'response' => $token, 'remoteip' => $ip]);
-  $res = false;
-  if (function_exists('curl_init')) {
-    $c = curl_init('https://www.google.com/recaptcha/api/siteverify');
-    curl_setopt_array($c, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8]);
-    $res = curl_exec($c); curl_close($c);
-  } else {
-    $res = @file_get_contents('https://www.google.com/recaptcha/api/siteverify', false, stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: application/x-www-form-urlencoded\r\n", 'content' => $body, 'timeout' => 8]]));
-  }
-  $r = $res ? json_decode((string)$res, true) : null;
+  $r = ct_recaptcha($SECRET, $token);
   if (!is_array($r) || empty($r['success'])) reply(400, ['error' => 'please confirm you are not a robot']);
 }
 
@@ -80,7 +54,7 @@ $email = $pick('/mail/i'); $phone = $pick('/phone/i');
 $emailOk = (bool)preg_match('/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/', $email);
 if (!$emailOk && strlen(preg_replace('/\D/', '', $phone)) < 8) reply(200, ['ok' => true]); // nobody to answer
 $fp = sha1(strtolower(http_build_query($fields)));
-if (limited($dir, 'dup:' . $fp, 1, 86400)) reply(200, ['ok' => true]);             // the same message again
+if (ct_limited('form-dup:' . $fp, 1, 86400)) reply(200, ['ok' => true]);             // the same message again
 $all = implode("\n", $fields);
 $spam = '';
 if (preg_match_all('~https?://|www\.|\[url|<a\s~i', $all) >= 2) $spam = 'links';

@@ -159,7 +159,15 @@ const theme = () => document.documentElement.dataset.theme === 'dark' ? 'dark' :
 window.__capReady = () => caps.forEach(el => { if (!capId.has(el)) capId.set(el, grecaptcha.render(el, {sitekey: el.dataset.sitekey, theme: theme(), callback: () => { const e = $('#' + el.id + '-err'); if (e) e.textContent = ''; el.parentNode.classList.remove('bad'); }})); });
 if (caps.length) {
   let asked = false;
-  const load = () => { if (asked) return; asked = true; const s = document.createElement('script'); s.src = 'https://www.google.com/recaptcha/api.js?onload=__capReady&render=explicit&hl=' + (AR ? 'ar' : 'en'); s.async = true; document.head.append(s); };
+  const google = () => { const s = document.createElement('script'); s.src = 'https://www.google.com/recaptcha/api.js?onload=__capReady&render=explicit&hl=' + (AR ? 'ar' : 'en'); s.async = true; document.head.append(s); };
+  // On the live server the Site key comes from /admin (api/settings.php), so a new key works without a rebuild.
+  // Anywhere that file doesn't exist (local preview, GitHub Pages) the key written in the page is used.
+  const load = () => {
+    if (asked) return; asked = true;
+    fetch('/api/settings.php', {cache: 'no-store', credentials: 'omit'}).then(r => r.ok ? r.json() : null)
+      .then(j => { const k = j && j.recaptchaSiteKey; if (/^[\w-]{30,60}$/.test(k || '')) caps.forEach(el => { el.dataset.sitekey = k; }); })
+      .catch(() => {}).finally(google);
+  };
   const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); load(); } }, {rootMargin: '600px'});
   caps.forEach(el => { io.observe(el); el.closest('form').addEventListener('focusin', load, {once: true}); });
 }
