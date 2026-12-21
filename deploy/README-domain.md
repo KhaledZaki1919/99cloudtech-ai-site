@@ -84,6 +84,11 @@ node deploy/make-domain.js
   - `my.99cloudtech.com` (WHMCS والدفع) و `sbc`
 - **بيتفك ملف الـ zip جوه `public_html`.** الملفات اللي بتتبدّل مع WordPress: `.htaccess` و `robots.txt` و `sitemap.xml` و `llms.txt`.
 
+**السكريبت:** `deploy/go-live.sh` بيعمل الخطة دي كلها (`sudo bash go-live.sh` فحص بس، و `go` للتنفيذ، و `rollback` للرجوع).
+  - بيتأكد إن الـ zip هو اللي اتجرّب (sha256)، وبينقل ملفات WordPress بالاسم بس، ومش بيبدّل أي حاجة مش من WordPress.
+  - بعد التبديل بيجرّب 29 عنوان والبرامج التانية، ولو أي حاجة فشلت بيرجّع WordPress لوحده.
+  - اتجرّب بالكامل على Apache بنفس إعدادات السيرفر (نسخة خاصة) قبل ما يتسلّم.
+
 **بعد الرفع:**
 - **الرجوع:** ترجّع ملفات WordPress من `wp-old-2026-12-21` لمكانها، في دقيقة تقريباً.
 

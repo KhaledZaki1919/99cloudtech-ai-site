@@ -2,7 +2,8 @@
 # index.html is only sent through index.php, which adds the security headers.
 Options -Indexes
 DirectoryIndex index.php
-<FilesMatch "^(?!(index\.php|api\.php|admin\.css|admin\.js)$)">
+# (a list of allowed names would also refuse /admin/ itself and /admin/api/..., which Apache checks before the rewrite)
+<FilesMatch "\.(html?|json|log|txt|md|bak|ini)$">
   <IfModule mod_authz_core.c>
     Require all denied
   </IfModule>
