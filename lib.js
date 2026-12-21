@@ -32,6 +32,20 @@ const cfgBtn = (slug, cls, name, group) => `<a class="btn ${cls}" href="${storeU
    The dashboard (Settings → reCAPTCHA) can replace it: it saves recaptchaSiteKey in data/config.json and rebuilds. */
 // Reads the key saved from the dashboard first; if there isn't one, uses the default key at the end of this line.
 const RECAPTCHA_KEY = (() => { try { const k = JSON.parse(require('fs').readFileSync(require('path').join(process.env.DATA_DIR || require('path').join(__dirname, 'data'), 'config.json'), 'utf8')).recaptchaSiteKey; if (/^[\w-]{30,60}$/.test(k || '')) return k; } catch (e) {} return '6LfHgUwuAAAAAGjTdH1D-Uvh24TunX2o0TjR40o9'; })();
+
+/* Tracking, carried over from the old WordPress site (Dec 2026) so the stats don't break:
+   - Google Tag Manager container. Google Analytics 4 (G-VRMJVC591G) and anything else marketing
+     added lives inside this container, so new tags are added at tagmanager.google.com, not here.
+   - HubSpot tracking code (portal 139560436, EU data center), was the "leadin" plugin.
+   Set either one to '' to switch it off. They only run on 99cloudtech.com itself, so local
+   previews, the tunnel and GitHub Pages don't pollute the numbers. */
+const GTM_ID = 'GTM-N6Q8HPQ';
+const HUBSPOT_ID = '139560436';
+// The snippet that goes in <head>. HubSpot waits for the page to finish loading so it doesn't slow it down.
+const TRACKING = (GTM_ID || HUBSPOT_ID) ? `<script>(function(){try{if(!/(^|\\.)99cloudtech\\.com$/.test(location.hostname)&&!localStorage.getItem('track'))return}catch(e){return}
+${GTM_ID ? `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f)})(window,document,'script','dataLayer','${GTM_ID}');` : ''}
+${HUBSPOT_ID ? `addEventListener('load',function(){var j=document.createElement('script');j.id='hs-script-loader';j.async=j.defer=true;j.src='https://js-eu1.hs-scripts.com/${HUBSPOT_ID}.js';document.body.appendChild(j)});` : ''}
+})()</script>` : '';
 // Support ticket and client login links (top menu + footer).
 const TICKET = 'https://my.99cloudtech.com/submitticket.php?step=2&deptid=2';
 const LOGIN = 'https://my.99cloudtech.com/index.php?rp=/login';
@@ -246,6 +260,7 @@ ${(f => `<link rel="preload" as="style" href="${f}">
 ${page.loader ? `<script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('js','loading')</script>` : `<script>document.documentElement.classList.add('js')</script>`}
 ${page.jsonld ? `<script type="application/ld+json">${JSON.stringify(page.jsonld).replace(/</g, '\\u003c')}</script>` : ''}${!page.slug ? `
 <script type="application/ld+json">${JSON.stringify({'@context': 'https://schema.org', '@type': 'WebSite', name: '99CloudTech', url: SITE + '/' + (c.ar ? 'ar/' : ''), inLanguage: c.lang}).replace(/</g, '\\u003c')}</script>` : ''}
+${TRACKING}
 </head>`;
 }
 
