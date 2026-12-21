@@ -41,9 +41,10 @@ const RECAPTCHA_KEY = (() => { try { const k = JSON.parse(require('fs').readFile
    previews, the tunnel and GitHub Pages don't pollute the numbers. */
 const GTM_ID = 'GTM-N6Q8HPQ';
 const HUBSPOT_ID = '139560436';
-// The snippet that goes in <head>. HubSpot waits for the page to finish loading so it doesn't slow it down.
+// The snippet that goes in <head> of every page: the GTM container (with the gtag() helper and gtag('js'), as in
+// Google's own snippet; the container is loaded once). HubSpot waits for the page to finish loading so it doesn't slow it down.
 const TRACKING = (GTM_ID || HUBSPOT_ID) ? `<script>(function(){try{if(!/(^|\\.)99cloudtech\\.com$/.test(location.hostname)&&!localStorage.getItem('track'))return}catch(e){return}
-${GTM_ID ? `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f)})(window,document,'script','dataLayer','${GTM_ID}');` : ''}
+${GTM_ID ? `window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f)})(window,document,'script','dataLayer','${GTM_ID}');` : ''}
 ${HUBSPOT_ID ? `addEventListener('load',function(){var j=document.createElement('script');j.id='hs-script-loader';j.async=j.defer=true;j.src='https://js-eu1.hs-scripts.com/${HUBSPOT_ID}.js';document.body.appendChild(j)});` : ''}
 })()</script>` : '';
 // Support ticket and client login links (top menu + footer).
