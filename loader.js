@@ -17,7 +17,9 @@
     L.addEventListener('click', finish);
     addEventListener('keydown', e => { if (e.key === 'Escape' || e.key === 'Enter') finish(); });
     const fontReady = Promise.race([document.fonts.load('190px "Great Vibes"'), new Promise(r => setTimeout(r, 1800))]);
-    fontReady.then(() => {
+    // wait for the frame after the font arrives: the browser lays the page out on its own then, so the measuring below
+    // reads ready numbers instead of forcing a layout (PageSpeed: forced reflow)
+    fontReady.then(() => new Promise(r => requestAnimationFrame(() => setTimeout(r)))).then(() => {
       const svg = document.getElementById('ldSvg'), m = document.getElementById('ldMeasure'), NS = 'http://www.w3.org/2000/svg';
       const txt = m.textContent, chars = [];
       // read every letter's place first, then add the letters: reading after each one makes the browser lay out again
