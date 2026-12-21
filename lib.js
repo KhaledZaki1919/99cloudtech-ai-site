@@ -40,7 +40,9 @@ const RECAPTCHA_KEY = (() => { try { const k = JSON.parse(require('fs').readFile
    Set either one to '' to switch it off. They only run on 99cloudtech.com itself, so local
    previews, the tunnel and GitHub Pages don't pollute the numbers. */
 const GTM_ID = 'GTM-N6Q8HPQ';
-const HUBSPOT_ID = '139560436';
+// HubSpot is off: portal 139560436 answers 410 Gone (the account is closed), which only left an error in the console.
+// With a new working portal, put its number here (EU data center, js-eu1).
+const HUBSPOT_ID = '';
 // The GTM container also has a Facebook Pixel tag (Custom HTML, pixel 171397332131996) that nobody asked for here; it
 // costs about 230 KB and most of the page's blocking time. Facebook's code does nothing when fbq already exists, so an
 // empty fbq set before the container stops it, without changing the container. To let it run again: false

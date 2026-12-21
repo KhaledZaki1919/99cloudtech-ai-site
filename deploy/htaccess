@@ -71,9 +71,12 @@ Header unset X-Powered-By
 <FilesMatch "\.(html|xml|txt)$|^sw\.js$">
   Header set Cache-Control "no-cache"
 </FilesMatch>
-# styles, scripts, fonts and images: kept for a week (style and script links carry ?v=<hash>, so a change shows at once)
+# styles, scripts, fonts and images: the site's own are kept for a year (style and script links carry ?v=<hash>, so a
+# change shows at once; pictures uploaded from /admin get a new name each time; a site picture that changes must get a
+# new file name). The other apps keep their week: their files have no version in the address.
 <FilesMatch "\.(css|js|woff2?|ttf|png|jpe?g|webp|avif|gif|svg|ico)$">
   Header set Cache-Control "public, max-age=604800, stale-while-revalidate=86400"
+  Header set Cache-Control "public, max-age=31536000" env=!OTHER_APP
 </FilesMatch>
 <FilesMatch "^sw\.js$">
   Header set Cache-Control "no-cache"
@@ -93,12 +96,27 @@ ExpiresByType text/css "access plus 7 days"
 ExpiresByType text/javascript "access plus 7 days"
 ExpiresByType application/javascript "access plus 7 days"
 ExpiresByType font/woff2 "access plus 7 days"
+ExpiresByType font/woff "access plus 7 days"
 ExpiresByType image/png "access plus 7 days"
 ExpiresByType image/jpeg "access plus 7 days"
 ExpiresByType image/webp "access plus 7 days"
 ExpiresByType image/avif "access plus 7 days"
 ExpiresByType image/svg+xml "access plus 7 days"
 ExpiresByType image/x-icon "access plus 7 days"
+# the site's own files (not the other apps, see OTHER_APP above): a year
+<If "%{REQUEST_URI} !~ m#^/(roundcube|squirrelmail|phpmyadmin|promotions|cdn|iso|stats|icon|admin)(/|$)#">
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType text/javascript "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType font/woff "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/avif "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType image/x-icon "access plus 1 year"
+</If>
 <FilesMatch "^sw\.js$">
   ExpiresActive Off
 </FilesMatch>
