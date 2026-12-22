@@ -67,6 +67,9 @@ The same dashboard runs on your computer with `node server/index.js` (Node versi
   forms listed in `deploy/contact.js` (e.g. `+20 (109) 733-9949`, `tel:+201097339949`, `wa.me/201097339949`);
   `node deploy/make-domain.js` stops if one is written another way. To change one in the code, change it everywhere, then in contact.js.
 - The domain's dashboard has users (admin, editor); the local Node dashboard still has one password.
+- Sitemap: /sitemap.xml is the file for Google (made by build.js, posts added by api/blog.php). /sitemap/ is a
+  readable table of it for people (static/sitemap/index.html reads the XML in the browser; browsers no longer support
+  XSLT styling of the XML itself). The old /site-map/ address redirects there.
 - Browsers keep the site's pictures, fonts, scripts and styles for a year (deploy/htaccess). Scripts and styles carry
   ?v=<hash> so changes show at once, but a picture that changes must get a new file name, or visitors keep the old one.
 - Dashboard dark mode: `server/admin/theme.js` (picks it before the page draws) and the `:root[data-theme=dark]` colours in admin.css;

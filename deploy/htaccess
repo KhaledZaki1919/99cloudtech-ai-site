@@ -33,7 +33,9 @@ RewriteRule ^(services|professional-services)/?$ /data-center-services/ [R=301,L
 RewriteRule ^email/?$ /how-to-set-up-secure-besiness-email-cloud-hosting/ [R=301,L]
 RewriteRule ^domains/?$ https://my.99cloudtech.com/cart.php?a=add&domain=register [R=301,L]
 RewriteRule ^(the-ultimate-guide-to-automated-cloud-backups-99|zero-downtime-website-migration)/?$ /blog/ [R=301,L]
-RewriteRule ^(site-map|fastspring-test)/?$ / [R=301,L]
+# the old WordPress page /site-map/ now has a readable sitemap to go to
+RewriteRule ^site-map/?$ /sitemap/ [R=301,L]
+RewriteRule ^fastspring-test/?$ / [R=301,L]
 # the old WordPress sitemaps (Yoast: page-, post-, category-, post_tag-, author-sitemap.xml and numbered ones; WordPress: wp-sitemap*.xml)
 RewriteRule ^(sitemap_index\.xml|wp-sitemap[a-z0-9_-]*\.xml|[a-z0-9_]+-sitemap[0-9]*\.xml)$ /sitemap.xml [R=301,L]
 RewriteRule ^(feed|comments/feed)/?$ /blog/ [R=301,L]

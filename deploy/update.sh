@@ -41,7 +41,7 @@ site_tests() {
         if [ "$c" != "$2" ] || { [ -n "${3:-}" ] && ! grep -q -- "$3" "$tmp"; }; then say "  FAIL $1: $c (should be $2${3:+ with \"$3\"})"; fails=$((fails+1)); else say "  ok   $1 $c"; fi; }
   t / 200 'gtag(.js.,new Date())';   t /ar/ 200 'dir="rtl"';   t /blog/ 200 'cloud-hosting-for-enterprises'
   t /ar/blog/ 200;  t /contact-us/ 200 'api/forms';  t /cloud-hosting/ 200;  t /what-is-a-dedicated-server/ 200 '<h1'
-  t /ar/what-is-a-dedicated-server/ 200;  t /sitemap.xml 200 '<urlset';  t /category-sitemap.xml 301;  t /robots.txt 200 'Sitemap';  t /llms.txt 200
+  t /ar/what-is-a-dedicated-server/ 200;  t /sitemap.xml 200 '<urlset';  t /category-sitemap.xml 301;  t /sitemap/ 200 'sitemap.xml';  t /site-map/ 301;  t /robots.txt 200 'Sitemap';  t /llms.txt 200
   t /favicon.ico 200;  t /nope-404/ 404 '<html';  t /home/ 301;  t /wp-admin/ 410
   t /admin/ 200 'admin.js';  t /admin/i18n.js 200;  t /admin/hugerte/hugerte.min.js 200;  t /admin/index.html 403;  t /admin/api/posts 401
   t /api/settings.php 200 'recaptchaSiteKey';  t /api/forms 405;  t /api/v1/openapi.json 200 'openapi';  t /api/v1/posts 401

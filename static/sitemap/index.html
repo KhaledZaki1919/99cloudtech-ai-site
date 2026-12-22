@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<!-- /sitemap/: a readable view of /sitemap.xml (every page with the date it last changed), for people.
+     Search engines read /sitemap.xml itself. The table is built from that file each time, so posts published from
+     the dashboard show up here too. (Browsers dropped XSLT, the old way to style the XML file itself.) -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, follow">
+<title>Sitemap · 99cloudtech</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{--bg:#F6F9FF;--card:#fff;--ink:#0E1A3A;--ink-2:#46557A;--line:#D6E0F0;--blue:#1A6BDE;--blue-ink:#155BC0;--chip:#EAF2FF;--chip-ar:#FFF5DC;--chip-ar-ink:#7A5200;--row:#F3F7FE;--err:#A3301F;--err-bg:#FFEDEA}
+@media (prefers-color-scheme:dark){:root{--bg:#0B1220;--card:#131C2E;--ink:#E6ECF7;--ink-2:#A9B6CE;--line:#26324A;--blue:#7AB0F7;--blue-ink:#9CC3FA;--chip:#1B2B47;--chip-ar:#3A2E10;--chip-ar-ink:#FFD98A;--row:#172238;--err:#FFB4A8;--err-bg:#3B1A15}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:1100px;margin:0 auto;padding:32px 20px 48px}
+.home{display:inline-block;margin-bottom:16px;font-weight:600}
+h1{font-size:28px;line-height:1.25;margin:0 0 8px}
+.lead{color:var(--ink-2);margin:0 0 24px;max-width:72ch}
+a{color:var(--blue-ink)}
+a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:4px}
+code{background:var(--chip);padding:1px 6px;border-radius:6px;font-size:.92em}
+.stats{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 20px;padding:0;list-style:none}
+.stats li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 18px;min-width:140px}
+.stats b{display:block;font-size:24px;line-height:1.2}
+.stats span{color:var(--ink-2);font-size:13px}
+.tools{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:0 0 16px}
+.tools label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink-2);font-weight:600}
+.tools input,.tools select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:44px}
+.tools input{min-width:min(320px,80vw)}
+.wrap{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+caption{text-align:left;padding:14px 16px;font-weight:600}
+th,td{padding:10px 16px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+th{font-size:13px;color:var(--ink-2);font-weight:600;white-space:nowrap}
+tbody tr:nth-child(even){background:var(--row)}
+td.n{color:var(--ink-2);width:1%;white-space:nowrap}
+td.u{overflow-wrap:anywhere;min-width:14ch}
+td.d{white-space:nowrap;font-variant-numeric:tabular-nums}
+.lang{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--blue-ink)}
+.lang.ar{background:var(--chip-ar);color:var(--chip-ar-ink)}
+.alt{font-size:13px}
+.msg{padding:16px}
+.msg.err{color:var(--err);background:var(--err-bg);border-radius:12px}
+@media (max-width:640px){thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}tbody tr{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"n u u" "n l d" "n a a";gap:6px 12px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}tbody td{border:0;padding:0}td.n{grid-area:n;align-self:start}td.u{grid-area:u;min-width:0}tbody td:nth-child(3){grid-area:l}td.d{grid-area:d}td.alt{grid-area:a}td.msg{grid-column:1 / -1}}
+footer{color:var(--ink-2);font-size:13px;margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+<a class="home" href="/">← 99cloudtech.com</a>
+<h1>Sitemap</h1>
+<p class="lead">Every page and article on 99cloudtech.com, with the date it last changed. Search engines read the file <a href="/sitemap.xml">https://99cloudtech.com/sitemap.xml</a>: that is the address to add in Google Search Console, under Sitemaps. Articles published from the dashboard are added by themselves.</p>
+<ul class="stats" id="stats" hidden>
+  <li><b id="sAll"></b><span>links in total</span></li>
+  <li><b id="sEn"></b><span>in English</span></li>
+  <li><b id="sAr"></b><span>in Arabic</span></li>
+  <li><b id="sLast"></b><span>latest change</span></li>
+</ul>
+<div class="tools" id="tools" hidden>
+  <label>Search<input id="q" type="search" placeholder="Part of an address, e.g. hosting" autocomplete="off"></label>
+  <label>Language<select id="lang"><option value="">All</option><option value="en">English</option><option value="ar">Arabic</option></select></label>
+  <label>Order<select id="sort"><option value="site">As in the file</option><option value="new">Newest change first</option><option value="az">Address A–Z</option></select></label>
+</div>
+<div class="wrap">
+<table>
+<caption id="cap">All pages</caption>
+<thead><tr><th scope="col">#</th><th scope="col">Page (on 99cloudtech.com)</th><th scope="col">Language</th><th scope="col">Last changed</th><th scope="col">Other language</th></tr></thead>
+<tbody id="rows"><tr><td colspan="5" class="msg" role="status">Loading the sitemap…</td></tr></tbody>
+</table>
+</div>
+<noscript><p class="msg">This view needs JavaScript. The sitemap itself: <a href="/sitemap.xml">/sitemap.xml</a></p></noscript>
+<footer>Dates are year-month-day.</footer>
+</main>
+<script>
+(function () {
+  var NS = 'http://www.sitemaps.org/schemas/sitemap/0.9', X = 'http://www.w3.org/1999/xhtml', all = [];
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  function link(href, text, lang) { var a = el('a', '', text); a.href = href; if (lang) a.hreflang = lang; return a; }
+  function show() {
+    var q = $('q').value.trim().toLowerCase(), l = $('lang').value, s = $('sort').value;
+    var list = all.filter(function (u) { return (!l || u.lang === l) && (!q || u.loc.toLowerCase().indexOf(q) >= 0); });
+    if (s === 'new') list.sort(function (a, b) { return b.mod < a.mod ? -1 : b.mod > a.mod ? 1 : a.i - b.i; });
+    if (s === 'az') list.sort(function (a, b) { return a.loc < b.loc ? -1 : 1; });
+    var body = $('rows'); body.textContent = '';
+    if (!list.length) { var tr = el('tr'), td = el('td', 'msg', 'No page matches.'); td.colSpan = 5; tr.appendChild(td); body.appendChild(tr); }
+    list.forEach(function (u, k) {
+      var tr = el('tr'), td;
+      tr.appendChild(el('td', 'n', String(k + 1)));
+      td = el('td', 'u'); var a0 = link(u.loc, u.loc.replace(/^https?:\/\/[^\/]+/, '') || '/'); a0.title = u.loc; td.appendChild(a0); tr.appendChild(td);
+      td = el('td'); td.appendChild(el('span', 'lang' + (u.lang === 'ar' ? ' ar' : ''), u.lang === 'ar' ? 'Arabic' : 'English')); tr.appendChild(td);
+      td = el('td', 'd'); var t = el('time', '', u.mod || '—'); if (u.mod) t.dateTime = u.mod; td.appendChild(t); tr.appendChild(td);
+      td = el('td', 'alt');
+      if (u.other) { var a = link(u.other, u.lang === 'ar' ? 'English version' : 'النسخة العربية', u.lang === 'ar' ? 'en' : 'ar'); if (u.lang !== 'ar') { a.lang = 'ar'; a.dir = 'rtl'; } td.appendChild(a); }
+      else td.textContent = '—';
+      tr.appendChild(td); body.appendChild(tr);
+    });
+    $('cap').textContent = list.length === all.length ? 'All pages' : list.length + ' of ' + all.length + ' pages';
+  }
+  fetch('/sitemap.xml', {cache: 'no-cache'}).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (txt) {
+    var doc = new DOMParser().parseFromString(txt, 'application/xml');
+    if (doc.getElementsByTagName('parsererror').length) throw new Error('bad xml');
+    var urls = doc.getElementsByTagNameNS(NS, 'url');
+    for (var i = 0; i < urls.length; i++) {
+      var u = urls[i], loc = (u.getElementsByTagNameNS(NS, 'loc')[0] || {}).textContent || '', m = u.getElementsByTagNameNS(NS, 'lastmod')[0];
+      var lang = /^https?:\/\/[^\/]+\/ar\//.test(loc) ? 'ar' : 'en', other = '';
+      var alts = u.getElementsByTagNameNS(X, 'link');
+      for (var j = 0; j < alts.length; j++) if (alts[j].getAttribute('hreflang') === (lang === 'ar' ? 'en' : 'ar')) other = alts[j].getAttribute('href');
+      all.push({i: i, loc: loc.trim(), mod: m ? m.textContent.trim().slice(0, 10) : '', lang: lang, other: other});
+    }
+    var ar = all.filter(function (u) { return u.lang === 'ar'; }).length;
+    $('sAll').textContent = all.length; $('sEn').textContent = all.length - ar; $('sAr').textContent = ar;
+    $('sLast').textContent = all.reduce(function (m, u) { return u.mod > m ? u.mod : m; }, '') || '—';
+    $('stats').hidden = false; $('tools').hidden = false;
+    ['q', 'lang', 'sort'].forEach(function (id) { $(id).addEventListener('input', show); });
+    show();
+  }).catch(function () {
+    var body = $('rows'); body.textContent = '';
+    var tr = el('tr'), td = el('td', 'msg err'); td.colSpan = 5; td.setAttribute('role', 'alert');
+    td.append('The sitemap could not be loaded. Open it directly: '); td.appendChild(link('/sitemap.xml', '/sitemap.xml'));
+    tr.appendChild(td); body.appendChild(tr);
+  });
+})();
+</script>
+</body>
+</html>

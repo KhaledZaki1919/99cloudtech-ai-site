@@ -10,7 +10,7 @@ fs.mkdirSync(POSTS, {recursive: true}); fs.mkdirSync(UPLOADS, {recursive: true})
 
 /* slugs already used by the site (pages, folders, legacy posts) */
 // Post addresses that are already taken by real pages. Made a new page? Add its slug here so a post can't take it.
-const RESERVED = new Set(['', 'ar', 'admin', 'api', 'assets', 'img', 'fonts', 'blog', 'contact-us', 'terms-of-service', '404',
+const RESERVED = new Set(['', 'ar', 'admin', 'api', 'assets', 'img', 'fonts', 'blog', 'sitemap', 'contact-us', 'terms-of-service', '404',
   'dedicated-servers-in-egypt', 'dedicated-servers-global', 'powerful-vds-in-egypt', 'vps-hosting', 'sip-trunk-in-egypt', 'cloud-hosting-in-egypt',
   'cloud-hosting', 'colocation-in-egypt', 'data-center-specifications', 'servers-hardware-in-egypt', 'data-center-locations', 'data-center-services',
   'dedicated-hosting', 'bare-metal-servers-in-egypt', 'buy-egypt-vps', 'how-to-set-up-secure-besiness-email-cloud-hosting', 'cloud-hosting-for-enterprises',
