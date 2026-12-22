@@ -37,6 +37,15 @@ const EN = {
   'من الموقع الأصلي': 'From the original site', 'من اللوحة': 'From the dashboard',
   /* editor */
   /* Pages (legal pages editor) */
+  /* Pages → Sitemap */
+  'فيها تعديلات من اللوحة': 'Changed in the dashboard', 'زي ما الموقع بيعملها': 'As the site makes it', 'عرض الخريطة ↗': 'View the sitemap ↗',
+  'إضافة رابط': 'Add an address', 'لصفحة على الموقع مش موجودة في الخريطة. المقالات الجديدة بتتضاف لوحدها، مش محتاج تضيفها.': "For a page of the site that isn't in the sitemap. New posts are added by themselves, no need to add them.",
+  'الرابط': 'Address', 'آخر تعديل': 'Last changed', 'الأولوية': 'Priority', 'إضافة': 'Add', 'في الخريطة': 'In the sitemap', 'إجراء': 'Action',
+  'شيل العلامة عشان الرابط يطلع من الخريطة. الأولوية من 1.0 (الأهم) لـ 0.1.': 'Untick an address to take it out of the sitemap. Priority goes from 1.0 (most important) to 0.1.',
+  'مضاف': 'Added', 'متشال': 'Taken out', 'متعدّل': 'Changed', 'زي الموقع': 'Reset', 'اكتب الرابط.': 'Write the address.',
+  'الرابط لازم يكون صفحة على الموقع ويبدأ بـ / (زي /some-page/).': 'The address must be a page of the site and start with / (like /some-page/).',
+  'الرابط ده موجود في الخريطة.': 'This address is already in the sitemap.', 'اتضاف تحت. اضغط "حفظ ونشر" عشان يتنشر.': 'Added below. Press "Save and publish" to publish it.',
+  'اتحفظت الخريطة واتنشرت ✓': 'Sitemap saved and published ✓',
   'الصفحات': 'Pages', '→ الصفحات': '← Pages', 'متعدّلة من اللوحة': 'Edited in the dashboard', 'النص الأصلي': 'Original text',
   'صفحات الموقع الثابتة اللي تقدر تعدّل نصها من هنا. التعديل بيتنشر على الموقع أول ما تحفظ، وبيفضل زي ما هو بعد أي تحديث للموقع.': 'The site\'s fixed pages whose text you can edit here. A change goes live on the site as soon as you save, and stays after any update of the site.',
   'النص الأصلي، لسه ما اتعدلش': 'Original text, not edited yet', 'فتح الصفحة ↗': 'Open the page ↗', 'رجّع النص الأصلي': 'Back to the original text', 'حفظ ونشر': 'Save and publish',
@@ -146,6 +155,10 @@ const EN = {
 
 /* texts with a number, a date or a name inside. t() inside a pattern translates that part too. */
 const PAT = [
+  [/^(\d+) رابط في الخريطة$/, n => `${n} addresses in the sitemap`], [/^في الخريطة: (.+)$/, x => `In the sitemap: ${x}`],
+  [/^الرابط لازم يكون صفحة على (\S+) \(زي \/some-page\/\): (.*)$/, (a, b) => `The address must be a page on ${a} (like /some-page/): ${b}`],
+  [/^التاريخ لازم يكون سنة-شهر-يوم: (.*)$/, x => `The date must be year-month-day: ${x}`], [/^الأولوية رقم من 0.0 لـ 1.0: (.*)$/, x => `Priority is a number from 0.0 to 1.0: ${x}`],
+  [/^تاريخ أو أولوية مش مظبوطين في: (.*)$/, x => `Wrong date or priority for: ${x}`],
   [/^حدث خطأ \((\d+)\)$/, n => `Something went wrong (${n})`],
   [/^تنبيه أمان: (\d+) محاولة دخول غلط(?: و(\d+) مرة اتقفل فيها الدخول)? في آخر 24 ساعة\. لو مش إنت، غيّر كلمة المرور\.$/, (a, b) => `Security alert: ${a} failed sign-ins${b ? ` and ${b} lockouts` : ''} in the last 24 hours. If this wasn't you, change your password.`],
   [/^(\d+) رسالة جديدة$/, n => `${n} new messages`],

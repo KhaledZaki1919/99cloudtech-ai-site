@@ -4,7 +4,7 @@
    it talks to this file. /admin/api/* and /admin/preview/* reach it through the rewrite in the site's .htaccess.
 
    Users: each one has a name, a password (stored hashed in the private data folder, users.json) and a role:
-   - admin:  everything (posts, messages, API keys, settings, contact details, legal pages, users)
+   - admin:  everything (posts, messages, API keys, settings, contact details, legal pages, sitemap, users)
    - editor: posts only (write, edit, publish, delete, upload pictures) and their own password
    The first admin is made the first time with the one-time setup code.
 
@@ -314,6 +314,19 @@ if ($what === 'contact' && $M === 'POST') {
   try { $n = ct_contact_sync(); } catch (Throwable $e) { fail(500, 'اتحفظ، بس مقدرناش نعدّل كل صفحات الموقع: ' . $e->getMessage()); }
   if (($e = $rebuilt()) !== true) fail(500, 'saved, but the site build failed — ' . $e);
   seclog('contact-changed', implode(' · ', $v)); out(200, ['ok' => true, 'files' => $n]);
+}
+
+/* ---------- sitemap changes (admins) ---------- */
+$smOut = function () {
+  $auto = (string)@file_get_contents(ct_dir() . '/sitemap-auto.xml'); if ($auto === '') $auto = (string)@file_get_contents(ct_root() . '/sitemap.xml');
+  return ['site' => ct_manifest()['site'], 'auto' => ct_sm_parse($auto), 'live' => ct_sm_parse((string)@file_get_contents(ct_root() . '/sitemap.xml')), 'custom' => ct_sm_custom()];
+};
+if ($what === 'sitemap' && $M === 'GET') { $rebuilt(); out(200, $smOut()); }
+if ($what === 'sitemap' && $M === 'POST') {
+  [$c, $err] = ct_sm_clean(body(512 * 1024)); if (!$c) fail(400, $err);
+  if (!ct_jsonw(ct_dir() . '/sitemap.json', $c)) fail(500, 'مقدرناش نحفظ على السيرفر (صلاحيات الكتابة).');
+  if (($e = $rebuilt()) !== true) fail(500, 'saved, but the site build failed — ' . $e);
+  seclog('sitemap-changed', count($c['exclude']) . ' out, ' . count($c['add']) . ' added, ' . count($c['edit']) . ' edited'); out(200, $smOut());
 }
 
 /* ---------- legal pages: Terms of Service, Privacy Policy (admins) ---------- */

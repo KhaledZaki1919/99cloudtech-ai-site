@@ -149,32 +149,18 @@ function route() {
   if (!isAdmin() && (nav === 'leads' || nav === 'keys' || nav === 'users' || nav === 'pages')) nav = 'posts'; // an editor only has the posts
   $$('[data-nav]').forEach(a => a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   app.innerHTML = '<div class="loading"><span class="spinner" role="img" aria-label="جارٍ التحميل"></span></div>';
-  const view = h === 'new' ? editor(null) : h.startsWith('edit/') ? editor(h.slice(5)) : nav === 'leads' ? leadsView() : nav === 'keys' ? keys() : nav === 'users' ? usersView() : nav === 'pages' ? (h.startsWith('page/') ? pageEditor(h.slice(5)) : pagesView()) : nav === 'settings' ? settings() : posts();
+  const view = h === 'new' ? editor(null) : h.startsWith('edit/') ? editor(h.slice(5)) : nav === 'leads' ? leadsView() : nav === 'keys' ? keys() : nav === 'users' ? usersView() : nav === 'pages' ? pagesView(h) : nav === 'settings' ? settings() : posts();
   Promise.resolve(view).catch(e => { app.innerHTML = `<div class="card empty"><h2>حصلت مشكلة</h2><p>${esc(e.message)}</p><button class="btn primary" type="button" id="retry">إعادة المحاولة</button></div>`; $("#retry").addEventListener("click", () => location.reload()); });
   app.focus({preventScroll: true}); window.scrollTo(0, 0);
 }
 
-/* ---------- legal pages (Terms of Service, Privacy Policy): admins, live server only ---------- */
-// The list of the site's fixed pages whose text can be edited here.
-async function pagesView() {
-  const at = location.hash;
-  const {pages} = await api('GET', '/admin/api/pages');
-  if (location.hash !== at) return;
-  app.innerHTML = `
-    <div class="head"><h1>الصفحات</h1></div>
-    <p class="muted" style="margin:-6px 0 16px">صفحات الموقع الثابتة اللي تقدر تعدّل نصها من هنا. التعديل بيتنشر على الموقع أول ما تحفظ، وبيفضل زي ما هو بعد أي تحديث للموقع.</p>
-    <div class="list">${pages.map(p => `
-      <a class="item" href="#/page/${esc(p.slug)}">
-        <span class="thumb" aria-hidden="true">§</span>
-        <span>
-          <h3 dir="ltr" style="text-align:${EN() ? 'left' : 'right'}">${esc(p.title)}</h3>
-          <span class="meta">
-            <span class="badge ${p.edited ? 'published' : 'src'}">${p.edited ? 'متعدّلة من اللوحة' : 'النص الأصلي'}</span>
-            ${p.updated ? `<span>آخر تعديل: ${fmtDate(p.updated)}</span>` : ''}${p.by ? `<span><bdi dir="ltr">${esc(p.by)}</bdi></span>` : ''}
-          </span>
-        </span>
-      </a>`).join('')}
-    </div>`;
+/* ---------- Pages: the legal pages' text + the sitemap (admins, live server only) ---------- */
+// The tabs on top of the Pages screens; "Pages" opens the first one.
+const PAGE_TABS = [['terms-of-service', 'Terms of Service'], ['privacy-policy', 'Privacy Policy'], ['sitemap', 'Sitemap (SEO)']];
+const pageTabs = cur => `<nav class="ptabs" aria-label="الصفحات">${PAGE_TABS.map(([s, t]) => `<a href="#/page/${s}" dir="ltr" ${s === cur ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`;
+function pagesView(h) {
+  const s = h.startsWith('page/') ? h.slice(5) : 'terms-of-service';
+  return s === 'sitemap' ? sitemapView() : pageEditor(s);
 }
 // One page's editor: the text in HugeRTE, save (= publish), open on the site, back to the original text.
 async function pageEditor(slug) {
@@ -182,8 +168,8 @@ async function pageEditor(slug) {
   const p = await api('GET', '/admin/api/pages/' + encodeURIComponent(slug));
   if (location.hash !== at) return;
   app.innerHTML = `
+    ${pageTabs(slug)}
     <div class="edbar">
-      <a class="btn ghost sm" href="#/pages">→ الصفحات</a>
       <span class="saved" id="saved" aria-live="polite">${p.updated ? 'آخر حفظ: ' + fmtDate(p.updated) : 'النص الأصلي، لسه ما اتعدلش'}</span>
       <span class="grow"></span>
       <a class="btn ghost sm" href="${BASE}${esc(slug)}/" target="_blank" rel="noopener">فتح الصفحة ↗</a>
@@ -225,6 +211,91 @@ async function pageEditor(slug) {
       toast('رجع النص الأصلي على الموقع.');
     } catch (e) { toast(e.message, true); }
   });
+}
+
+// Sitemap (SEO): every address of sitemap.xml, as the site makes it. Take one out, change its date or priority,
+// add an address of the site that isn't there. "Save" rewrites sitemap.xml; the site keeps adding new posts by itself.
+async function sitemapView() {
+  const at = location.hash;
+  const d = await api('GET', '/admin/api/sitemap');
+  if (location.hash !== at) return;
+  const PR = ['1.0', '0.9', '0.8', '0.7', '0.6', '0.5', '0.4', '0.3', '0.2', '0.1'];
+  const path = u => u.slice(d.site.length) || '/';
+  const ex = new Set(d.custom.exclude), ed = d.custom.edit || {};
+  // one row per address: the site's own (auto) ones, then the ones added here
+  let rows = d.auto.map(a => ({loc: a.loc, auto: a, on: !ex.has(a.loc), lastmod: (ed[a.loc] && ed[a.loc].lastmod) || a.lastmod, priority: (ed[a.loc] && ed[a.loc].priority) || a.priority}))
+    .concat(d.custom.add.filter(a => !d.auto.some(x => x.loc === a.loc)).map(a => ({loc: a.loc, auto: null, on: true, lastmod: a.lastmod, priority: a.priority})));
+  const prSel = (v, i) => `<select data-k="priority" data-i="${i}" aria-label="الأولوية"><option value="">—</option>${PR.map(p => `<option ${p === v ? 'selected' : ''}>${p}</option>`).join('')}</select>`;
+  const state = r => !r.auto ? ['added', 'مضاف'] : !r.on ? ['off', 'متشال'] : (r.lastmod !== r.auto.lastmod || r.priority !== r.auto.priority) ? ['edited', 'متعدّل'] : ['', ''];
+  const draw = () => {
+    const n = rows.filter(r => r.on).length;
+    $('#smRows').innerHTML = rows.map((r, i) => { const [cls, label] = state(r); return `
+      <tr class="${r.on ? '' : 'off'}">
+        <td><label class="check"><input type="checkbox" data-k="on" data-i="${i}" ${r.on ? 'checked' : ''} aria-label="في الخريطة: ${esc(path(r.loc))}"></label></td>
+        <td class="u" dir="ltr"><a href="${esc(r.loc)}" target="_blank" rel="noopener">${esc(path(r.loc))}</a>${label ? ` <span class="badge sm-${cls}">${label}</span>` : ''}</td>
+        <td><input type="date" data-k="lastmod" data-i="${i}" value="${esc(r.lastmod)}" aria-label="آخر تعديل: ${esc(path(r.loc))}" ${r.on ? '' : 'disabled'}></td>
+        <td>${prSel(r.priority, i)}</td>
+        <td>${r.auto ? (r.on && cls === 'edited' ? `<button class="btn ghost sm" type="button" data-reset="${i}">زي الموقع</button>` : '') : `<button class="btn danger-text sm" type="button" data-del="${i}">حذف</button>`}</td>
+      </tr>`; }).join('');
+    $('#smCount').textContent = `${n} رابط في الخريطة`;
+  };
+  app.innerHTML = `
+    ${pageTabs('sitemap')}
+    <div class="edbar">
+      <span class="saved" id="saved" aria-live="polite">${d.custom.exclude.length || d.custom.add.length || Object.keys(ed).length ? 'فيها تعديلات من اللوحة' : 'زي ما الموقع بيعملها'}</span>
+      <span class="grow"></span>
+      <a class="btn ghost sm" href="${BASE}sitemap/" target="_blank" rel="noopener">عرض الخريطة ↗</a>
+      <button class="btn primary sm" type="button" id="save" title="Ctrl+S" aria-keyshortcuts="Control+S">حفظ ونشر</button>
+    </div>
+    <section class="card" aria-labelledby="smAddH" style="margin-bottom:16px">
+      <h2 id="smAddH" style="font-size:18px;margin:0 0 6px">إضافة رابط</h2>
+      <p class="muted" style="margin:0 0 12px;font-size:14px">لصفحة على الموقع مش موجودة في الخريطة. المقالات الجديدة بتتضاف لوحدها، مش محتاج تضيفها.</p>
+      <form id="smAdd" class="row" style="align-items:end;flex-wrap:wrap;gap:10px" novalidate>
+        <div class="field" style="margin:0;flex:1 1 260px"><label for="smLoc">الرابط</label><input id="smLoc" type="text" dir="ltr" placeholder="/some-page/" autocomplete="off" spellcheck="false"></div>
+        <div class="field" style="margin:0"><label for="smDate">آخر تعديل</label><input id="smDate" type="date"></div>
+        <div class="field" style="margin:0"><label for="smPr">الأولوية</label><select id="smPr">${PR.map(p => `<option ${p === '0.6' ? 'selected' : ''}>${p}</option>`).join('')}</select></div>
+        <button class="btn tonal" type="submit">إضافة</button>
+      </form>
+      <p class="err" id="smErr" role="alert" style="margin:10px 0 0"></p>
+    </section>
+    <section class="card" aria-labelledby="smCount">
+      <h2 id="smCount" style="font-size:18px;margin:0 0 6px"></h2>
+      <p class="muted" style="margin:0 0 12px;font-size:14px">شيل العلامة عشان الرابط يطلع من الخريطة. الأولوية من 1.0 (الأهم) لـ 0.1.</p>
+      <div class="smwrap"><table class="smtable"><thead><tr><th scope="col"><span class="sr">في الخريطة</span></th><th scope="col">الرابط</th><th scope="col">آخر تعديل</th><th scope="col">الأولوية</th><th scope="col"><span class="sr">إجراء</span></th></tr></thead><tbody id="smRows"></tbody></table></div>
+    </section>`;
+  draw();
+  const savedEl = $('#saved'), mark = () => { if (!document.contains(savedEl)) return; dirty = true; savedEl.textContent = 'في تعديلات مش محفوظة'; };
+  $('#smRows').addEventListener('change', e => {
+    const t = e.target, i = +t.dataset.i; if (!t.dataset.k || !rows[i]) return;
+    const r = rows[i]; if (t.dataset.k === 'on') r.on = t.checked; else r[t.dataset.k] = t.value;
+    mark(); draw();
+  });
+  $('#smRows').addEventListener('click', e => {
+    const del = e.target.closest('[data-del]'), rs = e.target.closest('[data-reset]');
+    if (del) { rows.splice(+del.dataset.del, 1); mark(); draw(); }
+    if (rs) { const r = rows[+rs.dataset.reset]; r.lastmod = r.auto.lastmod; r.priority = r.auto.priority; mark(); draw(); }
+  });
+  $('#smAdd').addEventListener('submit', e => {
+    e.preventDefault(); const err = $('#smErr'), loc = $('#smLoc'); err.textContent = '';
+    let v = loc.value.trim(); if (!v) { err.textContent = 'اكتب الرابط.'; return loc.focus(); }
+    if (v.startsWith(d.site)) v = v.slice(d.site.length) || '/';
+    if (!/^\/[A-Za-z0-9\-._~\/%]*$/.test(v) || v.includes('..')) { err.textContent = 'الرابط لازم يكون صفحة على الموقع ويبدأ بـ / (زي /some-page/).'; loc.setAttribute('aria-invalid', 'true'); return loc.focus(); }
+    const full = d.site + v;
+    if (rows.some(r => r.loc === full)) { err.textContent = 'الرابط ده موجود في الخريطة.'; return loc.focus(); }
+    rows.push({loc: full, auto: null, on: true, lastmod: $('#smDate').value || new Date().toISOString().slice(0, 10), priority: $('#smPr').value});
+    loc.value = ''; loc.removeAttribute('aria-invalid'); mark(); draw(); toast('اتضاف تحت. اضغط "حفظ ونشر" عشان يتنشر.');
+  });
+  let busy = false;
+  async function save() {
+    if (busy) return; busy = true; const b = $('#save'); b.disabled = true; b.setAttribute('aria-busy', 'true');
+    const body = {exclude: rows.filter(r => r.auto && !r.on).map(r => r.loc), add: rows.filter(r => !r.auto).map(r => ({loc: r.loc, lastmod: r.lastmod, priority: r.priority})), edit: {}};
+    rows.forEach(r => { if (r.auto && r.on && (r.lastmod !== r.auto.lastmod || r.priority !== r.auto.priority)) body.edit[r.loc] = {lastmod: r.lastmod !== r.auto.lastmod ? r.lastmod : '', priority: r.priority !== r.auto.priority ? r.priority : ''}; });
+    try { await api('POST', '/admin/api/sitemap', body); dirty = false; toast('اتحفظت الخريطة واتنشرت ✓'); route(); }
+    catch (e) { toast(e.message, true); }
+    finally { busy = false; if (document.contains(b)) { b.disabled = false; b.removeAttribute('aria-busy'); } }
+  }
+  $('#save').addEventListener('click', save);
+  app.addEventListener('keydown', function ks(e) { if (!document.contains(savedEl)) return app.removeEventListener('keydown', ks); if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); save(); } });
 }
 
 /* ---------- posts list ---------- */

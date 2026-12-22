@@ -70,6 +70,8 @@ The same dashboard runs on your computer with `node server/index.js` (Node versi
 - Legal pages (Terms of Service, Privacy Policy): text in content/<slug>.html for the build; on the live site an admin
   edits them in the dashboard (Pages). The saved text (99cloudtech-data/pages/) is put back after every update.
   To add another such page: LEGAL in posts.js + CT_LEGAL in deploy/api/blog.php.
+- Sitemap changes from the dashboard (Pages → Sitemap): take an address out, change its date or priority, add an
+  address of the site. Kept in 99cloudtech-data/sitemap.json and applied by ct_rebuild() each time it makes the sitemap.
 - Cookie notice (consent.js): Egypt and the rest of the world get the tracking as before and can refuse; visitors in
   Europe (device time zone) get no tracking until they accept. Refusing = GTM not loaded + tracking cookies deleted.
   "Cookie settings" in the footer opens it again.

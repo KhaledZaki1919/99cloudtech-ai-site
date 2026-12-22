@@ -440,6 +440,67 @@ function ct_legal_apply(string $s, ?string $html = null): bool {
   return true;
 }
 
+/* ---------- sitemap changes made in the dashboard (Pages → Sitemap) ----------
+   99cloudtech-data/sitemap.json: {exclude: [urls taken out], add: [{loc, lastmod, priority}], edit: {url: {lastmod, priority}}}.
+   ct_rebuild() makes the sitemap as always, keeps that copy (99cloudtech-data/sitemap-auto.xml, what the dashboard
+   compares with), then applies these changes. */
+function ct_sm_custom(): array {
+  $j = json_decode((string)@file_get_contents(ct_dir() . '/sitemap.json'), true); $j = is_array($j) ? $j : [];
+  return ['exclude' => array_values(array_filter((array)($j['exclude'] ?? []), 'is_string')),
+          'add' => array_values(array_filter((array)($j['add'] ?? []), 'is_array')),
+          'edit' => is_array($j['edit'] ?? null) ? $j['edit'] : []];
+}
+function ct_sm_parse(string $xml): array {
+  preg_match_all('~<url>\s*<loc>([^<]+)</loc>(?:\s*<lastmod>([^<]*)</lastmod>)?(?:\s*<priority>([^<]*)</priority>)?~', $xml, $m, PREG_SET_ORDER);
+  return array_map(fn($x) => ['loc' => html_entity_decode($x[1], ENT_QUOTES | ENT_XML1, 'UTF-8'), 'lastmod' => $x[2] ?? '', 'priority' => $x[3] ?? ''], $m);
+}
+function ct_sm_apply(string $xml): string {
+  $c = ct_sm_custom(); $ex = array_flip($c['exclude']);
+  $xml = preg_replace_callback('~[ \t]*<url>\s*<loc>([^<]+)</loc>[\s\S]*?</url>\n?~', function ($m) use ($ex, $c) {
+    $u = html_entity_decode($m[1], ENT_QUOTES | ENT_XML1, 'UTF-8'); if (isset($ex[$u])) return '';
+    $b = $m[0]; $e = $c['edit'][$u] ?? null;
+    if (is_array($e)) {
+      if (($e['lastmod'] ?? '') !== '') $b = str_contains($b, '<lastmod>') ? preg_replace('~<lastmod>[^<]*</lastmod>~', '<lastmod>' . $e['lastmod'] . '</lastmod>', $b, 1) : str_replace('</loc>', "</loc>\n    <lastmod>{$e['lastmod']}</lastmod>", $b);
+      if (($e['priority'] ?? '') !== '') $b = str_contains($b, '<priority>') ? preg_replace('~<priority>[^<]*</priority>~', '<priority>' . $e['priority'] . '</priority>', $b, 1) : preg_replace('~(</lastmod>|</loc>)~', "$1\n    <priority>{$e['priority']}</priority>", $b, 1);
+    }
+    return (string)$b;
+  }, $xml) ?? $xml;
+  $add = '';
+  foreach ($c['add'] as $a) {
+    $loc = (string)($a['loc'] ?? ''); if ($loc === '' || str_contains($xml, '<loc>' . ct_esc_attr($loc) . '</loc>')) continue;
+    $add .= "  <url>\n    <loc>" . ct_esc_attr($loc) . "</loc>\n" . (($a['lastmod'] ?? '') !== '' ? "    <lastmod>{$a['lastmod']}</lastmod>\n" : '')
+          . (($a['priority'] ?? '') !== '' ? "    <priority>{$a['priority']}</priority>\n" : '') . "  </url>\n";
+  }
+  return str_replace('</urlset>', $add . '</urlset>', $xml);
+}
+// checks what the dashboard sends; returns [custom, error]
+function ct_sm_clean($b): array {
+  $site = ct_manifest()['site'];
+  $url = function ($v) use ($site) {
+    $v = trim((string)$v); if ($v === '') return '';
+    if ($v[0] === '/') $v = $site . $v;
+    return preg_match('#^' . preg_quote($site, '#') . '/[A-Za-z0-9\-._~/%]*$#', $v) && !str_contains($v, '..') ? $v : null;
+  };
+  $date = fn($v) => ($v = trim((string)$v)) === '' || (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m) && checkdate((int)$m[2], (int)$m[3], (int)$m[1])) ? $v : null;
+  $prio = fn($v) => ($v = trim((string)$v)) === '' || preg_match('/^(0(\.\d)?|1(\.0)?)$/', $v) ? $v : null;
+  $out = ['exclude' => [], 'add' => [], 'edit' => []];
+  foreach (array_slice((array)($b['exclude'] ?? []), 0, 1000) as $x) { $u = $url($x); if ($u) $out['exclude'][] = $u; }
+  foreach (array_slice((array)($b['add'] ?? []), 0, 500) as $a) {
+    if (!is_array($a)) continue; $u = $url($a['loc'] ?? ''); $d = $date($a['lastmod'] ?? ''); $p = $prio($a['priority'] ?? '');
+    if (!$u) return [null, 'الرابط لازم يكون صفحة على ' . $site . ' (زي /some-page/): ' . (string)($a['loc'] ?? '')];
+    if ($d === null) return [null, 'التاريخ لازم يكون سنة-شهر-يوم: ' . (string)$a['lastmod']];
+    if ($p === null) return [null, 'الأولوية رقم من 0.0 لـ 1.0: ' . (string)$a['priority']];
+    $out['add'][] = ['loc' => $u, 'lastmod' => $d, 'priority' => $p];
+  }
+  foreach ((array)($b['edit'] ?? []) as $k => $e) {
+    $u = $url($k); if (!$u || !is_array($e)) continue; $d = $date($e['lastmod'] ?? ''); $p = $prio($e['priority'] ?? '');
+    if ($d === null || $p === null) return [null, 'تاريخ أو أولوية مش مظبوطين في: ' . $u];
+    if ($d !== '' || $p !== '') $out['edit'][$u] = ['lastmod' => $d, 'priority' => $p];
+  }
+  $out['exclude'] = array_values(array_unique($out['exclude']));
+  return [$out, ''];
+}
+
 function ct_rebuild(): array {
   $M = ct_manifest(); $site = $M['site'];
   $fh = @fopen(ct_dir() . '/rebuild.lock', 'c'); if ($fh) flock($fh, LOCK_EX);
@@ -493,7 +554,8 @@ function ct_rebuild(): array {
       $at = "  <!--posts:$l-->\n";
       $xml = str_contains($xml, $at) ? str_replace($at, $add[$l], $xml) : str_replace('</urlset>', $add[$l] . '</urlset>', $xml);
     }
-    ct_write('sitemap.xml', $xml);
+    @file_put_contents(ct_dir() . '/sitemap-auto.xml', $xml); // as made, before the dashboard's changes
+    ct_write('sitemap.xml', ct_sm_apply($xml));
     /* llms.txt: the posts go on top of the guides list */
     $lines = '';
     foreach ($pub as $p) if (in_array($p['slug'], $written, true)) $lines .= "- [{$p['en']['title']}]($site/{$p['slug']}/): " . ($p['en']['desc'] ?? '') . "\n";
