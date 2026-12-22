@@ -14,6 +14,10 @@ html[data-theme="dark"]{
   --line:#243356;--shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px -12px rgba(0,0,0,.6);
   /* dark card surfaces (dk-s1/s2 = glass layers, dk-edge = thin card border, dk-solid = plain dark card) */
   --dk-s1:rgba(22,34,64,.92);--dk-s2:rgba(17,27,52,.84);--dk-edge:rgba(140,170,230,.16);--dk-solid:#15213F;
+  /* the light glass tokens (base.css) turned dark, so every box that uses them (AI pages: .ah-strip, .ah-spec, .specs,
+     .apptiles, .agentviz...) gets a dark surface and its light text stays readable */
+  --g-fill:linear-gradient(135deg,var(--dk-s1),var(--dk-s2));--g-fill-strong:linear-gradient(135deg,var(--dk-s1),var(--dk-s2));
+  --g-edge:1px solid var(--dk-edge);--g-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 14px 32px -18px rgba(0,0,0,.8);
 }
 html[data-theme="dark"] body{background:var(--bg)}
 html[data-theme="dark"] .bgfx{background:linear-gradient(180deg,#0B1430 0%,#08101F 100%)}
