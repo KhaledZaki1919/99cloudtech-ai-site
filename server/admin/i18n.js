@@ -36,6 +36,18 @@ const EN = {
   'المسودات مش بتظهر في الموقع غير لما تدوس "نشر".': 'Drafts don\'t appear on the site until you press "Publish".', 'تصفية': 'Filter',
   'من الموقع الأصلي': 'From the original site', 'من اللوحة': 'From the dashboard',
   /* editor */
+  /* Pages (legal pages editor) */
+  'الصفحات': 'Pages', '→ الصفحات': '← Pages', 'متعدّلة من اللوحة': 'Edited in the dashboard', 'النص الأصلي': 'Original text',
+  'صفحات الموقع الثابتة اللي تقدر تعدّل نصها من هنا. التعديل بيتنشر على الموقع أول ما تحفظ، وبيفضل زي ما هو بعد أي تحديث للموقع.': 'The site\'s fixed pages whose text you can edit here. A change goes live on the site as soon as you save, and stays after any update of the site.',
+  'النص الأصلي، لسه ما اتعدلش': 'Original text, not edited yet', 'فتح الصفحة ↗': 'Open the page ↗', 'رجّع النص الأصلي': 'Back to the original text', 'حفظ ونشر': 'Save and publish',
+  'كل "عنوان رئيسي" بيظهر في قائمة الأقسام اللي جنب الصفحة. الحفظ بينشر التعديل على الموقع على طول.': 'Every "Heading" shows in the list of sections beside the page. Saving publishes the change on the site right away.',
+  'اتحفظ واتنشر على الموقع ✓': 'Saved and published on the site ✓', 'رجع النص الأصلي على الموقع.': 'The original text is back on the site.',
+  'ترجّع النص الأصلي؟': 'Back to the original text?', 'رجّع الأصلي': 'Restore the original',
+  'كل التعديلات اللي اتعملت على الصفحة دي من اللوحة هتتشال، والصفحة هترجع بالنص اللي كانت عليه في النسخة المرفوعة من الموقع.': 'Every change made to this page in the dashboard will be removed, and the page goes back to the text it had in the uploaded version of the site.',
+  'المحرر ما اتحملش، فبيظهر كود HTML الصفحة. تقدر تعدّل فيه وتحفظ عادي.': "The editor didn't load, so the page's HTML is shown. You can still edit it and save.",
+  'الصفحة دي مش موجودة.': "This page doesn't exist.", 'الصفحة فاضية: اكتب النص الأول.': 'The page is empty: write the text first.',
+  'اتحفظ، بس مقدرناش نحدّث صفحة الموقع.': "Saved, but we couldn't update the page on the site.", 'مقدرناش نحدّث صفحة الموقع.': "We couldn't update the page on the site.",
+  'النص الأصلي مش موجود في النسخة المرفوعة.': "The original text isn't in the uploaded version of the site.",
   '→ المقالات': '← Posts', 'مقال جديد — مش محفوظ': 'New post, not saved yet', 'بيعرض التعديلات الحالية من غير حفظ ولا نشر': 'Shows your current changes without saving or publishing',
   'معاينة EN': 'Preview EN', 'معاينة عربي': 'Preview AR', 'حفظ': 'Save', 'تحديث المنشور': 'Update published post', 'نشر': 'Publish',
   'المحتوى': 'Content', 'لغة المقال': 'Post language', 'العربية': 'Arabic', 'العنوان': 'Title', 'العنوان (إجباري)': 'Title (required)',

@@ -97,6 +97,10 @@ module.exports = {
     ar: {title: 'تواصل معنا: مبيعات ودعم الاستضافة في القاهرة | 99CloudTech',
       desc: 'تواصل مع فريق مبيعات أو دعم 99CloudTech بخصوص السيرفرات أو الاستضافة السحابية أو Colocation أو SIP Trunk. اتصل بنا أو أرسل رسالتك من هذه الصفحة.'}
   },
+  'privacy-policy': {
+    en: {title: 'Privacy Policy and Cookies | 99CloudTech',
+      desc: 'How 99CloudTech collects, uses and protects your personal data on 99cloudtech.com, the cookies we use, your choices and your rights.'}
+  },
   'terms-of-service': {
     en: {title: 'Terms of Service for Hosting Services | 99CloudTech',
       desc: 'Read the 99CloudTech Terms of Service: the agreement that governs your use of our hosting, server, cloud, colocation and SIP trunk services and your account.'}

@@ -98,13 +98,19 @@ ${L.levels(p.data ? localize(dynBody(p, c), c) : localize(c.ar && fs.existsSync(
 }];
 const posts = list.map(postPage);
 
-/* ---------- Terms of Service ---------- */
-// Terms of Service page. The text itself is in content/terms-of-service.html.
-// Heads up: that text still mentions Bluehost in places, it needs to be replaced with 99CloudTech's own terms.
-const terms = {slug: 'terms-of-service', title: 'Terms of Service | 99CloudTech', desc: 'The terms and conditions laid forth in these 99CludTech Terms of Service (the "Agreement") govern your use of 99CludTech Services. This Agreement describes I'};
-const termsBody = c => {
-  let h = C('terms-of-service.html').replace(/<a href="#content">Skip to content<\/a>/, '');
-  h = h.replace(/^[\s\S]*?<h1>Terms of Service<\/h1>[\s\S]*?<ul>[\s\S]*?<\/ul>/, ''); // drop the page title + tab list; rebuilt as a sidebar
+/* ---------- Terms of Service, Privacy Policy ---------- */
+// The legal pages. Their text is in content/<slug>.html; after the site is live it is edited in the dashboard
+// (Pages), which rewrites the part marked data-legal (the text) and data-legal-toc (the list of sections on the side),
+// and puts it back after every update of the site. Section titles (h3 here, h2 on the page) make the side list.
+// Heads up: the terms text still mentions Bluehost in places, it needs to be replaced with 99CloudTech's own terms.
+const LEGAL = {
+  'terms-of-service': {title: 'Terms of Service', h1: 'Terms of <span class="hl">Service</span>', desc: 'The terms and conditions laid forth in these 99CludTech Terms of Service (the "Agreement") govern your use of 99CludTech Services. This Agreement describes I'},
+  'privacy-policy': {title: 'Privacy Policy', h1: 'Privacy <span class="hl">Policy</span>', desc: 'How 99CloudTech collects, uses and protects your personal data on 99cloudtech.com, the cookies we use and your choices and rights.'}
+};
+const legalBody = slug => c => {
+  const L0 = LEGAL[slug];
+  let h = C(slug + '.html').replace(/<a href="#content">Skip to content<\/a>/, '');
+  if (slug === 'terms-of-service') h = h.replace(/^[\s\S]*?<h1>Terms of Service<\/h1>[\s\S]*?<ul>[\s\S]*?<\/ul>/, ''); // drop the page title + tab list; rebuilt as a sidebar
   const toc = [];
   h = h.replace(/<h3>([\s\S]*?)<\/h3>/g, (m, t) => {
     const txt = t.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -115,16 +121,17 @@ const termsBody = c => {
   h = h.split('\n').map(l => { const t = l.trim(); if (!t) return ''; if (/^<(p|h\d|ul|ol|li|table|thead|tbody|tr|td|th|blockquote|img|span|\/)/.test(t)) return t;
     const k = t.search(/<(ol|ul)\b/); // a list must not end up inside the paragraph
     return k > 0 ? `<p>${t.slice(0, k).trim()}</p>${t.slice(k)}` : `<p>${t}</p>`; }).filter(Boolean).join('\n');
-  return `${phero(c, {crumbs: [['Terms of Service']], eyebrow: 'Agreements &amp; Policies', badge: 'Legal', h1: 'Terms of <span class="hl">Service</span>'})}
-<section class="sec" aria-label="Terms of Service" style="padding-top:0">
+  return `${phero(c, {crumbs: [[L0.title]], eyebrow: 'Agreements &amp; Policies', badge: 'Legal', h1: L0.h1})}
+<section class="sec" aria-label="${L0.title}" style="padding-top:0">
   <div class="wrap legal">
-    <nav class="toc" aria-label="Policies"><b>Agreements &amp; policies</b>${toc.map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav>
-    <article class="article"><div class="prose">
+    <nav class="toc" aria-label="Sections" data-legal-toc="${slug}"><b>${L0.title}</b>${toc.map(([id, t]) => `<a href="#${id}">${t}</a>`).join('')}</nav>
+    <article class="article"><div class="prose" data-legal="${slug}">
 ${L.levels(localize(h, c))}
     </div></article>
   </div>
 </section>`;
 };
+const legal = Object.keys(LEGAL).map(slug => [{slug, title: LEGAL[slug].title + ' | 99CloudTech', desc: LEGAL[slug].desc}, legalBody(slug)]);
 
 // used by the dashboard's "Preview" button
 function preview(d, lang) {
@@ -133,4 +140,4 @@ function preview(d, lang) {
   return L.page(pg, body);
 }
 
-module.exports = {preview, item, postBody, postPage, list, card, pages: [[blog, blogBody], ...posts, [terms, termsBody]], ALIAS, PAGES};
+module.exports = {LEGAL, preview, item, postBody, postPage, list, card, pages: [[blog, blogBody], ...posts, ...legal], ALIAS, PAGES};

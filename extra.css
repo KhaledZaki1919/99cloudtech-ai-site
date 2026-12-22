@@ -588,3 +588,16 @@ html[data-theme="dark"] .apptiles .mk.t-sun,html[data-theme="dark"] .apptiles .m
 @media (max-width:1100px){.ah-specs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:860px){.ah-uses .split,.ah-tool{grid-template-columns:1fr;gap:24px}.ah-uses .split.rev>:first-child{order:0}}
 @media (max-width:560px){.ah-badges,.ah-specs{grid-template-columns:1fr}.ah-node{min-width:0;font-size:12.5px;padding:10px 6px}}
+
+/* COOKIE NOTICE (consent.js): a bar at the bottom, over the page, so nothing moves when it appears.
+   Both choices are the same size: refusing is as easy as accepting. */
+.ck{position:fixed;z-index:9000;inset-inline:16px;bottom:16px;margin:0 auto;max-width:860px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:16px 20px;background:var(--white);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px -12px rgba(14,26,58,.35)}
+.ck-t{flex:1 1 320px;margin:0;font-size:14px;line-height:1.55;color:var(--ink-2)}
+.ck-t a{color:var(--blue);font-weight:600}
+.ck-b{display:flex;gap:10px;flex:0 0 auto;margin-inline-start:auto}
+.ck-btn{min-height:44px;min-width:104px;padding:0 20px;border-radius:999px;font:inherit;font-size:15px;font-weight:600;cursor:pointer;border:1.5px solid var(--blue);background:transparent;color:var(--blue)}
+.ck-btn.ck-yes{background:var(--blue);color:#fff}
+.ck-btn:hover{filter:brightness(1.08)}
+.ck-btn:focus-visible,.ck-t a:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media (max-width:560px){.ck{inset-inline:10px;bottom:10px;padding:14px}.ck-b{width:100%}.ck-btn{flex:1}}
+@media print{.ck{display:none}}

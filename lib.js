@@ -48,12 +48,10 @@ const HUBSPOT_ID = '';
 // empty fbq set before the container stops it, without changing the container. To let it run again: false
 // (or, cleaner, pause that tag at tagmanager.google.com and then set this to false).
 const BLOCK_FACEBOOK = true;
-// The snippet that goes in <head> of every page: the GTM container (with the gtag() helper and gtag('js'), as in
-// Google's own snippet; the container is loaded once). HubSpot waits for the page to finish loading so it doesn't slow it down.
-const TRACKING = (GTM_ID || HUBSPOT_ID) ? `<script>(function(){try{if(!/(^|\\.)99cloudtech\\.com$/.test(location.hostname)&&!localStorage.getItem('track'))return}catch(e){return}
-${GTM_ID ? `${BLOCK_FACEBOOK ? 'window.fbq=function(){};' : ''}window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f)})(window,document,'script','dataLayer','${GTM_ID}');` : ''}
-${HUBSPOT_ID ? `addEventListener('load',function(){var j=document.createElement('script');j.id='hs-script-loader';j.async=j.defer=true;j.src='https://js-eu1.hs-scripts.com/${HUBSPOT_ID}.js';document.body.appendChild(j)});` : ''}
-})()</script>` : '';
+// GTM only runs with the visitor's consent rules and the cookie notice (consent.js). HubSpot waits for the page to load.
+const TRACKING = (GTM_ID ? require('./consent')(GTM_ID, BLOCK_FACEBOOK) : '') + (HUBSPOT_ID ? `<script>(function(){try{if(!/(^|\\.)99cloudtech\\.com$/.test(location.hostname)&&!localStorage.getItem('track'))return}catch(e){return}
+addEventListener('load',function(){var j=document.createElement('script');j.id='hs-script-loader';j.async=j.defer=true;j.src='https://js-eu1.hs-scripts.com/${HUBSPOT_ID}.js';document.body.appendChild(j)});
+})()</script>` : '');
 // Support ticket and client login links (top menu + footer).
 const TICKET = 'https://my.99cloudtech.com/submitticket.php?step=2&deptid=2';
 const LOGIN = 'https://my.99cloudtech.com/index.php?rp=/login';
@@ -257,11 +255,8 @@ ${page.noindex ? '' : `<meta property="og:url" content="${url}">`}${AR.has(page.
 <link rel="icon" href="${c.R}img/favicon-32.png" sizes="32x32">
 <link rel="icon" href="${c.R}img/favicon-192.png" sizes="192x192">
 <link rel="apple-touch-icon" href="${c.R}img/favicon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-${(f => `<link rel="preload" as="style" href="${f}">
-<link rel="stylesheet" href="${f}" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="${f}"></noscript>`)(`https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500${page.loader ? '&family=Great+Vibes' : ''}&display=swap`)}
+<link rel="preload" as="font" type="font/woff2" href="${c.R}fonts/g/PlusJakartaSans-latin.woff2" crossorigin>${page.loader ? `
+<link rel="preload" as="font" type="font/woff2" href="${c.R}fonts/g/GreatVibes-latin.woff2" crossorigin>` : ''}
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
 <link rel="stylesheet" href="${c.R}assets/site.css?v=${V}">${c.ar ? `
 <link rel="stylesheet" href="${c.R}assets/ar.css?v=${V}">` : ''}
@@ -351,7 +346,9 @@ function footer(c) {
         <li><a href="${c.L('cloud-hosting-in-egypt')}">Cloud servers in Egypt</a></li>
         <li><a href="${c.L('vps-hosting')}">VPS servers Global</a></li>
         <li><a href="${c.L('powerful-vds-in-egypt')}">VPS servers in Egypt</a></li>
-        <li><a href="${c.L('terms-of-service')}">Terms of Service</a></li></ul></div>
+        <li><a href="${c.L('terms-of-service')}">Terms of Service</a></li>
+        <li><a href="${c.L('privacy-policy')}">Privacy Policy</a></li>
+        <li><a href="${c.L('privacy-policy')}#sec-cookies" data-cookie-settings>Cookie settings</a></li></ul></div>
       <div><h2>Special Services</h2><ul>
         <li>Mass Email servers</li><li>Multi-IPv4 servers</li><li>40Gbit Internal network</li><li>High availability clusters</li><li>Free Migration</li><li>Custom software installation</li><li>Dedicated account manager</li></ul></div>
       <div><h2>Data center</h2><ul>

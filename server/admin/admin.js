@@ -142,23 +142,98 @@ window.addEventListener('hashchange', async () => {
 window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 // picks the screen from the address hash
 function route() {
-  closeEditors();
+  closeEditors(); dirty = false; // leaving was already allowed; a closing editor fires one last change that must not count
   lastHash = location.hash;
   const h = location.hash.replace(/^#\/?/, '');
-  let nav = h.startsWith('leads') ? 'leads' : h.startsWith('keys') ? 'keys' : h.startsWith('users') ? 'users' : h.startsWith('settings') ? 'settings' : 'posts';
-  if (!isAdmin() && (nav === 'leads' || nav === 'keys' || nav === 'users')) nav = 'posts'; // an editor only has the posts
+  let nav = h.startsWith('leads') ? 'leads' : h.startsWith('keys') ? 'keys' : h.startsWith('users') ? 'users' : h.startsWith('page') ? 'pages' : h.startsWith('settings') ? 'settings' : 'posts';
+  if (!isAdmin() && (nav === 'leads' || nav === 'keys' || nav === 'users' || nav === 'pages')) nav = 'posts'; // an editor only has the posts
   $$('[data-nav]').forEach(a => a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   app.innerHTML = '<div class="loading"><span class="spinner" role="img" aria-label="جارٍ التحميل"></span></div>';
-  const view = h === 'new' ? editor(null) : h.startsWith('edit/') ? editor(h.slice(5)) : nav === 'leads' ? leadsView() : nav === 'keys' ? keys() : nav === 'users' ? usersView() : nav === 'settings' ? settings() : posts();
+  const view = h === 'new' ? editor(null) : h.startsWith('edit/') ? editor(h.slice(5)) : nav === 'leads' ? leadsView() : nav === 'keys' ? keys() : nav === 'users' ? usersView() : nav === 'pages' ? (h.startsWith('page/') ? pageEditor(h.slice(5)) : pagesView()) : nav === 'settings' ? settings() : posts();
   Promise.resolve(view).catch(e => { app.innerHTML = `<div class="card empty"><h2>حصلت مشكلة</h2><p>${esc(e.message)}</p><button class="btn primary" type="button" id="retry">إعادة المحاولة</button></div>`; $("#retry").addEventListener("click", () => location.reload()); });
   app.focus({preventScroll: true}); window.scrollTo(0, 0);
+}
+
+/* ---------- legal pages (Terms of Service, Privacy Policy): admins, live server only ---------- */
+// The list of the site's fixed pages whose text can be edited here.
+async function pagesView() {
+  const at = location.hash;
+  const {pages} = await api('GET', '/admin/api/pages');
+  if (location.hash !== at) return;
+  app.innerHTML = `
+    <div class="head"><h1>الصفحات</h1></div>
+    <p class="muted" style="margin:-6px 0 16px">صفحات الموقع الثابتة اللي تقدر تعدّل نصها من هنا. التعديل بيتنشر على الموقع أول ما تحفظ، وبيفضل زي ما هو بعد أي تحديث للموقع.</p>
+    <div class="list">${pages.map(p => `
+      <a class="item" href="#/page/${esc(p.slug)}">
+        <span class="thumb" aria-hidden="true">§</span>
+        <span>
+          <h3 dir="ltr" style="text-align:${EN() ? 'left' : 'right'}">${esc(p.title)}</h3>
+          <span class="meta">
+            <span class="badge ${p.edited ? 'published' : 'src'}">${p.edited ? 'متعدّلة من اللوحة' : 'النص الأصلي'}</span>
+            ${p.updated ? `<span>آخر تعديل: ${fmtDate(p.updated)}</span>` : ''}${p.by ? `<span><bdi dir="ltr">${esc(p.by)}</bdi></span>` : ''}
+          </span>
+        </span>
+      </a>`).join('')}
+    </div>`;
+}
+// One page's editor: the text in HugeRTE, save (= publish), open on the site, back to the original text.
+async function pageEditor(slug) {
+  const at = location.hash;
+  const p = await api('GET', '/admin/api/pages/' + encodeURIComponent(slug));
+  if (location.hash !== at) return;
+  app.innerHTML = `
+    <div class="edbar">
+      <a class="btn ghost sm" href="#/pages">→ الصفحات</a>
+      <span class="saved" id="saved" aria-live="polite">${p.updated ? 'آخر حفظ: ' + fmtDate(p.updated) : 'النص الأصلي، لسه ما اتعدلش'}</span>
+      <span class="grow"></span>
+      <a class="btn ghost sm" href="${BASE}${esc(slug)}/" target="_blank" rel="noopener">فتح الصفحة ↗</a>
+      <button class="btn danger-text sm" type="button" id="restore" ${p.edited ? '' : 'hidden'}>رجّع النص الأصلي</button>
+      <button class="btn primary sm" type="button" id="save" title="Ctrl+S" aria-keyshortcuts="Control+S">حفظ ونشر</button>
+    </div>
+    <section class="card" aria-labelledby="pgTitle">
+      <h1 id="pgTitle" dir="ltr" style="font-size:24px;margin:0 0 6px;text-align:${EN() ? 'left' : 'right'}">${esc(p.title)}</h1>
+      <p class="muted" style="margin:0 0 14px;font-size:15px" id="pgHint">كل "عنوان رئيسي" بيظهر في قائمة الأقسام اللي جنب الصفحة. الحفظ بينشر التعديل على الموقع على طول.</p>
+      <div class="rte" id="w-en"><textarea class="source" id="e-en" dir="ltr" aria-labelledby="pgTitle" aria-describedby="pgHint" spellcheck="false">${esc(p.html)}</textarea></div>
+    </section>`;
+  let ed = null, busy = false;
+  const savedEl = $('#saved'), mark = () => { if (!document.contains(savedEl)) return; dirty = true; savedEl.textContent = 'في تعديلات مش محفوظة'; };
+  const textOf = () => ed ? ed.getContent() : $('#e-en').value;
+  const setText = h => { if (ed) ed.setContent(h); else $('#e-en').value = h; };
+  const start = () => loadRte().then(lib => lib.init({...rteConfig('en', 'ltr', $('#e-en'), mark, () => save()),
+      iframe_aria_text: EN() ? 'Page text' : 'نص الصفحة', placeholder: EN() ? 'The page text…' : 'نص الصفحة…'}))
+    .then(([e]) => { if (e && document.contains($('#w-en'))) ed = e; })
+    .catch(() => toast('المحرر ما اتحملش، فبيظهر كود HTML الصفحة. تقدر تعدّل فيه وتحفظ عادي.', true));
+  rteRestart = () => { if (!ed) return; const h = ed.getContent(); RTES = RTES.filter(x => x !== ed); try { ed.remove(); } catch (x) {} ed = null; $('#e-en').value = h; start(); };
+  start();
+  $('#e-en').addEventListener('input', mark);
+  async function save() {
+    if (busy) return; busy = true;
+    const b = $('#save'); b.disabled = true; b.setAttribute('aria-busy', 'true');
+    try {
+      const r = await api('POST', '/admin/api/pages/' + encodeURIComponent(slug), {html: textOf()});
+      dirty = false; $('#saved').textContent = 'آخر حفظ: ' + fmtDate(r.updated); $('#restore').hidden = false;
+      toast('اتحفظ واتنشر على الموقع ✓');
+    } catch (e) { toast(e.message, true); }
+    finally { busy = false; b.disabled = false; b.removeAttribute('aria-busy'); }
+  }
+  $('#save').addEventListener('click', save);
+  $('#restore').addEventListener('click', async () => {
+    if (!(await ask('ترجّع النص الأصلي؟', 'كل التعديلات اللي اتعملت على الصفحة دي من اللوحة هتتشال، والصفحة هترجع بالنص اللي كانت عليه في النسخة المرفوعة من الموقع.', 'رجّع الأصلي'))) return;
+    try {
+      const r = await api('POST', '/admin/api/pages/' + encodeURIComponent(slug) + '/restore');
+      setText(r.html); dirty = false; $('#saved').textContent = 'النص الأصلي، لسه ما اتعدلش'; $('#restore').hidden = true;
+      toast('رجع النص الأصلي على الموقع.');
+    } catch (e) { toast(e.message, true); }
+  });
 }
 
 /* ---------- posts list ---------- */
 let filter = 'all';
 // Posts screen: list of articles with filters (all / published / drafts) and a search
 async function posts() {
+  const at = location.hash;
   const {posts: list, legacy} = await api('GET', '/admin/api/posts');
+  if (location.hash !== at) return; // another screen was opened while the list loaded (it rebuilds the site's pages first)
   const n = {all: list.length, draft: list.filter(p => p.status === 'draft').length, published: list.filter(p => p.status === 'published').length};
   const draw = () => {
     const shown = list.filter(p => filter === 'all' || p.status === filter);
@@ -314,7 +389,8 @@ async function editor(slug) {
       </aside>
     </div>`;
 
-  const mark = () => { dirty = true; $('#saved').textContent = 'في تعديلات مش محفوظة'; stats(); };
+  // (an editor being closed fires one last change: once this screen is gone it must not mark anything)
+  const savedEl = $('#saved'), mark = () => { if (!document.contains(savedEl)) return; dirty = true; savedEl.textContent = 'في تعديلات مش محفوظة'; stats(); };
   const rte = {}; // the HugeRTE editor of each language (missing = the plain HTML box is used)
   const bodyOf = l => rte[l] ? rte[l].getContent() : $('#e-' + l).value;
   const stats = () => LANGS.forEach(([l]) => {

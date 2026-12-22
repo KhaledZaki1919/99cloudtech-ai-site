@@ -66,6 +66,7 @@ ${link('contact-us')}
 
 ${link('blog')}
 ${link('terms-of-service')}
+${link('privacy-policy')}
 - [Full text of the main pages](${SITE}/llms-full.txt): this list, with the content of each page.
 `;
 }

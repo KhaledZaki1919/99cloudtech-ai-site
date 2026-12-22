@@ -67,6 +67,13 @@ The same dashboard runs on your computer with `node server/index.js` (Node versi
   forms listed in `deploy/contact.js` (e.g. `+20 (109) 733-9949`, `tel:+201097339949`, `wa.me/201097339949`);
   `node deploy/make-domain.js` stops if one is written another way. To change one in the code, change it everywhere, then in contact.js.
 - The domain's dashboard has users (admin, editor); the local Node dashboard still has one password.
+- Legal pages (Terms of Service, Privacy Policy): text in content/<slug>.html for the build; on the live site an admin
+  edits them in the dashboard (Pages). The saved text (99cloudtech-data/pages/) is put back after every update.
+  To add another such page: LEGAL in posts.js + CT_LEGAL in deploy/api/blog.php.
+- Cookie notice (consent.js): Egypt and the rest of the world get the tracking as before and can refuse; visitors in
+  Europe (device time zone) get no tracking until they accept. Refusing = GTM not loaded + tracking cookies deleted.
+  "Cookie settings" in the footer opens it again.
+- Fonts are served by the site (static/fonts/g, Latin only; Arabic = Dubai in static/fonts). No Google Fonts.
 - Sitemap: /sitemap.xml is the file for Google (made by build.js, posts added by api/blog.php). /sitemap/ is a
   readable table of it for people (static/sitemap/index.html reads the XML in the browser; browsers no longer support
   XSLT styling of the XML itself). The old /site-map/ address redirects there.

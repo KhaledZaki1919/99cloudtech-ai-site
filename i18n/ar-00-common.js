@@ -51,6 +51,7 @@ module.exports = {
     'Multiple IPs can be added to each server. The cost per additional IP is $5/month.': 'يمكن إضافة عناوين IP متعددة لكل سيرفر، وتكلفة العنوان الإضافي $5 شهريًا.',
     /* support band, contact block, form */
     'International calling fees may apply': 'قد تُطبَّق رسوم المكالمات الدولية', 'Chat Now': 'تحدث معنا الآن',
+    'Privacy Policy': 'سياسة الخصوصية', 'Cookie settings': 'إعدادات الكوكيز',
     'Mobile &amp; WhatsApp': 'موبايل وواتساب', 'Landline': 'الخط الأرضي', 'Email': 'البريد الإلكتروني', 'Submit a ticket': 'فتح تذكرة دعم', 'Client area': 'منطقة العملاء',
     'Send us a message': 'أرسل لنا رسالة', 'First Name': 'الاسم الأول', 'Last Name': 'اسم العائلة', 'Email address': 'البريد الإلكتروني', 'Phone Number': 'رقم الهاتف',
     'Country/State': 'الدولة / المحافظة', 'Description': 'التفاصيل', 'Interested in': 'مهتم بـ', 'Your Name': 'الاسم', 'Your email': 'البريد الإلكتروني', 'Service Type': 'نوع الخدمة', 'Message': 'الرسالة',

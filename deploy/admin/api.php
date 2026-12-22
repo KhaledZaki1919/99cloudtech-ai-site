@@ -4,7 +4,7 @@
    it talks to this file. /admin/api/* and /admin/preview/* reach it through the rewrite in the site's .htaccess.
 
    Users: each one has a name, a password (stored hashed in the private data folder, users.json) and a role:
-   - admin:  everything (posts, messages, API keys, settings, contact details, users)
+   - admin:  everything (posts, messages, API keys, settings, contact details, legal pages, users)
    - editor: posts only (write, edit, publish, delete, upload pictures) and their own password
    The first admin is made the first time with the one-time setup code.
 
@@ -314,6 +314,34 @@ if ($what === 'contact' && $M === 'POST') {
   try { $n = ct_contact_sync(); } catch (Throwable $e) { fail(500, 'اتحفظ، بس مقدرناش نعدّل كل صفحات الموقع: ' . $e->getMessage()); }
   if (($e = $rebuilt()) !== true) fail(500, 'saved, but the site build failed — ' . $e);
   seclog('contact-changed', implode(' · ', $v)); out(200, ['ok' => true, 'files' => $n]);
+}
+
+/* ---------- legal pages: Terms of Service, Privacy Policy (admins) ---------- */
+$pageOut = function (string $s, bool $full) {
+  $p = ct_legal_saved($s);
+  $o = ['slug' => $s, 'title' => CT_LEGAL[$s], 'url' => '/' . $s . '/', 'edited' => (bool)$p, 'updated' => $p['updated'] ?? null, 'by' => $p['by'] ?? null];
+  if ($full) $o['html'] = $p['html'] ?? ct_legal_current($s);
+  return $o;
+};
+if ($what === 'pages' && $slug === '' && $M === 'GET') out(200, ['pages' => array_map(fn($s) => $pageOut($s, false), array_keys(CT_LEGAL))]);
+if ($what === 'pages' && $slug !== '') {
+  if (!isset(CT_LEGAL[$slug])) fail(404, 'الصفحة دي مش موجودة.');
+  if ($M === 'GET' && $action === '') out(200, $pageOut($slug, true));
+  if ($M === 'POST' && $action === '') {
+    $b = body(3 * 1024 * 1024); $h = ct_sanitize((string)($b['html'] ?? ''));
+    if (trim(html_entity_decode(strip_tags($h), ENT_QUOTES | ENT_HTML5, 'UTF-8')) === '') fail(400, 'الصفحة فاضية: اكتب النص الأول.');
+    if (!ct_jsonw(ct_legal_file($slug), ['html' => $h, 'updated' => ct_now(), 'by' => $ME['name']])) fail(500, 'مقدرناش نحفظ على السيرفر (صلاحيات الكتابة).');
+    if (!ct_legal_apply($slug)) fail(500, 'اتحفظ، بس مقدرناش نحدّث صفحة الموقع.');
+    $rebuilt(); seclog('page-edited', $slug); out(200, $pageOut($slug, true));
+  }
+  if ($M === 'POST' && $action === 'restore') {
+    $orig = ''; try { $orig = ct_tpl('legal-' . $slug . '.html'); } catch (Throwable $e) {}
+    if (trim($orig) === '') fail(404, 'النص الأصلي مش موجود في النسخة المرفوعة.');
+    if (is_file(ct_legal_file($slug)) && !@unlink(ct_legal_file($slug))) fail(500, 'مقدرناش نحفظ على السيرفر (صلاحيات الكتابة).');
+    if (!ct_legal_apply($slug, $orig)) fail(500, 'مقدرناش نحدّث صفحة الموقع.');
+    $rebuilt(); seclog('page-restored', $slug); out(200, $pageOut($slug, true));
+  }
+  fail(405, 'method not allowed');
 }
 
 /* ---------- users (admins) ---------- */

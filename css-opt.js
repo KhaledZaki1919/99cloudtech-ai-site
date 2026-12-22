@@ -88,8 +88,12 @@ const minify = css => css.replace(/\s+/g, ' ').replace(/\s*([{};])\s*/g, '$1').r
 /* replace the page's links to site.css / ar.css with the rules it uses */
 function inline(html, outDir) {
   const words = pageWords(html);
-  return html.replace(/<link rel="stylesheet" href="(?:\.\.\/)*(?:\/)?assets\/(site|ar)\.css\?v=[0-9a-f]+">/g, (tag, name) => {
+  // url(../x) in the CSS file means assets/../x; once the rules sit in the page they would be read from the page's own
+  // folder (/ar/vps-hosting/../fonts = /ar/fonts, a 404), so they are rewritten from the page's depth.
+  return html.replace(/<link rel="stylesheet" href="((?:\.\.\/)*)(\/)?assets\/(site|ar)\.css\?v=[0-9a-f]+">/g, (tag, up, abs, name) => {
     let css; try { css = fs.readFileSync(path.join(outDir, 'assets', name + '.css'), 'utf8'); } catch (e) { return tag; }
+    const base = abs ? '/' : up || './';
+    css = css.replace(/url\((['"]?)\.\.\//g, (m, q) => `url(${q}${base}`);
     return `<style>${minify(prune(stripComments(css), words))}</style>`;
   });
 }

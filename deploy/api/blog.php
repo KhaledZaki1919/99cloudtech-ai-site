@@ -394,10 +394,57 @@ function ct_page_md(string $html): string {
 
 // Writes every published post's pages and refreshes all article lists, the sitemap and the llms files.
 // Run after any publish / unpublish / delete / edit of a published post. Returns what it changed.
+/* ---------- the legal pages (Terms of Service, Privacy Policy), edited in the dashboard (Pages) ----------
+   The built page marks its text (<div class="prose" data-legal="<slug>">) and its side list of sections
+   (<nav class="toc" data-legal-toc="<slug>">). The text saved in the dashboard is kept in 99cloudtech-data/pages/<slug>.json
+   and written into those two places; ct_rebuild() puts it back after every new upload of the site.
+   api/tpl/legal-<slug>.html is the text as built, for "back to the original". */
+const CT_LEGAL = ['terms-of-service' => 'Terms of Service', 'privacy-policy' => 'Privacy Policy'];
+function ct_legal_file(string $s): string { return ct_dir('pages') . '/' . $s . '.json'; }
+function ct_legal_saved(string $s): ?array { $j = json_decode((string)@file_get_contents(ct_legal_file($s)), true); return is_array($j) && is_string($j['html'] ?? null) ? $j : null; }
+function ct_legal_rx(string $s, string $part): string {
+  return $part === 'toc' ? '~(<nav class="toc"[^>]*\bdata-legal-toc="' . $s . '"[^>]*>)[\s\S]*?(</nav>)~'
+                         : '~(<div class="prose" data-legal="' . $s . '">)[\s\S]*?(\s*</div></article>)~';
+}
+// the text that is on the page now
+function ct_legal_current(string $s): string {
+  $h = (string)@file_get_contents(ct_root() . '/' . $s . '/index.html');
+  return preg_match(ct_legal_rx($s, 'body'), $h, $m) ? trim(substr($m[0], strlen($m[1]), -strlen($m[2]))) : '';
+}
+// headings as the build makes them: h2 = a section (with an id, listed on the side), h3.. = smaller titles
+function ct_legal_shape(string $html): array {
+  $toc = []; $seen = [];
+  $html = preg_replace_callback('~<h([2-6])\b[^>]*>([\s\S]*?)</h\1>~i', function ($m) use (&$toc, &$seen) {
+    $l = (int)$m[1]; $in = $m[2];
+    if ($l !== 2) return "<h$l class=\"lv" . min(6, $l + 1) . "\">$in</h$l>";
+    $txt = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($in), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? '');
+    $id = 'sec-' . trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($txt)) ?? '', '-');
+    if ($id === 'sec-') $id = 'sec-' . (count($toc) + 1);
+    $base = $id; for ($k = 2; isset($seen[$id]); $k++) $id = "$base-$k";
+    $seen[$id] = true; $toc[] = [$id, $txt];
+    return "<h2 id=\"$id\" class=\"lv3\">$in</h2>";
+  }, $html) ?? $html;
+  return [$html, $toc];
+}
+// writes the saved text (or $html) into the page; false when the page or its marks are missing
+function ct_legal_apply(string $s, ?string $html = null): bool {
+  if (!isset(CT_LEGAL[$s])) return false;
+  if ($html === null) { $p = ct_legal_saved($s); if (!$p) return true; $html = $p['html']; }
+  $rel = $s . '/index.html'; $h = @file_get_contents(ct_root() . '/' . $rel); if ($h === false) return false;
+  [$body, $toc] = ct_legal_shape($html);
+  $nav = '<b>' . CT_LEGAL[$s] . '</b>' . implode('', array_map(fn($t) => '<a href="#' . $t[0] . '">' . ct_h($t[1]) . '</a>', $toc));
+  $n = preg_replace_callback(ct_legal_rx($s, 'toc'), fn($m) => $m[1] . $nav . $m[2], $h, 1, $c1);
+  $n = preg_replace_callback(ct_legal_rx($s, 'body'), fn($m) => $m[1] . "\n" . $body . $m[2], (string)$n, 1, $c2);
+  if (!$c1 || !$c2 || $n === null) return false;
+  ct_write($rel, $n);
+  return true;
+}
+
 function ct_rebuild(): array {
   $M = ct_manifest(); $site = $M['site'];
   $fh = @fopen(ct_dir() . '/rebuild.lock', 'c'); if ($fh) flock($fh, LOCK_EX);
   try {
+    foreach (array_keys(CT_LEGAL) as $s) ct_legal_apply($s); // the legal pages' text from the dashboard (Pages)
     $pub = ct_published(); $slugs = array_column($pub, 'slug');
     $ar = $M['ar']; foreach ($pub as $p) if (ct_has_ar($p)) $ar[] = $p['slug'];
     $pages = array_merge($M['pages'], $slugs);
@@ -423,6 +470,10 @@ function ct_rebuild(): array {
     }
     /* sitemap: the built one + the posts (each language's posts before the original articles, as build.js orders them) */
     $xml = ct_tpl('sitemap.xml.base');
+    foreach (array_keys(CT_LEGAL) as $s) if ($p = ct_legal_saved($s)) {
+      $day = substr((string)($p['updated'] ?? ''), 0, 10);
+      $xml = preg_replace_callback('~(<loc>' . preg_quote($site . '/' . $s . '/', '~') . '</loc>\s*<lastmod>)([^<]*)~', fn($m) => $m[1] . max($m[2], $day), $xml);
+    }
     // pages with article lists changed when the newest post did
     $newest = ''; foreach ($pub as $p) $newest = max($newest, substr((string)($p['updated'] ?? ''), 0, 10));
     if ($newest !== '') foreach ($M['regions'] as $r) {

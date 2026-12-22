@@ -46,7 +46,7 @@ const all = [...require('./home'), ...require('./home-ar'), ...require('./pages-
 const I18N = require('./i18n');
 // Pages that should NOT get an Arabic copy (the legal text is English only).
 // A page can also opt out with noAr: 1 in its own settings.
-const NO_AR = new Set(['terms-of-service']);
+const NO_AR = new Set(['terms-of-service', 'privacy-policy']);
 for (const [p] of all) if (p.noAr) NO_AR.add(p.slug);
 for (const [p] of all) if (!NO_AR.has(p.slug)) L.AR.add(p.slug);
 // Pages with a hand-written Arabic version (like the home page) are used as they are.
@@ -101,7 +101,7 @@ if (fs.existsSync(UP)) for (const f of fs.readdirSync(UP)) { const dst = path.jo
 const LM = path.join(DATA, 'lastmod.json'), today = new Date().toISOString().slice(0, 10);
 let lm = {}; try { lm = JSON.parse(fs.readFileSync(LM, 'utf8')); } catch (e) {}
 // how important each page is in the sitemap (home first, then service pages, then the rest)
-const PRIO = slug => slug === '' ? '1.0' : require('./seo-ld').SERVICES[slug] ? '0.9' : slug === 'blog' || /^data-center/.test(slug) ? '0.7' : slug === 'terms-of-service' ? '0.3' : '0.6';
+const PRIO = slug => slug === '' ? '1.0' : require('./seo-ld').SERVICES[slug] ? '0.9' : slug === 'blog' || /^data-center/.test(slug) ? '0.7' : /^(terms-of-service|privacy-policy)$/.test(slug) ? '0.3' : '0.6';
 const loc = (p, lang) => `${L.SITE}/${lang === 'ar' ? 'ar/' : ''}${p.slug ? p.slug + '/' : ''}`;
 const entries = built.filter(([p, html]) => !p.noindex && /<link rel="canonical"/.test(html)).map(([p, html]) => {
   const u = loc(p, p.lang), h = require('crypto').createHash('sha1').update(html.replace(/\?v=[0-9a-f]+/g, '')).digest('hex');

@@ -20,7 +20,7 @@ module.exports = function makeTemplates(OUT, SRC) {
   /* the same Arabic page list as build.js (it decides which links stay in /ar/) */
   const mods = ['home', 'home-ar', 'pages-a', 'pages-b', 'pages-c', 'pages-ai', 'pages-ai2'].map(m => require(path.join(SRC, m)));
   const all = [...mods.flat(), ...P.pages];
-  const NO_AR = new Set(['terms-of-service']);
+  const NO_AR = new Set(['terms-of-service', 'privacy-policy']);
   for (const [p] of all) if (p.noAr) NO_AR.add(p.slug);
   for (const [p] of all) if (!NO_AR.has(p.slug)) L.AR.add(p.slug);
   if (P.list.some(p => p.data)) throw new Error('blog-tpl: build the domain package without dashboard posts (DATA_DIR with an empty posts folder)');
@@ -185,6 +185,13 @@ module.exports = function makeTemplates(OUT, SRC) {
   }));
   /* the files the server rewrites with the posts added: kept as built */
   put('sitemap.xml.base', sm);
+  /* the legal pages' text as built: "back to the original" in the dashboard (Pages) */
+  for (const slug of Object.keys(require(path.join(SRC, 'posts')).LEGAL)) {
+    const h = fs.readFileSync(path.join(OUT, slug, 'index.html'), 'utf8');
+    const m = h.match(new RegExp('<div class="prose" data-legal="' + slug + '">([\\s\\S]*?)\\s*</div></article>'));
+    if (!m) throw new Error('blog-tpl: the text of ' + slug + ' is not marked (data-legal)');
+    put('legal-' + slug + '.html', m[1].trim());
+  }
   put('llms.txt.base', noGuides(fs.readFileSync(path.join(OUT, 'llms.txt'), 'utf8')));
   put('llms-full.txt.base', keep.join('\n\n---\n\n') + '\n');
   put('openapi.json', JSON.stringify(require(path.join(SRC, 'server', 'openapi'))({socket: {encrypted: true}, headers: {host: '99cloudtech.com'}}), null, 1));
